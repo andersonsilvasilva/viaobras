@@ -15,6 +15,11 @@ RUN apk add --no-cache icu-libs libzip libpng libjpeg-turbo freetype procps \
 
 COPY docker/php/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
 
+# Chromium para os relatórios em PDF e os gráficos (A-55). Dentro do container o isolamento (sandbox) do Chrome
+# não funciona, então ele roda sem: só abre o HTML gerado pelo próprio app, com o texto escapado e sem rede.
+RUN apk add --no-cache chromium font-liberation
+ENV CHROME_PATH=/usr/bin/chromium-browser CHROME_NO_SANDBOX=true
+
 WORKDIR /var/www/html
 COPY --from=vendor /app/vendor ./vendor
 COPY . .

@@ -57,7 +57,7 @@ final class ChromeRenderer
             '--virtual-time-budget=5000',
             '--user-data-dir='.$dir.DIRECTORY_SEPARATOR.'profile',
             '--proxy-server=127.0.0.1:9', // sem rede: o HTML não busca nada fora (tudo embutido)
-        ], config('viaobras.reports.chrome_no_sandbox') ? ['--no-sandbox'] : [], $args, ['file:///'.str_replace('\\', '/', $input)]);
+        ], config('viaobras.reports.chrome_no_sandbox') ? ['--no-sandbox', '--disable-dev-shm-usage'] : [], $args, ['file:///'.str_replace('\\', '/', $input)]);
 
         try {
             $process = new Process($cmd, $dir, null, null, (float) config('viaobras.reports.timeout', 60));

@@ -41,7 +41,7 @@ return [
     /*
     | Relatório do orçamento (4D): PDF e imagens pelo Chrome headless chamado pela linha de comando (sem Node e sem
     | biblioteca). CHROME_PATH vazio: procura o Chrome/Chromium/Edge nos caminhos usuais. CHROME_NO_SANDBOX=true só
-    | em container rodando como root.
+    | em container (a imagem de produção já define os dois).
     */
     'reports' => [
         'chrome_path' => env('CHROME_PATH'),
