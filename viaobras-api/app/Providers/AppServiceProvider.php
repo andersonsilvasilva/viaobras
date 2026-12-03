@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\AccountPayable;
+use App\Models\AccountReceivable;
 use App\Models\AuditLog;
 use App\Models\Budget;
 use App\Models\BudgetApproval;
@@ -41,7 +43,12 @@ use App\Models\DocumentVersion;
 use App\Models\Employee;
 use App\Models\EmployeeCertification;
 use App\Models\Equipment;
+use App\Models\FinancialAccount;
+use App\Models\FinancialCategory;
+use App\Models\FinancialTransaction;
 use App\Models\JobTitle;
+use App\Models\Measurement;
+use App\Models\MeasurementItem;
 use App\Models\OwnComposition;
 use App\Models\PersonalAccessToken;
 use App\Models\PlatformMailSetting;
@@ -177,6 +184,8 @@ class AppServiceProvider extends ServiceProvider
             'contract_item' => ContractItem::class,
             'contract_addendum' => ContractAddendum::class,
             'contract_addendum_item' => ContractAddendumItem::class,
+            'measurement' => Measurement::class,
+            'measurement_item' => MeasurementItem::class,
             'schedule' => Schedule::class,
             'schedule_task' => ScheduleTask::class,
             'schedule_dependency' => ScheduleDependency::class,
@@ -199,6 +208,12 @@ class AppServiceProvider extends ServiceProvider
             // Fase 7A — suprimentos
             'purchase_request' => PurchaseRequest::class,
             'purchase_request_item' => PurchaseRequestItem::class,
+            // Fase 8A — Financeiro
+            'financial_category' => FinancialCategory::class,
+            'financial_account' => FinancialAccount::class,
+            'account_payable' => AccountPayable::class,
+            'account_receivable' => AccountReceivable::class,
+            'financial_transaction' => FinancialTransaction::class,
             // Fase 6C — RDO
             'construction_diary' => ConstructionDiary::class,
             'diary_labor' => DiaryLabor::class,

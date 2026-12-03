@@ -1,0 +1,35 @@
+import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
+import { QueryBoundary } from '@/components/feedback/QueryBoundary'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { Tabs } from '@/components/layout/Tabs'
+import { financeApi } from './api'
+import { RegistersTab } from './RegistersTab'
+import { SummaryTab } from './SummaryTab'
+import { TitleList } from './TitleList'
+
+const TABS = [
+  { id: 'resumo', label: 'Resumo' },
+  { id: 'pagar', label: 'A pagar' },
+  { id: 'receber', label: 'A receber' },
+  { id: 'contas', label: 'Contas e categorias' },
+]
+
+/** Menu Financeiro (Fase 8A). A aba fica na URL, para os avisos da Visão geral abrirem direto nela. */
+export function FinancePage() {
+  const [params, setParams] = useSearchParams()
+  const active = TABS.some((t) => t.id === params.get('aba')) ? params.get('aba')! : 'resumo'
+  const summary = useQuery({ queryKey: ['finance', 'summary'], queryFn: financeApi.summary })
+
+  return (
+    <>
+      <PageHeader title="Financeiro" description="Contas a pagar, contas a receber, saldos e fluxo de caixa." />
+      <Tabs tabs={TABS} active={active} onChange={(id) => setParams({ aba: id }, { replace: true })} label="Seções do Financeiro">
+        {active === 'resumo' && <QueryBoundary query={summary}>{(data) => <SummaryTab summary={data} />}</QueryBoundary>}
+        {active === 'pagar' && <TitleList key="payables" direction="payables" />}
+        {active === 'receber' && <TitleList key="receivables" direction="receivables" />}
+        {active === 'contas' && <RegistersTab seesOrganization={summary.data?.balance != null} />}
+      </Tabs>
+    </>
+  )
+}

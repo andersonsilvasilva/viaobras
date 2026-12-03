@@ -148,6 +148,11 @@ final class AuditEvent
 
     public const CONTRACT_ADDENDUM_CANCELED = 'contract.addendum_canceled';
 
+    // Fase 5B — medições (CRUD em registry.*, entity_type measurement)
+    public const MEASUREMENT_STATUS_CHANGED = 'measurement.status_changed';
+
+    public const MEASUREMENT_BILLED = 'measurement.billed';
+
     // Fase 6A — planejamento (atividades e dependências em registry.*, entity_type schedule_task, schedule_dependency)
     public const SCHEDULE_CREATED = 'schedule.created';
 
@@ -164,6 +169,13 @@ final class AuditEvent
     // Fase 7A — solicitações de materiais (CRUD em registry.*, entity_type purchase_request e purchase_request_item)
     public const SUPPLIES_STATUS_CHANGED = 'supplies.status_changed';
 
+    // Fase 8A — Financeiro (CRUD em registry.*, entity_type financial_*, account_payable e account_receivable)
+    public const FINANCE_TITLE_CANCELED = 'finance.title_canceled';
+
+    public const FINANCE_SETTLED = 'finance.settled';
+
+    public const FINANCE_REVERSED = 'finance.reversed';
+
     // Fase 6C — RDO (CRUD em registry.*, entity_type construction_diary e diary_*)
     public const DIARY_STATUS_CHANGED = 'diary.status_changed';
 
@@ -177,6 +189,18 @@ final class AuditEvent
     public const PLATFORM_MAIL_TEMPLATE_UPDATED = 'platform.mail_template_updated';
 
     public const PLATFORM_MAIL_TEMPLATE_RESTORED = 'platform.mail_template_restored';
+
+    /** Eventos do Financeiro (cobertura verificada pelos testes do Financeiro). @return list<string> */
+    public static function finance(): array
+    {
+        return array_values(array_filter(self::all(), fn (string $e) => str_starts_with($e, 'finance.')));
+    }
+
+    /** Eventos das medições (cobertura verificada pelos testes das medições). @return list<string> */
+    public static function measurements(): array
+    {
+        return array_values(array_filter(self::all(), fn (string $e) => str_starts_with($e, 'measurement.')));
+    }
 
     /** Eventos da administração da plataforma (cobertura verificada pelos testes de e-mail). @return list<string> */
     public static function platform(): array

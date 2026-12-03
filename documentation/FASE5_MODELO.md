@@ -195,3 +195,24 @@ As telas de contrato e medição do Brickup estão bloqueadas no plano atual do 
 - nenhum dado inserido.
 
 **Parte 5A homologada pelo responsável em 2026-11-17 (A-48).** A 5B (Medições) aguarda autorização.
+
+## 11. Parte 5B — Medições (desenvolvida em 2026-12-03, aguardando aprovação)
+
+> Feita no modo "desenvolver e aprovar no final". **Sem commit, publicação ou migração** em bancos existentes.
+
+- **Migrations** `2026_12_03_900001` a `900005`: `measurements`, `measurement_items`, `measurement_approvals`, `measurement_status_history` e o vínculo de documentos `measurement`.
+- **Regras:** só contrato ativo; uma medição em aberto por contrato; período depois do fim da última aprovada; acumulado entre zero e o contratado (negativo corrige medição anterior); retenção sobre o bruto; quem envia não aprova; aprovada é imutável, com hash dos totais.
+- **Contrato:** não conclui nem cancela com medição em aberto; com medição aprovada não cancela; aditivo não reduz item abaixo do medido.
+- **Permissões:** `measurements.view` (também no `member` de organizações novas), `measurements.manage`, `measurements.approve`. Acesso por obra como no contrato.
+- **Telas:** aba Medições no contrato, boletim, arquivos e histórico; avisos na Visão geral.
+
+**Decisões novas, a aprovar:**
+
+| ID | Decisão tomada | Alternativa |
+|---|---|---|
+| **D-F11** | A medição aprovada vai ao Financeiro por **botão** ("Lançar no Financeiro"), uma parcela, pelo **líquido**: a receber (cliente) ou a pagar (fornecedor). Exige `finance.manage`. Título cancelado libera novo lançamento | Gerar automaticamente na aprovação |
+| **D-P57** | Valor da linha = arredondado(acumulado × preço) − arredondado(anterior × preço), para o item fechar sem centavo sobrando | Arredondar cada medição isolada |
+
+**Pendente:** a retenção acumulada ainda não tem tela de liberação (lança-se o título manualmente).
+
+**Atenção (D-P56):** organização com um só usuário aprovador não consegue aprovar a própria medição.

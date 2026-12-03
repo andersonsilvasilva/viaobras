@@ -1,0 +1,134 @@
+import type { StatusTone } from '@/components/data-display/indicators'
+import type { Page } from '@/features/registry/api'
+import { http, type Query } from '@/lib/http'
+
+/** Financeiro (Fase 8A). Valores chegam como TEXTO exato; a API decide o que cada um pode fazer. */
+
+export type Direction = 'payables' | 'receivables'
+export type TitleStatus = 'open' | 'partial' | 'paid' | 'canceled'
+export type AccountKind = 'bank' | 'cash' | 'card'
+export type CategoryKind = 'income' | 'expense'
+export type Method = 'pix' | 'boleto' | 'transfer' | 'card' | 'cash' | 'check'
+
+type Ref = { uuid: string; name: string }
+
+export interface Transaction {
+  uuid: string
+  kind: 'payment' | 'receipt' | 'reversal'
+  direction: 'in' | 'out'
+  method: Method | null
+  occurred_on: string
+  amount: string
+  interest: string
+  penalty: string
+  discount: string
+  reason: string | null
+  reversed: boolean
+  account?: Ref
+  created_by?: Ref | null
+  title?: { uuid: string; direction: Direction; description: string }
+}
+
+export interface Title {
+  uuid: string
+  direction: Direction
+  description: string
+  document_number: string | null
+  installment_number: number
+  installments_total: number
+  issue_date: string
+  due_date: string
+  amount: string
+  interest: string
+  penalty: string
+  discount: string
+  amount_paid: string
+  balance: string
+  status: TitleStatus
+  overdue: boolean
+  notes: string | null
+  cancel_reason: string | null
+  party: Ref | null
+  company?: Ref
+  project?: { uuid: string; code: string; name: string } | null
+  contract?: { uuid: string; code: string } | null
+  category?: Ref | null
+  transactions?: Transaction[]
+  abilities?: { edit: boolean; cancel: boolean; settle: boolean; reverse: boolean }
+}
+
+export interface Account {
+  uuid: string
+  name: string
+  kind: AccountKind
+  status: 'active' | 'inactive'
+  opening_balance: string
+  opening_date: string
+  /** null = quem consulta não vê a organização inteira */
+  balance: string | null
+  company: Ref
+}
+
+export interface Category {
+  uuid: string
+  name: string
+  kind: CategoryKind
+  status: 'active' | 'inactive'
+}
+
+export interface Options {
+  companies: Ref[]
+  suppliers: (Ref & { company_uuid: string | null })[]
+  customers: (Ref & { company_uuid: string | null })[]
+  projects: (Ref & { code: string; company_uuid: string | null })[]
+  contracts: { uuid: string; code: string; kind: 'customer' | 'supplier'; project_uuid: string | null; party_uuid: string | null }[]
+}
+
+export type Total = { count: number; value: string }
+export type Totals = { open: Total; overdue: Total; next_7_days: Total }
+export type CashMonth = { month: string; realized_in: string; realized_out: string; forecast_in: string; forecast_out: string }
+
+export interface Summary {
+  date: string
+  payables: Totals
+  receivables: Totals
+  balance: string | null
+  cash_flow: CashMonth[] | null
+}
+
+type Body = Record<string, unknown>
+const data = <T,>(r: { data: T }) => r.data
+const send = <T,>(path: string, body: Body, method: 'POST' | 'PUT' = 'POST') => http<{ data: T }>(`/finance${path}`, { method, body }).then(data)
+const get = <T,>(path: string) => http<{ data: T }>(`/finance${path}`).then(data)
+
+export const financeApi = {
+  summary: () => get<Summary>('/summary'),
+  options: () => get<Options>('/options'),
+  accounts: () => get<Account[]>('/accounts'),
+  categories: () => get<Category[]>('/categories'),
+  saveAccount: (body: Body, uuid?: string) => send<Account>(uuid ? `/accounts/${uuid}` : '/accounts', body, uuid ? 'PUT' : 'POST'),
+  saveCategory: (body: Body, uuid?: string) => send<Category>(uuid ? `/categories/${uuid}` : '/categories', body, uuid ? 'PUT' : 'POST'),
+  list: (direction: Direction, query?: Query) => http<Page<Title>>(`/finance/${direction}`, { query }),
+  get: (direction: Direction, uuid: string) => get<Title>(`/${direction}/${uuid}`),
+  saveTitle: (direction: Direction, body: Body, uuid?: string) => send<Title>(uuid ? `/${direction}/${uuid}` : `/${direction}`, body, uuid ? 'PUT' : 'POST'),
+  cancel: (direction: Direction, uuid: string, reason: string) => send<Title>(`/${direction}/${uuid}/cancel`, { reason }),
+  settle: (direction: Direction, uuid: string, body: Body) => send<Title>(`/${direction}/${uuid}/settlements`, body),
+  reverse: (transaction: string, reason: string) => send<Transaction>(`/transactions/${transaction}/reversal`, { reason }),
+  transactions: (query?: Query) => http<Page<Transaction>>('/finance/transactions', { query }),
+}
+
+export const directionMeta = {
+  payables: { tab: 'A pagar', title: 'conta a pagar', party: 'Fornecedor', settle: 'Registrar pagamento', paid: 'Pago', categoryKind: 'expense' as CategoryKind },
+  receivables: { tab: 'A receber', title: 'conta a receber', party: 'Cliente', settle: 'Registrar recebimento', paid: 'Recebido', categoryKind: 'income' as CategoryKind },
+}
+
+export const statusMeta: Record<TitleStatus, { label: string; tone: StatusTone }> = {
+  open: { label: 'Em aberto', tone: 'neutral' },
+  partial: { label: 'Parcial', tone: 'warning' },
+  paid: { label: 'Quitado', tone: 'success' },
+  canceled: { label: 'Cancelado', tone: 'neutral' },
+}
+
+export const methodLabels: Record<Method, string> = { pix: 'PIX', boleto: 'Boleto', transfer: 'Transferência', card: 'Cartão', cash: 'Dinheiro', check: 'Cheque' }
+export const accountKindLabels: Record<AccountKind, string> = { bank: 'Banco', cash: 'Caixa', card: 'Cartão' }
+export const transactionLabels = { payment: 'Pagamento', receipt: 'Recebimento', reversal: 'Estorno' }

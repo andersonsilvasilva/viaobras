@@ -1,0 +1,223 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Loader2, Pencil } from 'lucide-react'
+import { useState } from 'react'
+import { useToast } from '@/app/providers/ToastProvider'
+import { StatusBadge } from '@/components/data-display/indicators'
+import { Alert } from '@/components/feedback/Alert'
+import { Modal } from '@/components/feedback/Modal'
+import { ErrorState, LoadingState } from '@/components/feedback/states'
+import { FormField, SelectInput, TextArea, TextInput } from '@/components/forms/fields'
+import { Button } from '@/components/ui/button'
+import { ApiError, getErrorMessage } from '@/lib/api-error'
+import { formatDateOrDash } from '@/utils/format'
+import { directionMeta, financeApi, methodLabels, statusMeta, transactionLabels, type Direction, type Title } from './api'
+import { money, moneyInput, settlementBody, type SettlementForm } from './form'
+import { TitleFormModal } from './TitleFormModal'
+
+type Mode = { kind: 'settle' } | { kind: 'cancel' } | { kind: 'reverse'; transaction: string } | null
+
+const errorText = (e: unknown) => {
+  const details = e instanceof ApiError ? Object.values(e.details ?? {}).flat() : []
+  return details.length ? details.join(' ') : getErrorMessage(e)
+}
+
+/** Dados do lançamento, baixas e as ações que a API permite. */
+export function TitleDetailModal({ direction, uuid, onClose }: { direction: Direction; uuid: string; onClose: () => void }) {
+  const meta = directionMeta[direction]
+  const client = useQueryClient()
+  const [mode, setMode] = useState<Mode>(null)
+  const [editing, setEditing] = useState(false)
+  const query = useQuery({ queryKey: ['finance', 'title', direction, uuid], queryFn: () => financeApi.get(direction, uuid) })
+  const refresh = () => {
+    setMode(null)
+    void client.invalidateQueries({ queryKey: ['finance'] })
+    void client.invalidateQueries({ queryKey: ['overview'] })
+  }
+
+  const title = query.data
+  const abilities = title?.abilities
+
+  if (editing && title) {
+    return <TitleFormModal direction={direction} title={title} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh() }} />
+  }
+
+  return (
+    <Modal open onClose={onClose} title={title?.description ?? 'Lançamento'} size="xl">
+      {query.isPending ? (
+        <LoadingState />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => query.refetch()} />
+      ) : (
+        title && (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge tone={statusMeta[title.status].tone}>{statusMeta[title.status].label}</StatusBadge>
+              {title.overdue && <StatusBadge tone="danger">Vencido</StatusBadge>}
+              {title.installments_total > 1 && <span className="text-muted-foreground text-sm">Parcela {title.installment_number} de {title.installments_total}</span>}
+            </div>
+            {title.cancel_reason && <Alert tone="warning" title="Cancelado">{title.cancel_reason}</Alert>}
+
+            <dl className="grid gap-3 text-sm sm:grid-cols-3">
+              <Info label={meta.party} value={title.party?.name} />
+              <Info label="Vencimento" value={formatDateOrDash(title.due_date)} />
+              <Info label="Emissão" value={formatDateOrDash(title.issue_date)} />
+              <Info label="Valor" value={money(title.amount)} />
+              <Info label={meta.paid} value={money(title.amount_paid)} />
+              <Info label="Falta" value={money(title.balance)} />
+              <Info label="Juros e multa" value={money(String(Number(title.interest) + Number(title.penalty)))} />
+              <Info label="Desconto" value={money(title.discount)} />
+              <Info label="Categoria" value={title.category?.name} />
+              <Info label="Empresa" value={title.company?.name} />
+              <Info label="Obra" value={title.project ? `${title.project.code} — ${title.project.name}` : undefined} />
+              <Info label="Contrato / documento" value={[title.contract?.code, title.document_number].filter(Boolean).join(' · ')} />
+            </dl>
+            {title.notes && <p className="text-sm whitespace-pre-line">{title.notes}</p>}
+
+            <div className="flex flex-wrap gap-2">
+              {abilities?.settle && <Button onClick={() => setMode({ kind: 'settle' })}>{meta.settle}</Button>}
+              {abilities?.edit && <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="size-4" /> Editar</Button>}
+              {abilities?.cancel && <Button variant="ghost" onClick={() => setMode({ kind: 'cancel' })}>Cancelar lançamento</Button>}
+            </div>
+
+            {mode?.kind === 'settle' && <SettleBox title={title} label={meta.settle} onCancel={() => setMode(null)} onDone={refresh} />}
+            {mode?.kind === 'cancel' && (
+              <ReasonBox
+                label="Motivo do cancelamento"
+                confirm="Cancelar lançamento"
+                run={(reason) => financeApi.cancel(direction, title.uuid, reason)}
+                success="Lançamento cancelado."
+                onCancel={() => setMode(null)}
+                onDone={refresh}
+              />
+            )}
+            {mode?.kind === 'reverse' && (
+              <ReasonBox
+                label="Motivo do estorno"
+                confirm="Confirmar estorno"
+                run={(reason) => financeApi.reverse(mode.transaction, reason)}
+                success="Baixa estornada."
+                onCancel={() => setMode(null)}
+                onDone={refresh}
+              />
+            )}
+
+            <section>
+              <h3 className="mb-2 text-sm font-semibold">Movimentações</h3>
+              {!title.transactions?.length ? (
+                <p className="text-muted-foreground text-sm">Nenhuma baixa registrada.</p>
+              ) : (
+                <ul className="divide-y rounded-lg border">
+                  {title.transactions.map((t) => (
+                    <li key={t.uuid} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm">
+                      <div>
+                        <p className="font-medium">
+                          {transactionLabels[t.kind]} de {money(t.amount)}
+                          {t.reversed && <span className="text-muted-foreground"> · estornado</span>}
+                        </p>
+                        <p className="text-muted-foreground text-xs">
+                          {[formatDateOrDash(t.occurred_on), t.account?.name, t.method && methodLabels[t.method], t.created_by?.name].filter(Boolean).join(' · ')}
+                          {t.reason && ` · ${t.reason}`}
+                        </p>
+                      </div>
+                      {abilities?.reverse && t.kind !== 'reversal' && !t.reversed && (
+                        <Button variant="outline" size="sm" onClick={() => setMode({ kind: 'reverse', transaction: t.uuid })}>Estornar</Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        )
+      )}
+    </Modal>
+  )
+}
+
+function Info({ label, value }: { label: string; value?: string | null }) {
+  return (
+    <div>
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className="font-medium break-words">{value || '—'}</dd>
+    </div>
+  )
+}
+
+function SettleBox({ title, label, onCancel, onDone }: { title: Title; label: string; onCancel: () => void; onDone: () => void }) {
+  const { notify } = useToast()
+  const accounts = useQuery({ queryKey: ['finance', 'accounts'], queryFn: financeApi.accounts })
+  const usable = (accounts.data ?? []).filter((a) => a.status === 'active' && a.company.uuid === title.company?.uuid)
+  const [form, setForm] = useState<SettlementForm>({ account_uuid: '', amount: moneyInput(title.balance), interest: '', penalty: '', discount: '', occurred_on: '', method: '' })
+  const [invalid, setInvalid] = useState<string | null>(null)
+  const set = (key: keyof SettlementForm) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
+  const save = useMutation({
+    mutationFn: (body: Record<string, unknown>) => financeApi.settle(title.direction, title.uuid, body),
+    onSuccess: () => { notify('success', 'Baixa registrada.'); onDone() },
+  })
+  const submit = () => {
+    const result = settlementBody(form)
+    if ('error' in result) return setInvalid(result.error)
+    setInvalid(null)
+    save.mutate(result.body)
+  }
+
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-lg border p-3">
+      <legend className="px-1 text-sm font-semibold">{label}</legend>
+      {(invalid || save.isError) && <Alert tone="danger">{invalid ?? errorText(save.error)}</Alert>}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <FormField label="Conta" required hint={accounts.isSuccess && usable.length === 0 ? 'Cadastre uma conta desta empresa na aba Contas.' : undefined}>
+          <SelectInput value={form.account_uuid} onChange={set('account_uuid')}>
+            <option value="">Selecione…</option>
+            {usable.map((a) => <option key={a.uuid} value={a.uuid}>{a.name}</option>)}
+          </SelectInput>
+        </FormField>
+        <FormField label="Valor (R$)" required hint="Menor que o total deixa o lançamento parcial">
+          <TextInput inputMode="decimal" className="text-right" value={form.amount} onChange={set('amount')} />
+        </FormField>
+        <FormField label="Data" hint="Em branco = hoje">
+          <TextInput type="date" value={form.occurred_on} onChange={set('occurred_on')} />
+        </FormField>
+        <FormField label="Juros (R$)"><TextInput inputMode="decimal" value={form.interest} onChange={set('interest')} /></FormField>
+        <FormField label="Multa (R$)"><TextInput inputMode="decimal" value={form.penalty} onChange={set('penalty')} /></FormField>
+        <FormField label="Desconto (R$)"><TextInput inputMode="decimal" value={form.discount} onChange={set('discount')} /></FormField>
+        <FormField label="Forma">
+          <SelectInput value={form.method} onChange={set('method')}>
+            <option value="">Não informar</option>
+            {Object.entries(methodLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </SelectInput>
+        </FormField>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={onCancel}>Voltar</Button>
+        <Button disabled={save.isPending} onClick={submit}>{save.isPending && <Loader2 className="size-4 animate-spin" />} Confirmar</Button>
+      </div>
+    </fieldset>
+  )
+}
+
+function ReasonBox({ label, confirm, run, success, onCancel, onDone }: {
+  label: string
+  confirm: string
+  run: (reason: string) => Promise<unknown>
+  success: string
+  onCancel: () => void
+  onDone: () => void
+}) {
+  const { notify } = useToast()
+  const [reason, setReason] = useState('')
+  const save = useMutation({ mutationFn: () => run(reason.trim()), onSuccess: () => { notify('success', success); onDone() } })
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border p-3">
+      {save.isError && <Alert tone="danger">{errorText(save.error)}</Alert>}
+      <FormField label={label} required>
+        <TextArea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} />
+      </FormField>
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={onCancel}>Voltar</Button>
+        <Button variant="destructive" disabled={save.isPending || !reason.trim()} onClick={() => save.mutate()}>{confirm}</Button>
+      </div>
+    </div>
+  )
+}

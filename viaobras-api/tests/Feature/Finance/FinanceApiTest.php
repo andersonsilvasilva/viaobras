@@ -1,0 +1,221 @@
+<?php
+
+use App\Models\AuditLog;
+use App\Models\FinancialTransaction;
+use App\Models\UserProjectAccess;
+use App\Modules\Audit\AuditEvent;
+use App\Modules\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Tests\Support\Browser;
+use Tests\Support\Concerns;
+use Tests\Support\Scenario;
+
+/* Fase 8A — contas a pagar e a receber: parcelas, baixa, estorno, acesso e isolamento. Dados "DEMO". */
+
+beforeEach(function () {
+    $this->travelTo('2026-12-03 12:00:00');
+    RateLimiter::clear('login');
+    Scenario::catalog();
+    $this->A = Scenario::tenant();
+    $this->admin = Scenario::member($this->A, 'admin');
+    $this->b = new Browser($this);
+    $this->b->login($this->admin->email)->assertOk();
+    $this->co = $this->b->post('/api/v1/companies', ['legal_name' => 'DEMO Construtora', 'document_number' => '11222333000181'])->json('data.uuid');
+    $this->supplier = $this->b->post('/api/v1/suppliers', ['company_uuid' => $this->co, 'type' => 'company', 'document_number' => '11222333000181', 'legal_name' => 'DEMO Fornecedor'])->assertCreated()->json('data.uuid');
+    $this->customer = $this->b->post('/api/v1/customers', ['company_uuid' => $this->co, 'type' => 'person', 'name' => 'DEMO Cliente'])->assertCreated()->json('data.uuid');
+    $this->account = $this->b->post('/api/v1/finance/accounts', ['company_uuid' => $this->co, 'name' => 'DEMO Banco', 'kind' => 'bank',
+        'opening_balance' => '1000.00', 'opening_date' => '2026-01-01'])->assertCreated()->json('data.uuid');
+});
+
+/** @param array<string, mixed> $extra */
+function payable(object $t, array $extra = []): array
+{
+    return $t->b->post('/api/v1/finance/payables', ['company_uuid' => $t->co, 'supplier_uuid' => $t->supplier,
+        'description' => 'DEMO Cimento', 'amount' => '100.00', 'due_date' => '2026-12-10', ...$extra])->assertCreated()->json('data');
+}
+
+it('divide o total em parcelas mensais e deixa os centavos na última', function () {
+    $first = payable($this, ['amount' => '100.00', 'installments' => 3, 'due_date' => '2026-12-31']);
+
+    $rows = $this->b->get('/api/v1/finance/payables')->assertOk()->json('data');
+
+    expect($first['installments_total'])->toBe(3)
+        ->and(array_column($rows, 'amount'))->toBe(['33.33', '33.33', '33.34'])
+        ->and(array_column($rows, 'due_date'))->toBe(['2026-12-31', '2027-01-31', '2027-02-28'])
+        ->and(array_column($rows, 'status'))->toBe(['open', 'open', 'open']);
+});
+
+it('baixa parcial e total com juros, multa e desconto; o saldo da conta acompanha', function () {
+    $title = payable($this);
+    $url = "/api/v1/finance/payables/{$title['uuid']}";
+
+    $this->b->post("{$url}/settlements", ['account_uuid' => $this->account, 'amount' => '40.00', 'interest' => '2.00', 'method' => 'pix'])
+        ->assertCreated()
+        ->assertJsonPath('data.status', 'partial')
+        ->assertJsonPath('data.balance', '62.00')
+        ->assertJsonPath('data.transactions.0.kind', 'payment');
+    $this->b->post("{$url}/settlements", ['account_uuid' => $this->account, 'amount' => '60.00', 'discount' => '2.00'])
+        ->assertCreated()
+        ->assertJsonPath('data.status', 'paid')
+        ->assertJsonPath('data.balance', '0.00')
+        ->assertJsonPath('data.amount_paid', '100.00');
+
+    $this->b->get('/api/v1/finance/accounts')->assertJsonPath('data.0.balance', '900.00');
+    $this->b->post("{$url}/settlements", ['account_uuid' => $this->account, 'amount' => '1.00'])->assertStatus(422);
+});
+
+it('recusa baixa maior que o saldo, com data futura ou por conta de outra empresa, sem gravar nada', function () {
+    $title = payable($this);
+    $url = "/api/v1/finance/payables/{$title['uuid']}/settlements";
+    $other = $this->b->post('/api/v1/companies', ['legal_name' => 'DEMO Outra', 'document_number' => '11444777000161'])->json('data.uuid');
+    $foreign = $this->b->post('/api/v1/finance/accounts', ['company_uuid' => $other, 'name' => 'DEMO Caixa', 'kind' => 'cash', 'opening_date' => '2026-01-01'])->json('data.uuid');
+
+    $this->b->post($url, ['account_uuid' => $this->account, 'amount' => '100.01'])->assertStatus(422)->assertJsonPath('error.code', 'domain_rule');
+    $this->b->post($url, ['account_uuid' => $this->account, 'amount' => '10.00', 'occurred_on' => '2026-12-04'])->assertStatus(422);
+    $this->b->post($url, ['account_uuid' => $foreign, 'amount' => '10.00'])->assertStatus(422);
+
+    expect(DB::table('financial_transactions')->count())->toBe(0);
+});
+
+it('estorna uma vez, devolve o saldo do título e da conta e mantém o movimento original', function () {
+    $title = payable($this);
+    $url = "/api/v1/finance/payables/{$title['uuid']}";
+    $payment = $this->b->post("{$url}/settlements", ['account_uuid' => $this->account, 'amount' => '100.00'])->json('data.transactions.0.uuid');
+
+    $this->b->post("/api/v1/finance/transactions/{$payment}/reversal", [])->assertStatus(422);
+    $reversal = $this->b->post("/api/v1/finance/transactions/{$payment}/reversal", ['reason' => 'DEMO lançado em duplicidade'])
+        ->assertCreated()->assertJsonPath('data.direction', 'in')->json('data.uuid');
+
+    $this->b->get($url)->assertJsonPath('data.status', 'open')->assertJsonPath('data.balance', '100.00')
+        ->assertJsonPath('data.transactions.0.reversed', true)->assertJsonCount(2, 'data.transactions');
+    $this->b->get('/api/v1/finance/accounts')->assertJsonPath('data.0.balance', '1000.00');
+    $this->b->post("/api/v1/finance/transactions/{$payment}/reversal", ['reason' => 'DEMO de novo'])->assertStatus(422);
+    $this->b->post("/api/v1/finance/transactions/{$reversal}/reversal", ['reason' => 'DEMO estorno do estorno'])->assertStatus(422);
+
+    $events = app(TenantContext::class)->run($this->A, fn () => AuditLog::query()->where('event', 'like', 'finance.%')->pluck('event')->all());
+    expect($events)->toEqualCanonicalizing(['finance.settled', 'finance.reversed']);
+});
+
+it('movimentação é só inserção', function () {
+    $title = payable($this);
+    $this->b->post("/api/v1/finance/payables/{$title['uuid']}/settlements", ['account_uuid' => $this->account, 'amount' => '10.00'])->assertCreated();
+
+    app(TenantContext::class)->run($this->A, function (): void {
+        expect(fn () => FinancialTransaction::query()->update(['amount' => '1']))->toThrow(LogicException::class)
+            ->and(fn () => FinancialTransaction::query()->first()->delete())->toThrow(LogicException::class);
+    });
+});
+
+it('depois de movimentado só muda vencimento e anotações, e só cancela sem valor pago', function () {
+    $title = payable($this);
+    $url = "/api/v1/finance/payables/{$title['uuid']}";
+    $this->b->put($url, ['amount' => '120.00'])->assertOk()->assertJsonPath('data.amount', '120.00');
+    $payment = $this->b->post("{$url}/settlements", ['account_uuid' => $this->account, 'amount' => '20.00'])->json('data.transactions.0.uuid');
+
+    $this->b->put($url, ['amount' => '130.00'])->assertStatus(422)->assertJsonPath('error.code', 'domain_rule');
+    $this->b->put($url, ['due_date' => '2027-01-15', 'notes' => 'DEMO renegociado'])->assertOk()->assertJsonPath('data.due_date', '2027-01-15');
+    $this->b->post("{$url}/cancel", ['reason' => 'DEMO'])->assertStatus(422);
+
+    $this->b->post("/api/v1/finance/transactions/{$payment}/reversal", ['reason' => 'DEMO'])->assertCreated();
+    $this->b->post("{$url}/cancel", ['reason' => 'DEMO compra desfeita'])->assertOk()
+        ->assertJsonPath('data.status', 'canceled')->assertJsonPath('data.balance', '0.00');
+
+    $events = app(TenantContext::class)->run($this->A, fn () => AuditLog::query()->where('event', 'like', 'finance.%')->distinct()->pluck('event')->all());
+    expect($events)->toEqualCanonicalizing(AuditEvent::finance());
+});
+
+it('confere empresa, parte, categoria e contrato do lançamento', function () {
+    $other = $this->b->post('/api/v1/companies', ['legal_name' => 'DEMO Outra', 'document_number' => '11444777000161'])->json('data.uuid');
+    $income = $this->b->post('/api/v1/finance/categories', ['name' => 'DEMO Vendas', 'kind' => 'income'])->assertCreated()->json('data.uuid');
+    $project = $this->b->post('/api/v1/projects', ['company_uuid' => $other, 'name' => 'DEMO Obra de outra', 'start_date' => '2026-03-02'])->json('data.uuid');
+    $base = ['company_uuid' => $this->co, 'supplier_uuid' => $this->supplier, 'description' => 'DEMO', 'amount' => '10', 'due_date' => '2026-12-10'];
+
+    foreach ([['company_uuid' => $other], ['category_uuid' => $income], ['project_uuid' => $project]] as $wrong) {
+        $this->b->post('/api/v1/finance/payables', [...$base, ...$wrong])->assertStatus(422)->assertJsonPath('error.code', 'domain_rule');
+    }
+    $this->b->post('/api/v1/finance/receivables', $base)->assertStatus(422);
+    // contrato de cliente não serve para conta a pagar
+    $own = $this->b->post('/api/v1/projects', ['company_uuid' => $this->co, 'name' => 'DEMO Obra', 'start_date' => '2026-03-02'])->json('data.uuid');
+    $contract = $this->b->post('/api/v1/contracts', ['project_uuid' => $own, 'kind' => 'customer', 'customer_uuid' => $this->customer,
+        'object' => 'DEMO Execução', 'starts_at' => '2026-03-01'])->assertCreated()->json('data.uuid');
+    $this->b->post('/api/v1/finance/payables', [...$base, 'project_uuid' => $own, 'contract_uuid' => $contract])->assertStatus(422)->assertJsonPath('error.code', 'domain_rule');
+
+    expect(DB::table('accounts_payable')->count())->toBe(0);
+});
+
+it('resume vencidos, próximos, saldo e fluxo de caixa, e leva os totais à Visão geral', function () {
+    payable($this, ['amount' => '50.00', 'due_date' => '2026-11-20']);
+    payable($this, ['amount' => '70.00', 'due_date' => '2027-01-10']);
+    $receivable = $this->b->post('/api/v1/finance/receivables', ['company_uuid' => $this->co, 'customer_uuid' => $this->customer,
+        'description' => 'DEMO Medição', 'amount' => '500.00', 'due_date' => '2026-12-05'])->assertCreated()->json('data.uuid');
+    $this->b->post("/api/v1/finance/receivables/{$receivable}/settlements", ['account_uuid' => $this->account, 'amount' => '200.00'])->assertCreated();
+
+    $summary = $this->b->get('/api/v1/finance/summary')->assertOk()
+        ->assertJsonPath('data.payables.open', ['count' => 2, 'value' => '120.00'])
+        ->assertJsonPath('data.payables.overdue', ['count' => 1, 'value' => '50.00'])
+        ->assertJsonPath('data.receivables.next_7_days', ['count' => 1, 'value' => '300.00'])
+        ->assertJsonPath('data.balance', '1200.00')
+        ->json('data.cash_flow');
+    $month = collect($summary)->keyBy('month');
+
+    expect($month['2026-12'])->toMatchArray(['realized_in' => '200.00', 'realized_out' => '0.00', 'forecast_in' => '300.00', 'forecast_out' => '50.00'])
+        ->and($month['2027-01']['forecast_out'])->toBe('70.00');
+    $this->b->get('/api/v1/overview')->assertJsonPath('data.finance.balance', '1200.00')->assertJsonPath('data.finance.payables.overdue.value', '50.00');
+});
+
+it('segue o acesso por obra; saldo e extrato só para quem vê todas as obras', function () {
+    $mine = $this->b->post('/api/v1/projects', ['company_uuid' => $this->co, 'name' => 'DEMO Liberada', 'start_date' => '2026-03-02'])->json('data.uuid');
+    $hidden = $this->b->post('/api/v1/projects', ['company_uuid' => $this->co, 'name' => 'DEMO Outra', 'start_date' => '2026-03-02'])->json('data.uuid');
+    payable($this, ['project_uuid' => $mine, 'description' => 'DEMO visível']);
+    $secret = payable($this, ['project_uuid' => $hidden, 'description' => 'DEMO escondida']);
+    Concerns::role($this->A, 'demo-finance', ['finance.view', 'finance.manage', 'finance.pay', 'projects.view']);
+    $user = Scenario::member($this->A, 'demo-finance');
+    app(TenantContext::class)->run($this->A, function () use ($user, $mine): void {
+        (new UserProjectAccess)->forceFill(['user_id' => $user->id, 'access_level' => 'view', 'granted_by' => $this->admin->id,
+            'project_id' => DB::table('projects')->where('uuid', $mine)->value('id')])->save();
+    });
+    $browser = new Browser($this);
+    $browser->login($user->email)->assertOk();
+
+    $browser->get('/api/v1/finance/payables')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.description', 'DEMO visível');
+    $browser->get("/api/v1/finance/payables/{$secret['uuid']}")->assertNotFound();
+    $browser->get('/api/v1/finance/accounts')->assertOk()->assertJsonPath('data.0.balance', null);
+    $browser->get('/api/v1/finance/summary')->assertOk()->assertJsonPath('data.balance', null)->assertJsonPath('data.cash_flow', null);
+    $browser->get('/api/v1/finance/transactions')->assertForbidden();
+    // nível "view" na obra não permite lançar nela
+    $browser->post('/api/v1/finance/payables', ['company_uuid' => $this->co, 'supplier_uuid' => $this->supplier, 'project_uuid' => $mine,
+        'description' => 'DEMO', 'amount' => '1', 'due_date' => '2026-12-10'])->assertForbidden();
+});
+
+it('o papel Membro não vê o Financeiro e cada ação exige a própria permissão', function () {
+    $title = payable($this);
+    $member = new Browser($this);
+    $member->login(Scenario::member($this->A, 'member')->email)->assertOk();
+    $member->get('/api/v1/finance/payables')->assertForbidden();
+    $member->get('/api/v1/overview')->assertOk()->assertJsonPath('data.finance', null);
+
+    Concerns::role($this->A, 'demo-reader', ['finance.view', 'projects.manage']);
+    $reader = new Browser($this);
+    $reader->login(Scenario::member($this->A, 'demo-reader')->email)->assertOk();
+    $url = "/api/v1/finance/payables/{$title['uuid']}";
+
+    $reader->get($url)->assertOk()->assertJsonPath('data.abilities', ['edit' => false, 'cancel' => false, 'settle' => false, 'reverse' => false]);
+    $reader->put($url, ['notes' => 'x'])->assertForbidden();
+    $reader->post("{$url}/cancel", ['reason' => 'x'])->assertForbidden();
+    $reader->post("{$url}/settlements", ['account_uuid' => $this->account, 'amount' => '1'])->assertForbidden();
+    $reader->post('/api/v1/finance/accounts', ['company_uuid' => $this->co, 'name' => 'X', 'kind' => 'cash', 'opening_date' => '2026-01-01'])->assertForbidden();
+});
+
+it('não deixa outra organização ver nem usar títulos e contas', function () {
+    $title = payable($this);
+    $other = Scenario::tenant();
+    $browser = new Browser($this);
+    $browser->login(Scenario::member($other, 'admin')->email)->assertOk();
+
+    $browser->get("/api/v1/finance/payables/{$title['uuid']}")->assertNotFound();
+    $browser->get('/api/v1/finance/payables')->assertOk()->assertJsonCount(0, 'data');
+    $browser->get('/api/v1/finance/accounts')->assertOk()->assertJsonCount(0, 'data');
+    $browser->post('/api/v1/finance/payables', ['company_uuid' => $this->co, 'supplier_uuid' => $this->supplier,
+        'description' => 'DEMO', 'amount' => '1', 'due_date' => '2026-12-10'])->assertStatus(422);
+});

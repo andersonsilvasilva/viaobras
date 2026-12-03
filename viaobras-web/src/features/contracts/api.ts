@@ -14,6 +14,7 @@ export interface Contract {
   object: string
   original_value: string
   current_value: string
+  measured_value?: string
   starts_at: string
   original_end_date: string | null
   current_end_date: string | null
@@ -118,7 +119,7 @@ export const contractsApi = {
 }
 
 /** Donos de anexos que usam este painel: contrato, aditivo (D-P55) e solicitação de materiais (D-P110). */
-export type AttachmentOwner = 'contract' | 'contract_addendum' | 'purchase_request'
+export type AttachmentOwner = 'contract' | 'contract_addendum' | 'purchase_request' | 'measurement'
 
 /** Documentos ligados a um dono: cria o documento com o arquivo e vincula. */
 export const attachmentsApi = {

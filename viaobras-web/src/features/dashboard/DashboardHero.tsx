@@ -60,7 +60,7 @@ export function DashboardHero() {
                 <CalendarDays className="size-4" aria-hidden /> <span className="inline-block first-letter:uppercase">{today}</span>
               </span>
             </p>
-            <p className="text-muted-foreground mt-2 text-sm">Indicadores executivos das obras, orçamentos e finanças.</p>
+            <p className="text-muted-foreground mt-2 text-sm">Acompanhe as obras, os orçamentos, os contratos e o que precisa de atenção.</p>
           </div>
         </div>
 

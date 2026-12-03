@@ -22,9 +22,16 @@ final class ContractAccess
         if (! $user->can($ability === 'edit' ? 'contracts.manage' : 'contracts.view')) {
             return false;
         }
+
+        return $this->onProject($user, $contract, $ability === 'edit' ? 'edit' : 'view');
+    }
+
+    /** Só o acesso por obra: usado também pelas medições, que têm permissões próprias (D-P56). */
+    public function onProject(User $user, Contract $contract, string $level): bool
+    {
         $project = Project::query()->find($contract->project_id);
 
-        return $project !== null && $this->projects->allows($user, $project, $ability === 'edit' ? 'edit' : 'view');
+        return $project !== null && $this->projects->allows($user, $project, $level);
     }
 
     /** Restringe a consulta aos contratos visíveis. */

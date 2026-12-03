@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowLeft, Check, FileStack, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useToast } from '@/app/providers/ToastProvider'
 import { StatusBadge } from '@/components/data-display/indicators'
 import { Panel } from '@/components/data-display/DataTable'
@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/feedback/stat
 import { FormField, SelectInput, TextArea, TextInput } from '@/components/forms/fields'
 import { Tabs } from '@/components/layout/Tabs'
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/features/auth/auth-context'
 import { budgetsApi } from '@/features/budgets/api'
 import { EntityFormModal, type FieldDef } from '@/features/registry/components/EntityFormModal'
 import { getErrorMessage } from '@/lib/api-error'
@@ -30,6 +31,8 @@ import {
   type ContractItem,
 } from './api'
 import { contractFields, usePartyLookups } from './form'
+import { measuredPercent } from './measurements'
+import { MeasurementsTab } from './MeasurementsTab'
 
 const money = (v: string | number) => formatCurrency(Number(v))
 const qty = (v: string) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 4 })
@@ -42,7 +45,9 @@ export function ContractDetailPage() {
   const { uuid: projectUuid = '', contractUuid = '' } = useParams()
   const { notify } = useToast()
   const client = useQueryClient()
-  const [tab, setTab] = useState('itens')
+  const { can } = useAuth()
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState(params.get('aba') === 'medicoes' ? 'medicoes' : 'itens')
   const [action, setAction] = useState<ContractAction | null>(null)
   const [editing, setEditing] = useState(false)
 
@@ -108,7 +113,11 @@ export function ContractDetailPage() {
         />
         <Summary label="Retenção" value={`${Number(contract.retention_percent).toLocaleString('pt-BR')}%`} />
         <Summary label="Orçamento de origem" value={contract.budget ? `${contract.budget.code} (v${contract.budget.version})` : '—'} />
-        <Summary label="Medido" value="—" hint="em breve: medições (5B)" />
+        <Summary
+          label="Medido"
+          value={money(contract.measured_value ?? '0')}
+          hint={`${measuredPercent(contract.measured_value ?? '0', contract.current_value).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do valor atual`}
+        />
         {contract.readjustment_rule && <Summary label="Reajuste" value={contract.readjustment_rule} small />}
       </div>
 
@@ -117,6 +126,7 @@ export function ContractDetailPage() {
           tabs={[
             { id: 'itens', label: `Itens (${contract.items_count ?? 0})` },
             { id: 'aditivos', label: 'Aditivos' },
+            ...(can('measurements.view') ? [{ id: 'medicoes', label: 'Medições' }] : []),
             { id: 'arquivos', label: `Arquivos (${contract.documents_count ?? 0})` },
             { id: 'historico', label: 'Histórico' },
           ]}
@@ -125,6 +135,7 @@ export function ContractDetailPage() {
           label="Seções do contrato"
         >
           {tab === 'itens' && <ItemsTab contract={contract} canEdit={canEdit} onChanged={refresh} />}
+          {tab === 'medicoes' && <MeasurementsTab contract={contract} />}
           {tab === 'aditivos' && <AddendaTab contract={contract} canEdit={canEdit} onChanged={refresh} />}
           {tab === 'arquivos' && <AttachmentsPanel type="contract" linkKey={contract.uuid} canEdit={canEdit} suggestedTitle={`Contrato ${contract.code} assinado`} />}
           {tab === 'historico' && <HistoryTab uuid={contract.uuid} />}

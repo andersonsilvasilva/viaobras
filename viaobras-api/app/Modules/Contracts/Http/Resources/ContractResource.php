@@ -34,6 +34,7 @@ class ContractResource extends JsonResource
             'object' => $this->object,
             'original_value' => (string) $this->original_value,
             'current_value' => (string) $this->current_value,
+            'measured_value' => $this->when($this->measured_value !== null, fn () => number_format((float) $this->measured_value, 2, '.', '')),
             'starts_at' => $this->starts_at?->toDateString(),
             'original_end_date' => $this->original_end_date?->toDateString(),
             'current_end_date' => $this->current_end_date?->toDateString(),

@@ -9,6 +9,8 @@ pest()->extend(TestCase::class)->in('Feature', 'Unit');
 pest()->use(RefreshDatabase::class)->in(
     'Feature/Database',
     'Feature/Diary',
+    'Feature/Finance',
+    'Feature/Overview',
     'Feature/Models',
     'Feature/Auth',
     'Feature/Tenancy',

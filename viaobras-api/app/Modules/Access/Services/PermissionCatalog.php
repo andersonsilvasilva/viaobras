@@ -55,6 +55,10 @@ final class PermissionCatalog
         // Fase 5A — contratos (sempre de uma obra: o acesso por obra também vale — A-45/D-P56)
         'contracts.view' => 'contracts',
         'contracts.manage' => 'contracts',
+        // Fase 5B — medições (aprovar é permissão própria; quem enviou não aprova — D-P56)
+        'measurements.view' => 'measurements',
+        'measurements.manage' => 'measurements',
+        'measurements.approve' => 'measurements',
         // Fase 6A — planejamento da obra (com o acesso por obra — D-P24)
         'schedules.view' => 'schedules',
         'schedules.manage' => 'schedules',
@@ -66,6 +70,10 @@ final class PermissionCatalog
         'diary.view' => 'diary',
         'diary.manage' => 'diary',
         'diary.approve' => 'diary',
+        // Fase 8A — Financeiro (D-F02: só o administrador por padrão; título com obra segue o acesso por obra)
+        'finance.view' => 'finance',
+        'finance.manage' => 'finance',
+        'finance.pay' => 'finance',
     ];
 
     public const ADMIN_ROLE = 'admin';
@@ -97,7 +105,7 @@ final class PermissionCatalog
                 // Fase 4: bases técnicas públicas
                 'references.view', 'budgets.view', 'resources.view',
                 // Fase 5: contratos (consulta)
-                'contracts.view',
+                'contracts.view', 'measurements.view',
                 // Fase 6: planejamento (consulta)
                 'schedules.view',
                 // Fase 7A: suprimentos (consulta)

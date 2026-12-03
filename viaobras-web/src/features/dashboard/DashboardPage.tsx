@@ -1,174 +1,133 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, Calculator, CheckCircle2, Clock, HardHat, Hourglass, PiggyBank, Wallet } from 'lucide-react'
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { DemoBanner, ProgressIndicator, StatCard, StatusBadge } from '@/components/data-display/indicators'
+import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, BookOpenCheck, Calculator, CheckCircle2, Clock, HandCoins, HardHat, Hourglass, Landmark, ReceiptText } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Panel } from '@/components/data-display/DataTable'
+import { ProgressIndicator, StatCard, StatusBadge } from '@/components/data-display/indicators'
 import { QueryBoundary } from '@/components/feedback/QueryBoundary'
-import { projectStatusMeta } from '@/features/shared'
-import { dashboardService } from '@/services'
+import { buttonVariants } from '@/components/ui/button'
+import { formatCompactCurrency, formatDateOrDash } from '@/utils/format'
+import { attentionItems, overviewApi, statusInfo, type Overview } from './api'
 import { DashboardHero } from './DashboardHero'
-import { formatCompactCurrency, formatDate } from '@/utils/format'
 
-const CHART = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
 const axis = { fontSize: 12, fill: 'var(--muted-foreground)' }
+const money = (value: string) => formatCompactCurrency(Number(value))
 
 export function DashboardPage() {
-  const query = useQuery({ queryKey: ['dashboard'], queryFn: dashboardService.get })
+  const query = useQuery({ queryKey: ['overview'], queryFn: overviewApi.get })
 
   return (
     <>
       <DashboardHero />
-      <DemoBanner />
-      <QueryBoundary query={query}>
-        {(d) => {
-          const k = d.kpis
-          return (
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                <StatCard label="Total de obras" value={String(k.totalProjects)} icon={HardHat} />
-                <StatCard label="Em andamento" value={String(k.inProgress)} icon={Clock} />
-                <StatCard label="Concluídas" value={String(k.completed)} icon={CheckCircle2} />
-                <StatCard label="Em atraso" value={String(k.delayed)} icon={AlertTriangle} trend={{ value: '1 obra', positive: false }} />
-                <StatCard label="Solicitações pendentes" value={String(k.pendingRequests)} icon={Hourglass} />
-                <StatCard label="Orçamento total" value={formatCompactCurrency(k.totalBudget)} icon={Calculator} />
-                <StatCard label="Custo realizado" value={formatCompactCurrency(k.realizedCost)} icon={Wallet} hint="37% do orçado" />
-                <StatCard label="Saldo orçamentário" value={formatCompactCurrency(k.totalBudget - k.realizedCost)} icon={PiggyBank} />
-                <StatCard label="Contas a pagar" value={formatCompactCurrency(k.payable)} icon={ArrowDownCircle} />
-                <StatCard label="Contas a receber" value={formatCompactCurrency(k.receivable)} icon={ArrowUpCircle} />
-              </div>
-
-              <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Evolução financeira (R$ milhões)">
-                  <div className="h-72 p-3" role="img" aria-label="Gráfico de linhas: previsto versus realizado por mês">
-                    <ResponsiveContainer>
-                      <LineChart data={d.financialEvolution}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                        <XAxis dataKey="month" tick={axis} />
-                        <YAxis tick={axis} />
-                        <Tooltip />
-                        <Legend />
-                        <Line type="monotone" dataKey="planned" name="Previsto" stroke="var(--chart-3)" strokeWidth={2} dot={false} />
-                        <Line type="monotone" dataKey="realized" name="Realizado" stroke="var(--chart-1)" strokeWidth={2.5} />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </Panel>
-                <Panel title="Orçamento × realizado por obra (R$ milhões)">
-                  <div className="h-72 p-3" role="img" aria-label="Gráfico de barras: orçamento versus realizado">
-                    <ResponsiveContainer>
-                      <BarChart data={d.budgetVsActual}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                        <XAxis dataKey="project" tick={axis} />
-                        <YAxis tick={axis} />
-                        <Tooltip />
-                        <Legend />
-                        <Bar dataKey="budget" name="Orçado" fill="var(--chart-4)" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="actual" name="Realizado" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </Panel>
-              </div>
-
-              <div className="grid gap-4 lg:grid-cols-3">
-                <Panel title="Obras por situação">
-                  <div className="h-64 p-3" role="img" aria-label="Gráfico de pizza: obras por situação">
-                    <ResponsiveContainer>
-                      <PieChart>
-                        <Pie data={d.byStatus} dataKey="value" nameKey="name" innerRadius={50} outerRadius={85} paddingAngle={2}>
-                          {d.byStatus.map((_, i) => <Cell key={i} fill={CHART[i % CHART.length]} />)}
-                        </Pie>
-                        <Tooltip />
-                        <Legend />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                </Panel>
-                <Panel title="Desempenho mensal (% avanço físico)">
-                  <div className="h-64 p-3" role="img" aria-label="Gráfico de barras: avanço físico mensal">
-                    <ResponsiveContainer>
-                      <BarChart data={d.monthlyPerformance}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                        <XAxis dataKey="month" tick={axis} />
-                        <YAxis tick={axis} />
-                        <Tooltip />
-                        <Bar dataKey="progress" name="Avanço (%)" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </Panel>
-                <Panel title="Distribuição de custos (%)">
-                  <div className="h-64 p-3" role="img" aria-label="Gráfico de pizza: distribuição de custos">
-                    <ResponsiveContainer>
-                      <PieChart>
-                        <Pie data={d.costDistribution} dataKey="value" nameKey="name" outerRadius={85}>
-                          {d.costDistribution.map((_, i) => <Cell key={i} fill={CHART[i % CHART.length]} />)}
-                        </Pie>
-                        <Tooltip />
-                        <Legend />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                </Panel>
-              </div>
-
-              <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Obras recentes">
-                  <ul className="divide-y">
-                    {d.recentProjects.map((p) => (
-                      <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                        <div>
-                          <p className="text-sm font-medium">{p.name}</p>
-                          <p className="text-muted-foreground text-xs">{p.code}</p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <ProgressIndicator value={p.progress} label={`Progresso de ${p.name}`} />
-                          <StatusBadge tone={projectStatusMeta[p.status].tone}>{projectStatusMeta[p.status].label}</StatusBadge>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </Panel>
-                <div className="flex flex-col gap-4">
-                  <Panel title="Alertas">
-                    <ul className="divide-y">
-                      {d.alerts.map((a) => (
-                        <li key={a.id} className="flex items-start gap-3 px-4 py-3 text-sm">
-                          <StatusBadge tone={a.tone === 'danger' ? 'danger' : a.tone === 'warning' ? 'warning' : 'primary'}>
-                            {a.tone === 'danger' ? 'Crítico' : a.tone === 'warning' ? 'Atenção' : 'Info'}
-                          </StatusBadge>
-                          <span>{a.text}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </Panel>
-                  <Panel title="Atividades pendentes">
-                    <ul className="divide-y">
-                      {d.pendingTasks.map((t) => (
-                        <li key={t.id} className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm">
-                          <span>{t.title}</span>
-                          <span className="text-muted-foreground text-xs whitespace-nowrap">até {formatDate(t.due)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </Panel>
-                </div>
-              </div>
-
-              <Panel title="Últimas movimentações">
-                <ul className="divide-y">
-                  {d.movements.map((m) => (
-                    <li key={m.id} className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm">
-                      <span>{m.text}</span>
-                      <span className="text-muted-foreground text-xs whitespace-nowrap">{formatDate(m.date)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
-            </div>
-          )
-        }}
-      </QueryBoundary>
+      <QueryBoundary query={query}>{(data) => <OverviewContent data={data} />}</QueryBoundary>
     </>
+  )
+}
+
+function OverviewContent({ data }: { data: Overview }) {
+  const { projects, schedule, budgets, contracts, supplies, diaries, finance } = data
+  const attention = attentionItems(data)
+
+  return (
+    <div className="flex flex-col gap-4">
+      {projects?.total === 0 && (
+        <Panel className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="text-sm">Os números aparecem aqui conforme você cadastra as obras e lança as informações.</p>
+          <Link to="/primeiros-passos" className={buttonVariants({ size: 'lg' })}>Primeiros passos</Link>
+        </Panel>
+      )}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {projects && (
+          <>
+            <StatCard label="Total de obras" value={String(projects.total)} icon={HardHat} />
+            <StatCard label="Em andamento" value={String(projects.in_progress)} icon={Clock} />
+            <StatCard label="Em atraso" value={String(projects.late)} icon={AlertTriangle} hint={schedule ? `${schedule.late_tasks} atividade(s) vencida(s)` : undefined} />
+            <StatCard label="Concluídas" value={String(projects.completed)} icon={CheckCircle2} />
+          </>
+        )}
+        {budgets && (
+          <StatCard label="Orçamentos aprovados" value={money(budgets.approved_value)} icon={Calculator} hint={`${budgets.approved} de ${budgets.total} orçamento(s)`} />
+        )}
+        {finance && (
+          <>
+            {finance.balance !== null && <StatCard label="Saldo em contas" value={money(finance.balance)} icon={Landmark} />}
+            <StatCard label="A pagar" value={money(finance.payables.open.value)} icon={ArrowUpCircle} hint={`vencido: ${money(finance.payables.overdue.value)}`} />
+            <StatCard label="A receber" value={money(finance.receivables.open.value)} icon={ArrowDownCircle} hint={`vencido: ${money(finance.receivables.overdue.value)}`} />
+          </>
+        )}
+        {contracts && (
+          <>
+            <StatCard label="Contratos com clientes" value={money(contracts.customer.value)} icon={HandCoins} hint={`${contracts.customer.active} ativo(s)`} />
+            <StatCard label="Contratos com fornecedores" value={money(contracts.supplier.value)} icon={ReceiptText} hint={`${contracts.supplier.active} ativo(s)`} />
+          </>
+        )}
+        {supplies && <StatCard label="Solicitações pendentes" value={String(supplies.pending)} icon={Hourglass} hint={`${supplies.urgent} urgente(s)`} />}
+        {diaries && <StatCard label="RDOs enviados" value={String(diaries.submitted)} icon={BookOpenCheck} hint={`${diaries.drafts} rascunho(s)`} />}
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        {projects && (
+          <Panel title="Obras em aberto" className="lg:col-span-2">
+            {projects.open.length === 0 ? (
+              <p className="text-muted-foreground p-4 text-sm">Nenhuma obra em aberto.</p>
+            ) : (
+              <ul className="divide-y">
+                {projects.open.map((p) => (
+                  <li key={p.uuid} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <Link to={`/obras/${p.uuid}`} className="hover:text-primary block text-sm font-medium break-words">{p.name}</Link>
+                      <p className="text-muted-foreground text-xs">
+                        {p.code} · término previsto {formatDateOrDash(p.expected_end_date)}
+                        {p.late_tasks ? ` · ${p.late_tasks} atividade(s) vencida(s)` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <ProgressIndicator value={p.progress} label={`Progresso de ${p.name}`} />
+                      <StatusBadge tone={p.late ? 'danger' : statusInfo(p.status).tone}>{p.late ? 'Em atraso' : statusInfo(p.status).label}</StatusBadge>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
+
+        <div className="flex flex-col gap-4">
+          <Panel title="Precisa de atenção">
+            {attention.length === 0 ? (
+              <p className="text-muted-foreground p-4 text-sm">Nada pendente.</p>
+            ) : (
+              <ul className="divide-y">
+                {attention.map((a) => (
+                  <li key={a.key}>
+                    <Link to={a.to} className="hover:bg-muted flex items-start gap-3 px-4 py-3 text-sm">
+                      <StatusBadge tone={a.tone}>{a.tone === 'danger' ? 'Crítico' : a.tone === 'warning' ? 'Atenção' : 'Info'}</StatusBadge>
+                      <span>{a.text}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          {projects && projects.total > 0 && (
+            <Panel title="Obras por situação">
+              <div className="h-56 p-3" role="img" aria-label={`Obras por situação: ${projects.by_status.map((s) => `${statusInfo(s.status).label} ${s.total}`).join(', ')}`}>
+                <ResponsiveContainer>
+                  <BarChart data={projects.by_status.map((s) => ({ name: statusInfo(s.status).label, total: s.total }))} layout="vertical" margin={{ left: 12 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
+                    <XAxis type="number" allowDecimals={false} tick={axis} />
+                    <YAxis type="category" dataKey="name" width={108} tick={axis} />
+                    <Tooltip />
+                    <Bar dataKey="total" name="Obras" fill="var(--chart-1)" radius={[0, 4, 4, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Panel>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }

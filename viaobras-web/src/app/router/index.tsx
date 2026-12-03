@@ -19,6 +19,7 @@ import { DiaryPage } from '@/features/diary/DiaryPage'
 import { DiaryPrintPage } from '@/features/diary/DiaryPrintPage'
 import { InvitationsPage } from '@/features/members/InvitationsPage'
 import { MembersPage } from '@/features/members/MembersPage'
+import { FinancePage } from '@/features/finance/FinancePage'
 import { ModulePage } from '@/features/modules/ModulePage'
 import { EmailSettingsPage } from '@/features/platform/EmailSettingsPage'
 import { registryRoutes } from '@/features/registry/routes'
@@ -90,7 +91,10 @@ export const router = createBrowserRouter([
               { path: 'medicoes', element: m('Medições', 'Medições físicas e contratuais.') },
               { path: 'compras', element: m('Compras', 'Cotações, pedidos de compra e recebimentos.') },
               { path: 'estoque', element: m('Estoque', 'Saldos, movimentações e reservas por depósito.') },
-              { path: 'financeiro', element: m('Financeiro', 'Contas a pagar, a receber e fluxo de caixa.') },
+              {
+                element: <RequirePermission permission="finance.view" />,
+                children: [{ path: 'financeiro', element: <FinancePage /> }],
+              },
               { path: 'documentos', element: m('Documentos', 'Documentos versionados por obra e contrato.') },
               { path: 'relatorios', element: m('Relatórios', 'Relatórios gerenciais e operacionais.') },
               { path: 'sem-permissao', element: <NoPermissionPage /> },

@@ -28,7 +28,7 @@ export function Tabs({ tabs, active, onChange, children, label }: TabsProps) {
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="mb-4 flex gap-1 overflow-x-auto border-b">
+      <div role="tablist" aria-label={label} className="mb-4 flex gap-1 overflow-x-auto inset-shadow-[0_-1px_0_var(--border)]">
         {tabs.map((t, i) => (
           <button
             key={t.id}
@@ -43,7 +43,7 @@ export function Tabs({ tabs, active, onChange, children, label }: TabsProps) {
             onClick={() => onChange(t.id)}
             onKeyDown={(e) => onKey(e, i)}
             className={cn(
-              '-mb-px border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap',
+              'border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap',
               active === t.id ? 'border-primary text-primary' : 'text-muted-foreground hover:text-foreground border-transparent',
             )}
           >

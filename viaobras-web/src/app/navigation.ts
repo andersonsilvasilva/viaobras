@@ -2,21 +2,14 @@ import {
   BadgeDollarSign,
   BookOpenCheck,
   Calculator,
-  CalendarRange,
   ClipboardList,
   Compass,
-  Clock,
-  FileText,
   FolderPlus,
   HardHat,
   LayoutDashboard,
-  PieChart,
-  Ruler,
   Settings,
-  ShoppingCart,
   UserPlus,
   Users,
-  Warehouse,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -35,7 +28,7 @@ export interface NavNode {
 
 export const navigation: NavNode[] = [
   { label: 'Primeiros passos', path: '/primeiros-passos', icon: Compass },
-  { label: 'Visão geral', path: '/', icon: LayoutDashboard, demo: true },
+  { label: 'Visão geral', path: '/', icon: LayoutDashboard },
   { label: 'Obras', path: '/obras', icon: HardHat, permission: 'projects.view' },
   {
     label: 'Cadastros',
@@ -76,23 +69,11 @@ export const navigation: NavNode[] = [
   { label: 'Orçamentos', path: '/orcamentos', icon: Calculator, permission: 'budgets.view' },
   { label: 'Suprimentos', path: '/suprimentos', icon: ClipboardList, permission: 'supplies.view' },
   { label: 'Diário de Obras', path: '/diario-de-obras', icon: BookOpenCheck, permission: 'diary.view' },
+  { label: 'Financeiro', path: '/financeiro', icon: BadgeDollarSign, permission: 'finance.view' },
   { label: 'Membros', path: '/membros', icon: Users, permission: 'members.view' },
   { label: 'Convites', path: '/convites', icon: UserPlus, permission: 'members.view' },
   // só o administrador da plataforma (D-P113)
   { label: 'Plataforma', icon: Settings, children: [{ label: 'E-mail', path: '/plataforma/email', permission: 'platform.admin' }] },
-  {
-    label: 'Em preparação',
-    icon: Clock,
-    children: [
-      { label: 'Planejamento', path: '/planejamento', icon: CalendarRange },
-      { label: 'Medições', path: '/medicoes', icon: Ruler },
-      { label: 'Compras', path: '/compras', icon: ShoppingCart },
-      { label: 'Estoque', path: '/estoque', icon: Warehouse },
-      { label: 'Financeiro', path: '/financeiro', icon: BadgeDollarSign },
-      { label: 'Documentos', path: '/documentos', icon: FileText },
-      { label: 'Relatórios', path: '/relatorios', icon: PieChart },
-    ],
-  },
 ]
 
 /** Remove o que o usuário não pode consultar e grupos que ficaram vazios. */

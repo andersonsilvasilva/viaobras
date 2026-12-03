@@ -39,13 +39,15 @@ const PHASE4_TABLES = [
 
 /** Fase 5A (FASE5_MODELO.md): contratos da obra. */
 const PHASE5_TABLES = [
-    'contract_addenda', 'contract_addendum_items', 'contract_items', 'contract_status_history', 'contracts',
+    'contract_addenda', 'contract_addendum_items', 'contract_items', 'contract_status_history', 'contracts', 'measurement_approvals', 'measurement_items', 'measurement_status_history', 'measurements',
     // 6A — planejamento
     'schedule_baselines', 'schedule_dependencies', 'schedule_progress_history', 'schedule_tasks', 'schedules',
     // 6B — recursos do planejamento e composições próprias
     'own_compositions', 'schedule_task_items',
     // 7A — solicitações de materiais
     'purchase_request_history', 'purchase_request_items', 'purchase_requests',
+    // 8A — financeiro
+    'accounts_payable', 'accounts_receivable', 'financial_accounts', 'financial_categories', 'financial_transactions',
     // plataforma: caixa postal e mensagens padrão
     'platform_mail_settings', 'platform_mail_templates',
 ];

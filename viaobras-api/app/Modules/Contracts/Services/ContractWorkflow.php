@@ -6,6 +6,7 @@ use App\Models\Contract;
 use App\Models\ContractAddendum;
 use App\Models\ContractItem;
 use App\Models\ContractStatusHistory;
+use App\Models\Measurement;
 use App\Models\User;
 use App\Modules\Audit\AuditEvent;
 use App\Modules\Audit\AuditLogger;
@@ -53,6 +54,13 @@ final class ContractWorkflow
             }
             if (in_array($action, ['complete', 'cancel'], true) && ContractAddendum::query()->where('contract_id', $contract->id)->where('status', 'draft')->exists()) {
                 throw ApiException::unprocessable('pending_addendum', 'Há aditivo em rascunho: aprove ou cancele antes.');
+            }
+
+            if (in_array($action, ['complete', 'cancel'], true) && Measurement::query()->where('contract_id', $contract->id)->whereIn('status', Measurement::OPEN)->exists()) {
+                throw ApiException::unprocessable('pending_measurement', 'Há medição em aberto: aprove ou cancele antes.');
+            }
+            if ($action === 'cancel' && Measurement::query()->where('contract_id', $contract->id)->where('status', 'approved')->exists()) {
+                throw ApiException::unprocessable('measured_contract', 'Contrato com medição aprovada não pode ser cancelado, só concluído.');
             }
 
             if ($action === 'activate') {

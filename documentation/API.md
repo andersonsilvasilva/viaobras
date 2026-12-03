@@ -164,3 +164,51 @@ As rotas ficam em `tenant.required`, com as permissões `budgets.view`, `budgets
 | `GET /budgets/{uuid}/history` | Histórico de status e decisões (com o `totals_hash`) |
 
 Edição só em **rascunho**; versão em revisão, rejeitada ou aprovada → 422 `domain_rule`. Transição inválida → 422 `invalid_transition`. Enviar sem itens → 422 `empty_budget`.
+
+## Visão geral (implementado)
+
+`GET /api/v1/overview` (sessão + organização ativa). Só números do que o sistema registra. Cada bloco segue a permissão e o acesso por obra do próprio módulo; sem a permissão, o bloco vem `null`.
+
+| Bloco | Permissão | Conteúdo |
+|---|---|---|
+| `projects` | `projects.view` ou `projects.manage` | totais, em andamento, concluídas, em atraso, por situação e até 8 obras em aberto (atrasadas primeiro) |
+| `schedule` | `schedules.view` | atividades vencidas (término planejado passado e menos de 100%) |
+| `budgets` | `budgets.view` | total, em revisão, aprovados e soma do preço final das versões aprovadas |
+| `contracts` | `contracts.view` | quantidade e valor dos contratos ativos, por cliente e fornecedor |
+| `supplies` | `supplies.view` | solicitações pendentes, atrasadas, urgentes e aguardando a minha aprovação |
+| `measurements` | `measurements.view` | enviadas, aguardando a minha aprovação e (com `finance.manage`) aprovadas fora do Financeiro |
+| `finance` | `finance.view` | contas a pagar e a receber (em aberto, vencidas, 7 dias) e saldo (só para quem vê todas as obras) |
+| `diaries` | `diary.view` | RDOs em rascunho, enviados, aguardando a minha aprovação e obras em andamento sem o RDO de hoje |
+
+Obra em atraso: situação "Em atraso" ou previsão de término vencida. "Hoje" é a data no fuso da organização.
+
+## Fase 8A — Financeiro (implementado, aguardando aprovação)
+
+Todas as rotas exigem sessão, organização ativa e `finance.view`. `{direction}` = `payables` ou `receivables`. Valores como texto. Regras e decisões em [FASE8_MODELO.md](FASE8_MODELO.md).
+
+| Rota | Permissão extra | Uso |
+|---|---|---|
+| `GET /api/v1/finance/summary` | — | totais; saldo e fluxo de caixa só para quem vê todas as obras |
+| `GET /api/v1/finance/options` | — | listas dos formulários |
+| `GET /api/v1/finance/accounts` · `GET .../categories` | — | contas (com saldo) e categorias |
+| `POST` e `PUT .../accounts[/{uuid}]` · `.../categories[/{uuid}]` | `finance.manage` | cadastro |
+| `GET /api/v1/finance/{direction}` | — | filtros `q`, `status` (`unsettled`, `overdue`, `open`, `partial`, `paid`, `canceled`), `from`, `to`, `project_uuid` |
+| `POST /api/v1/finance/{direction}` | `finance.manage` | `amount` é o total, dividido em `installments` |
+| `GET` e `PUT .../{direction}/{uuid}` | `finance.manage` no `PUT` | detalhe e edição |
+| `POST .../{direction}/{uuid}/cancel` | `finance.manage` | `reason` obrigatório |
+| `POST .../{direction}/{uuid}/settlements` | `finance.pay` | `account_uuid`, `amount`, `interest`, `penalty`, `discount`, `occurred_on`, `method` |
+| `GET /api/v1/finance/transactions` | vê todas as obras | extrato |
+| `POST /api/v1/finance/transactions/{uuid}/reversal` | `finance.pay` | estorno com `reason` |
+
+## Fase 5B — Medições (implementado, aguardando aprovação)
+
+Sessão, organização ativa, `measurements.view` e acesso à obra do contrato. Regras em [FASE5_MODELO.md](FASE5_MODELO.md) §11.
+
+| Rota | Permissão extra | Uso |
+|---|---|---|
+| `GET /api/v1/contracts/{uuid}/measurements` | — | lista; `meta` com valor do contrato, medido e saldo |
+| `POST /api/v1/contracts/{uuid}/measurements` | `measurements.manage` | `period_start`, `period_end`, `notes` |
+| `GET /api/v1/measurements/{uuid}` | — | boletim, histórico e o que a pessoa pode fazer |
+| `PUT /api/v1/measurements/{uuid}` · `.../items` | `measurements.manage` | cabeçalho; `items: [{contract_item_id, quantity}]` substitui o rascunho |
+| `POST /api/v1/measurements/{uuid}/workflow/{action}` | `manage` (`submit`, `reopen`, `cancel`) ou `approve` (`approve`, `reject`) | `reason` obrigatório em `reject` e `cancel` |
+| `POST /api/v1/measurements/{uuid}/title` | `finance.manage` | `due_date`, `category_uuid` |

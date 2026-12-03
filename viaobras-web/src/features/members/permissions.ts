@@ -42,6 +42,22 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   { title: 'Contratos', items: pair('contracts') },
   {
+    title: 'Medições',
+    items: [
+      { name: 'measurements.view', label: 'Consultar' },
+      { name: 'measurements.manage', label: 'Lançar e enviar' },
+      { name: 'measurements.approve', label: 'Aprovar e rejeitar', hint: 'Quem envia uma medição não consegue aprová-la.' },
+    ],
+  },
+  {
+    title: 'Financeiro',
+    items: [
+      { name: 'finance.view', label: 'Consultar', hint: 'Saldos, extrato e fluxo de caixa também exigem ver todas as obras.' },
+      { name: 'finance.manage', label: 'Lançar, editar e cancelar' },
+      { name: 'finance.pay', label: 'Baixar e estornar' },
+    ],
+  },
+  {
     title: 'Suprimentos',
     items: [
       { name: 'supplies.view', label: 'Consultar' },
@@ -119,7 +135,7 @@ export function describePermissions(permissions: readonly string[]): { title: st
 const CONSULTATION = [
   'tenant.view', 'members.view', 'roles.view', 'settings.view', 'units.view', 'companies.view', 'customers.view', 'suppliers.view',
   'documents.view', 'equipment.view', 'projects.view', 'references.view', 'budgets.view', 'resources.view', 'contracts.view',
-  'schedules.view', 'supplies.view', 'diary.view',
+  'measurements.view', 'schedules.view', 'supplies.view', 'diary.view',
 ]
 
 /** Pontos de partida (D-P136): nada é criado sozinho; a lista é conferida na tela antes de salvar. */

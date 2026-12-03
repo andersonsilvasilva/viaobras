@@ -14,6 +14,7 @@ use App\Models\DocumentLink;
 use App\Models\DocumentVersion;
 use App\Models\Employee;
 use App\Models\Equipment;
+use App\Models\Measurement;
 use App\Models\Project;
 use App\Models\PurchaseRequest;
 use App\Models\Supplier;
@@ -60,6 +61,8 @@ class DocumentController extends Controller
         'contract_addendum' => [ContractAddendum::class, 'id'],
         // Fase 7A (D-P110): anexos e fotos da solicitação; ver e vincular seguem o PurchaseRequestAccess
         'purchase_request' => [PurchaseRequest::class, 'uuid'],
+        // Fase 5B (D-P55): anexos da medição seguem `measurements.*` e o acesso à obra do contrato
+        'measurement' => [Measurement::class, 'uuid'],
     ];
 
     public function __construct(
@@ -260,6 +263,8 @@ class DocumentController extends Controller
             $owner instanceof Contract => $this->contracts->allows($user, $owner, $ability === 'view' ? 'view' : 'edit'),
             $owner instanceof ContractAddendum => ($c = Contract::query()->find($owner->contract_id)) !== null
                 && $this->contracts->allows($user, $c, $ability === 'view' ? 'view' : 'edit'),
+            $owner instanceof Measurement => $user->can($ability === 'view' ? 'measurements.view' : 'measurements.manage')
+                && $this->contracts->onProject($user, $owner->contract, $ability === 'view' ? 'view' : 'edit'),
             $owner instanceof PurchaseRequest => $ability === 'view'
                 ? $this->purchases->canView($user, $owner)
                 : $this->purchases->canView($user, $owner) && $this->purchases->canChange($user, $owner),

@@ -73,26 +73,3 @@ export interface Party {
   city: string
   status: 'active' | 'inactive'
 }
-
-export interface DashboardData {
-  kpis: {
-    totalProjects: number
-    inProgress: number
-    completed: number
-    delayed: number
-    totalBudget: number
-    realizedCost: number
-    payable: number
-    receivable: number
-    pendingRequests: number
-  }
-  financialEvolution: { month: string; planned: number; realized: number }[]
-  budgetVsActual: { project: string; budget: number; actual: number }[]
-  byStatus: { name: string; value: number }[]
-  monthlyPerformance: { month: string; progress: number }[]
-  costDistribution: { name: string; value: number }[]
-  recentProjects: Pick<Project, 'id' | 'code' | 'name' | 'progress' | 'status'>[]
-  pendingTasks: { id: string; title: string; due: string }[]
-  alerts: { id: string; tone: 'warning' | 'danger' | 'primary'; text: string }[]
-  movements: { id: string; text: string; date: string }[]
-}

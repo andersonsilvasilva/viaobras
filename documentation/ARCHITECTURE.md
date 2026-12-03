@@ -75,13 +75,12 @@ src/
 ├── components/     ui/ (shadcn), layout/, data-display/, forms/, feedback/
 ├── features/       dashboard, projects, budgets, procurement, parties, modules
 ├── lib/            env.ts (Zod), http.ts, api-error.ts, utils.ts
-├── services/       camada de acesso a dados (mock ⇄ HTTP em um só ponto)
-├── mocks/          dados demonstrativos centralizados
+├── mocks/          sessão local de demonstração (mocks/session.ts)
 ├── types/          interfaces TypeScript
 └── utils/          format.ts (moeda, data, percentual pt-BR)
 ```
 
-**Camada de serviços:** `services/api.ts → fetchResource(path, mock)` alterna entre dados demonstrativos (`VITE_USE_MOCKS=true`) e HTTP real. Nenhum dado fictício fica dentro de componentes.
+**Acesso a dados:** cada módulo tem o próprio `features/<modulo>/api.ts`, que usa `lib/http.ts`; as telas mostram só dados da API. Nenhum dado fictício fica dentro de componentes.
 
 **Erros:** `ApiError` espelha o formato do backend; `QueryBoundary` centraliza loading/erro/retry; `ErrorBoundary` protege a renderização; toasts para feedback de ações.
 

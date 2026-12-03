@@ -11,6 +11,7 @@ use App\Models\ContractAddendumItem;
 use App\Models\ContractItem;
 use App\Models\ContractStatusHistory;
 use App\Models\DocumentLink;
+use App\Models\Measurement;
 use App\Models\Project;
 use App\Modules\Budgets\Services\BudgetAccess;
 use App\Modules\Contracts\Http\Requests\ContractContentRequest;
@@ -55,6 +56,7 @@ class ContractController extends Controller
     {
         $query = $this->access->visible(Contract::query()->with(self::RELATIONS)->withCount('items')
             ->selectSub(DocumentLink::query()->selectRaw('count(*)')->where('linkable_type', 'contract')->whereColumn('linkable_id', 'contracts.id'), 'documents_count')
+            ->selectSub(Measurement::query()->selectRaw('coalesce(sum(gross_value), 0)')->where('status', 'approved')->whereColumn('contract_id', 'contracts.id'), 'measured_value')
             ->addSelect('contracts.*'), $request->user())->orderByDesc('id');
         $this->search($query, $request, ['code', 'object'], digitsColumn: null);
         foreach (['status', 'kind'] as $filter) {
@@ -247,6 +249,7 @@ class ContractController extends Controller
     {
         $contract->load(self::RELATIONS)->loadCount('items');
         $contract->setAttribute('documents_count', DocumentLink::query()->where('linkable_type', 'contract')->where('linkable_id', $contract->id)->count());
+        $contract->setAttribute('measured_value', Measurement::query()->where('contract_id', $contract->id)->where('status', 'approved')->sum('gross_value'));
         $resource = (new ContractResource($contract))->withAbilities(['edit' => $this->access->allows($request->user(), $contract, 'edit')]);
 
         return response()->json(['data' => $resource], $status);

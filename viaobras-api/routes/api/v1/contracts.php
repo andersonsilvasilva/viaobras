@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Contracts\Http\Controllers\ContractController;
+use App\Modules\Contracts\Http\Controllers\MeasurementController;
+use App\Modules\Contracts\Services\MeasurementService;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -9,6 +11,17 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('tenant.required')->group(function (): void {
+    // Fase 5B — medições
+    Route::get('contracts/{uuid}/measurements', [MeasurementController::class, 'index'])->whereUuid('uuid')->middleware('can:measurements.view')->name('measurements.index');
+    Route::post('contracts/{uuid}/measurements', [MeasurementController::class, 'store'])->whereUuid('uuid')->middleware('can:measurements.manage')->name('measurements.store');
+    Route::prefix('measurements/{uuid}')->whereUuid('uuid')->middleware('can:measurements.view')->group(function (): void {
+        Route::get('/', [MeasurementController::class, 'show'])->name('measurements.show');
+        Route::put('/', [MeasurementController::class, 'update'])->name('measurements.update');
+        Route::put('items', [MeasurementController::class, 'items'])->name('measurements.items');
+        Route::post('workflow/{action}', [MeasurementController::class, 'workflow'])->whereIn('action', MeasurementService::ACTIONS)->name('measurements.workflow');
+        Route::post('title', [MeasurementController::class, 'title'])->name('measurements.title');
+    });
+
     Route::get('contracts', [ContractController::class, 'index'])->middleware('can:contracts.view')->name('contracts.index');
     Route::post('contracts', [ContractController::class, 'store'])->middleware('can:contracts.manage')->name('contracts.store');
     Route::get('contracts/next-code', [ContractController::class, 'nextCode'])->middleware('can:contracts.manage')->name('contracts.next-code');

@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { filterNavigation, navigation } from '@/app/navigation'
+import type { Title } from './api'
+import { parseMoney, settlementBody, toBody, toForm } from './form'
+
+describe('Financeiro — valores digitados', () => {
+  it.each([
+    ['1.234,56', '1234.56'],
+    ['1.500', '1500'],
+    ['R$ 90,5', '90.5'],
+    ['10.5', '10.5'],
+  ])('%s vira %s', (input, expected) => {
+    expect(parseMoney(input)).toBe(expected)
+  })
+
+  it.each(['', '0', '-1', 'abc', '1,234'])('recusa %s', (input) => {
+    expect(parseMoney(input)).toBeNull()
+  })
+
+  it('zero só vale onde é permitido (juros, multa, desconto)', () => {
+    expect(parseMoney('0', true)).toBe('0')
+  })
+})
+
+describe('Financeiro — corpo enviado à API', () => {
+  const form = { ...toForm(), company_uuid: 'c', party_uuid: 'p', description: ' DEMO ', due_date: '2026-12-10', amount: '1.000,00', installments: '3' }
+
+  it('na criação leva empresa, parcelas e a parte conforme o tipo', () => {
+    expect(toBody(form, 'payables')).toMatchObject({ company_uuid: 'c', installments: 3, supplier_uuid: 'p', amount: '1000.00', description: 'DEMO', project_uuid: null })
+    expect(toBody(form, 'receivables')).toHaveProperty('customer_uuid', 'p')
+  })
+
+  it('depois de movimentado manda só o que ainda pode mudar', () => {
+    const moved = { transactions: [{}] } as unknown as Title
+
+    expect(Object.keys(toBody(form, 'payables', moved)).sort()).toEqual(['category_uuid', 'document_number', 'due_date', 'notes'])
+  })
+
+  it('a baixa exige conta e valor e ignora os campos em branco', () => {
+    const settlement = { account_uuid: 'a', amount: '50,00', interest: '', penalty: '', discount: '1,00', occurred_on: '', method: '' }
+
+    expect(settlementBody(settlement)).toEqual({ body: { account_uuid: 'a', amount: '50.00', discount: '1.00', method: null } })
+    expect(settlementBody({ ...settlement, account_uuid: '' })).toHaveProperty('error')
+    expect(settlementBody({ ...settlement, interest: 'x' })).toHaveProperty('error')
+  })
+})
+
+describe('Financeiro — menu', () => {
+  const paths = (permissions: string[]) => filterNavigation(navigation, (p) => permissions.includes(p)).map((n) => n.path)
+
+  it('só aparece para quem tem finance.view', () => {
+    expect(paths(['finance.view'])).toContain('/financeiro')
+    expect(paths(['projects.view'])).not.toContain('/financeiro')
+  })
+})

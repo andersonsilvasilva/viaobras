@@ -74,7 +74,7 @@ vendor/bin/pest                                        # 291 testes (usa o banco
 
 - **Fase 1 implementada:** identidade global, tenancy, autenticação (sessão + tokens por tenant), Spatie Teams, convites, provisionamento CLI e auditoria — [FASE1_RELATORIO.md](documentation/FASE1_RELATORIO.md).
 - Sem módulos de negócio (empresas, obras, orçamentos… são fases futuras).
-- O frontend usa dados **demonstrativos** (`VITE_USE_MOCKS=true`) e ainda **não** tem tela de login.
+- O frontend exige login e mostra só dados da API.
 - **Homologação técnica da Fase 1 aprovada.** CI (GitHub Actions) verde em MySQL 8.0 e 8.4. Tenant inicial HighTech provisionado; razão social/CNPJ pendentes.
 - Redis adiado: drivers locais (`file`/`sync`).
 - **Fase 2 implementada** (cadastros: empresas, filiais, clientes, fornecedores, endereços, contatos, unidades e documentos — API, permissões e auditoria; sem telas) — **homologada**: [FASE2_RELATORIO.md](documentation/FASE2_RELATORIO.md). Fase 3 não autorizada.

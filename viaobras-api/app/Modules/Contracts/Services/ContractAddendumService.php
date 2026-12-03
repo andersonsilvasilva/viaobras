@@ -28,6 +28,7 @@ final class ContractAddendumService
     public function __construct(
         private readonly RegistryService $registry,
         private readonly ContractService $contracts,
+        private readonly MeasurementService $measurements,
         private readonly AuditLogger $audit,
         private readonly TenantContext $context,
     ) {}
@@ -111,6 +112,9 @@ final class ContractAddendumService
                     $quantity = Dec::add((string) $item->quantity, (string) $line->quantity_delta);
                     if (Dec::cmp($quantity, '0') < 0) {
                         throw new DomainRuleException("A quantidade do item \"{$item->description}\" ficaria negativa.");
+                    }
+                    if (Dec::cmp($quantity, $this->measurements->approvedQuantities($contract->id)[$item->id] ?? '0') < 0) {
+                        throw new DomainRuleException("A quantidade do item \"{$item->description}\" ficaria abaixo do que já foi medido.");
                     }
                     $total = $this->contracts->total($quantity, (string) $item->unit_price);
                     $delta = Dec::add($delta, Dec::sub($total, (string) $item->total));
