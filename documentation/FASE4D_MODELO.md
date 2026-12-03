@@ -87,7 +87,7 @@ Nenhuma etapa grava no banco `obraflow` (sem migrations e sem permissões novas)
 
 ## 6. Riscos
 
-- **Chrome em produção:** a hospedagem precisa permitir instalar o Chrome (ou Chromium). Hospedagem compartilhada costuma não permitir. Isso deve ser confirmado antes de publicar.
+- **Chrome em produção:** a hospedagem precisa permitir instalar o Chrome (ou Chromium). Hospedagem compartilhada costuma não permitir. Isso deve ser confirmado antes de publicar. **2026-12-03:** a imagem publicada não tinha Chrome, e o PDF não funcionava em produção. A imagem da API passa a instalar o Chromium e a defini-lo (`CHROME_PATH`, `CHROME_NO_SANDBOX=true`: o sandbox não funciona no container; o Chrome só abre o HTML gerado pelo app, com texto escapado e sem rede). Testado em imagem de teste na VPS (PDF de 64 páginas em 8 s como `www-data`); a imagem passa de cerca de 240 MB para 1,5 GB.
 - **Orçamentos muito grandes:** o analítico pode gerar centenas de páginas. A D-P86 limita o tamanho e o tempo.
 - **DOCX:** o Word não repete fielmente o layout do PDF (fontes e quebras de página variam). O DOCX é para edição; o documento final é o PDF.
 - **Licença LGPL (PHPWord):** é aceitável como dependência, mas não pode ser modificada sem publicar a modificação.
