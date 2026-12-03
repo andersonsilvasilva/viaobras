@@ -8,7 +8,7 @@ import { useAuth } from '@/features/auth/auth-context'
 import { diaryApi, statusMeta } from './api'
 import { DiaryHeader, DiaryView } from './DiaryView'
 import { longDate } from './form'
-import { PhotoImage } from './Photos'
+import { PhotoImage } from './PhotoImage'
 import { usePhotos } from './usePhotos'
 
 /** Papel é sempre claro, mesmo com o app no tema escuro. */

@@ -12,10 +12,11 @@ interface ModalProps {
   footer?: ReactNode
   /** "side" abre como painel lateral */
   variant?: 'center' | 'side'
-  size?: 'md' | 'lg' | 'xl'
+  /** "full" ocupa quase toda a tela (ex.: foto ampliada) */
+  size?: 'md' | 'lg' | 'xl' | 'full'
 }
 
-const sizes = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' }
+const sizes = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl', full: 'max-w-[min(96vw,100rem)]' }
 
 /** Modal acessível baseado em <dialog> nativo (foco preso, ESC fecha). */
 export function Modal({ open, onClose, title, description, children, footer, variant = 'center', size = 'lg' }: ModalProps) {
@@ -42,7 +43,7 @@ export function Modal({ open, onClose, title, description, children, footer, var
       )}
     >
       {open && (
-        <div className={cn('flex flex-col', variant === 'side' ? 'h-dvh' : 'max-h-[85dvh]')}>
+        <div className={cn('flex flex-col', variant === 'side' ? 'h-dvh' : size === 'full' ? 'max-h-[95dvh]' : 'max-h-[85dvh]')}>
           <header className="flex items-start justify-between gap-4 border-b p-4">
             <div>
               <h2 id={titleId} className="text-lg font-semibold">
