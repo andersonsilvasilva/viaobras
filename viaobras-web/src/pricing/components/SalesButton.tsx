@@ -26,7 +26,7 @@ export function SalesButton({ label, message, variant = 'primary', className = '
       aria-describedby={SALES_PENDING_ID}
       title="Canal comercial em configuração"
       className={`inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-lg border border-dashed px-5 text-sm font-semibold ${
-        onDark ? 'border-white/40 text-on-deep' : 'border-brand/40 bg-white text-muted-ink'
+        onDark ? 'border-white/40 text-on-deep' : 'border-brand/40 bg-card text-muted-ink'
       } ${className}`}
     >
       {label}

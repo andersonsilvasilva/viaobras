@@ -37,7 +37,7 @@ export function BudgetSection() {
           {BUDGET.resources.map((resource) => (
             <li
               key={resource}
-              className="rounded-full border border-brand/20 bg-brand-soft px-3.5 py-1.5 text-sm font-medium text-brand-deep"
+              className="rounded-full border border-brand/20 bg-brand-soft px-3.5 py-1.5 text-sm font-medium text-heading"
             >
               {resource}
             </li>

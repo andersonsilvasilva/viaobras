@@ -15,7 +15,7 @@ export function PricingCard({ plan, billing, index }: { plan: Plan; billing: Bil
   return (
     <li
       className={`reveal relative flex flex-col rounded-2xl border p-6 transition duration-200 hover:-translate-y-0.5 ${
-        plan.featured ? 'border-2 border-brand bg-brand-soft/60 shadow-lp-md' : 'border-line bg-white shadow-lp-sm hover:shadow-lp-md'
+        plan.featured ? 'border-2 border-brand bg-brand-soft/60 shadow-lp-md' : 'border-line bg-card shadow-lp-sm hover:shadow-lp-md'
       }`}
       style={{ '--reveal-delay': `${index * 70}ms` } as CSSProperties}
       aria-labelledby={titleId}
@@ -26,17 +26,17 @@ export function PricingCard({ plan, billing, index }: { plan: Plan; billing: Bil
         </p>
       )}
 
-      <h3 id={titleId} className="text-lg font-semibold text-brand-deep">{plan.name}</h3>
+      <h3 id={titleId} className="text-lg font-semibold text-heading">{plan.name}</h3>
       <p className="mt-2 min-h-[4.5rem] text-sm leading-relaxed text-muted-ink">{plan.description}</p>
 
       <div className="mt-4" aria-live="polite">
         <p className="flex flex-wrap items-baseline gap-x-1">
-          <span className={`font-semibold tracking-tight text-brand-deep tabular-nums ${plan.price ? 'text-4xl' : 'text-3xl'}`}>{price.value}</span>
+          <span className={`font-semibold tracking-tight text-heading tabular-nums ${plan.price ? 'text-4xl' : 'text-3xl'}`}>{price.value}</span>
           {price.period && <span className="text-sm font-medium text-muted-ink">{price.period}</span>}
         </p>
         <p className="mt-1 min-h-10 text-xs text-muted-ink">{price.detail}</p>
       </div>
-      <p className="mt-1 flex min-h-14 items-center rounded-lg border border-brand/25 bg-white px-3 py-2 text-xs font-semibold leading-snug text-brand-deep">
+      <p className="mt-1 flex min-h-14 items-center rounded-lg border border-brand/25 bg-card px-3 py-2 text-xs font-semibold leading-snug text-heading">
         {deploymentNotice(plan)}
       </p>
 

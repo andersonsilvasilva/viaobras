@@ -2,6 +2,7 @@ import { Menu, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { APP_URL, NAV_LINKS, SECTION_IDS } from '../content'
 import { ButtonLink } from './primitives'
+import { ThemeSwitch } from './ThemeSwitch'
 
 const MENU_ID = 'menu-mobile'
 
@@ -47,12 +48,13 @@ export function Navbar({ links = NAV_LINKS, homeHref = `#${SECTION_IDS.top}`, ho
   return (
     <header
       className={`sticky top-0 z-50 border-b transition-[background-color,box-shadow,border-color] duration-200 ${
-        scrolled ? 'border-line bg-white/85 shadow-lp-sm backdrop-blur-md' : 'border-transparent bg-white'
+        scrolled ? 'border-line bg-page/85 shadow-lp-sm backdrop-blur-md dark:bg-page' : 'border-transparent bg-page'
       }`}
     >
       <nav aria-label="Principal" className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <a href={homeHref} aria-label={homeLabel} className="rounded-md">
-          <img src="/brand/logo-completa.png" alt="ViaObras" width={806} height={240} className="h-9 w-auto" />
+          <img src="/brand/logo-completa.png" alt="ViaObras" width={806} height={240} className="h-9 w-auto dark:hidden" />
+          <img src="/brand/logo-negativa.png" alt="ViaObras" width={440} height={146} className="hidden h-9 w-auto mix-blend-lighten dark:block" />
         </a>
 
         <ul className="hidden items-center gap-1 lg:flex">
@@ -60,12 +62,15 @@ export function Navbar({ links = NAV_LINKS, homeHref = `#${SECTION_IDS.top}`, ho
             <li key={link.href}>
               <a
                 href={link.href}
-                className="rounded-md px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-brand-soft hover:text-brand"
+                className="rounded-md px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-brand-soft hover:text-accent"
               >
                 {link.label}
               </a>
             </li>
           ))}
+          <li className="ml-2">
+            <ThemeSwitch labels="wide" />
+          </li>
           <li className="ml-2">
             <ButtonLink href={APP_URL}>Acessar sistema</ButtonLink>
           </li>
@@ -84,19 +89,22 @@ export function Navbar({ links = NAV_LINKS, homeHref = `#${SECTION_IDS.top}`, ho
         </button>
       </nav>
 
-      <div id={MENU_ID} hidden={!open} className="border-t border-line bg-white lg:hidden">
+      <div id={MENU_ID} hidden={!open} className="border-t border-line bg-page lg:hidden">
         <ul className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3 sm:px-6">
           {links.map((link) => (
             <li key={link.href}>
               <a
                 href={link.href}
                 onClick={close}
-                className="flex min-h-11 items-center rounded-md px-3 text-base font-medium text-ink hover:bg-brand-soft hover:text-brand"
+                className="flex min-h-11 items-center rounded-md px-3 text-base font-medium text-ink hover:bg-brand-soft hover:text-accent"
               >
                 {link.label}
               </a>
             </li>
           ))}
+          <li className="pt-2">
+            <ThemeSwitch />
+          </li>
           <li className="pt-2">
             <ButtonLink href={APP_URL} className="w-full">
               Acessar sistema

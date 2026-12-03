@@ -10,13 +10,13 @@ export function DeploymentSection() {
         <Reveal>
           <SectionTitle id="deployment-title">{DEPLOYMENT.title}</SectionTitle>
           <Lead className="mt-5">{DEPLOYMENT.text}</Lead>
-          <p className="mt-6 rounded-xl border border-brand/20 bg-brand-soft p-4 text-sm text-brand-deep">{DEPLOYMENT.note}</p>
+          <p className="mt-6 rounded-xl border border-brand/20 bg-brand-soft p-4 text-sm text-heading">{DEPLOYMENT.note}</p>
         </Reveal>
 
-        <Reveal index={1} className="rounded-2xl border border-line bg-white p-6 shadow-lp-md sm:p-8">
+        <Reveal index={1} className="rounded-2xl border border-line bg-card p-6 shadow-lp-md sm:p-8">
           <p className="inline-block rounded-full bg-brand px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">{DEPLOYMENT.badge}</p>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-[0.14em] text-brand">{DEPLOYMENT.priceLabel}</p>
-          <p className="mt-2 text-4xl font-semibold tracking-tight text-brand-deep tabular-nums">{DEPLOYMENT.price}</p>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-[0.14em] text-accent">{DEPLOYMENT.priceLabel}</p>
+          <p className="mt-2 text-4xl font-semibold tracking-tight text-heading tabular-nums">{DEPLOYMENT.price}</p>
           <p className="mt-2 text-sm font-medium text-ink">{DEPLOYMENT.priceDetail}</p>
           <ul className="mt-6 space-y-3">
             {DEPLOYMENT.items.map((item) => (

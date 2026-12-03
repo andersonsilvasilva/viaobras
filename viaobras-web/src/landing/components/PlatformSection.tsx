@@ -26,10 +26,10 @@ export function PlatformSection() {
               as="li"
               key={item.label}
               index={index}
-              className="flex items-center gap-3 rounded-lg border border-line bg-white px-3.5 py-3 shadow-lp-sm"
+              className="flex items-center gap-3 rounded-lg border border-line bg-card px-3.5 py-3 shadow-lp-sm"
             >
-              <Icon name={item.icon} className="size-4 shrink-0 text-brand" strokeWidth={1.75} />
-              <span className="text-sm font-medium text-brand-deep">{item.label}</span>
+              <Icon name={item.icon} className="size-4 shrink-0 text-accent" strokeWidth={1.75} />
+              <span className="text-sm font-medium text-heading">{item.label}</span>
             </Reveal>
           )
         })}

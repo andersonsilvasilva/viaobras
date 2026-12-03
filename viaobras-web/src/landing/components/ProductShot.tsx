@@ -25,14 +25,14 @@ export function ProductShot({ shot, crop = FULL, priority = false, sizes = '(min
   const ratio = (crop.w * shot.width) / (crop.h * shot.height)
 
   return (
-    <figure className="overflow-hidden rounded-xl border border-line bg-white shadow-lp-shot">
+    <figure className="overflow-hidden rounded-xl border border-line bg-card shadow-lp-shot">
       <div className="flex items-center gap-3 border-b border-line bg-paper px-3 py-2.5" aria-hidden="true">
         <span className="flex gap-1.5">
           <span className="size-2.5 rounded-full bg-line" />
           <span className="size-2.5 rounded-full bg-line" />
           <span className="size-2.5 rounded-full bg-line" />
         </span>
-        <span className="min-w-0 flex-1 truncate rounded-md border border-line bg-white px-3 py-1 text-xs text-muted-ink">
+        <span className="min-w-0 flex-1 truncate rounded-md border border-line bg-card px-3 py-1 text-xs text-muted-ink">
           app.viaobras.com.br
         </span>
       </div>
@@ -45,9 +45,9 @@ export function ProductShot({ shot, crop = FULL, priority = false, sizes = '(min
             className="absolute inset-0 flex flex-col items-center justify-center gap-2 border-2 border-dashed border-line p-6 text-center"
           >
             <ImageIcon className="size-8 text-muted-ink" strokeWidth={1.5} aria-hidden="true" />
-            <p className="text-sm font-medium text-brand-deep">Captura de tela da plataforma</p>
+            <p className="text-sm font-medium text-heading">Captura de tela da plataforma</p>
             <p className="text-xs text-muted-ink">
-              Adicione <code className="rounded bg-white px-1.5 py-0.5">public/landing/{shot.file}</code>
+              Adicione <code className="rounded bg-card px-1.5 py-0.5">public/landing/{shot.file}</code>
             </p>
           </div>
         ) : (

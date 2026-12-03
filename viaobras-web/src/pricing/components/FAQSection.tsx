@@ -12,17 +12,17 @@ export function FAQSection() {
       </Reveal>
       <div className="mx-auto mt-10 max-w-3xl space-y-3">
         {FAQ.map((item) => (
-          <details key={item.question} className="group rounded-xl border border-line bg-white shadow-lp-sm open:shadow-lp-md">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-4 text-base font-semibold text-brand-deep transition-colors hover:text-brand [&::-webkit-details-marker]:hidden">
+          <details key={item.question} className="group rounded-xl border border-line bg-card shadow-lp-sm open:shadow-lp-md">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-4 text-base font-semibold text-heading transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
               {item.question}
-              <ChevronDown className="size-5 shrink-0 text-brand transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+              <ChevronDown className="size-5 shrink-0 text-accent transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
             </summary>
             <p className="px-5 pb-5 text-sm leading-relaxed text-muted-ink">
               {item.answer}
               {item.privacyAnswer && LEGAL.privacyUrl && (
                 <>
                   {' '}
-                  <a href={LEGAL.privacyUrl} className="font-semibold text-brand underline underline-offset-2">
+                  <a href={LEGAL.privacyUrl} className="font-semibold text-accent underline underline-offset-2">
                     {item.privacyAnswer}
                   </a>
                 </>

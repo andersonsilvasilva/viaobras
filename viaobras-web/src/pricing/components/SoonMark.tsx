@@ -2,7 +2,7 @@
 export function SoonMark() {
   return (
     <>
-      <span aria-hidden="true" className="ml-0.5 font-semibold text-brand">*</span>
+      <span aria-hidden="true" className="ml-0.5 font-semibold text-accent">*</span>
       <span className="sr-only"> (em implementação)</span>
     </>
   )

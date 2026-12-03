@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import landingHtml from '../../landing.html?raw'
+import pricingHtml from '../../planos.html?raw'
 import css from '../index.css?raw'
 import initScript from '../../public/theme-init.js?raw'
 import { applyTheme, DEFAULT_THEME, getTheme, nextTheme, parseTheme, resetThemeForTests, resolveTheme, setTheme, THEME_COLOR, THEME_KEY } from './theme'
@@ -79,6 +81,17 @@ describe('tema — o script da primeira pintura concorda com o app', () => {
     const expected = resolveTheme(parseTheme(stored), systemDark)
     expect(browser.classes.has('dark')).toBe(expected === 'dark')
     expect(browser.meta.content).toBe(THEME_COLOR[expected])
+  })
+})
+
+describe('tema — o site leva o mesmo script embutido', () => {
+  // ignora recuo, linhas em branco e comentários
+  const code = (source: string) => source.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('//'))
+
+  it.each([['landing.html', landingHtml], ['planos.html', pricingHtml]])('%s', (_, html) => {
+    const inline = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ''
+
+    expect(code(inline)).toEqual(code(initScript))
   })
 })
 

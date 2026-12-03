@@ -4,14 +4,14 @@ import { HERO, IDS, SITE_URL } from '../content'
 
 export function PricingHero() {
   return (
-    <section aria-labelledby="pricing-title" className="relative overflow-hidden bg-white pb-12 pt-12 sm:pt-16 lg:pb-16 lg:pt-20">
+    <section aria-labelledby="pricing-title" className="relative overflow-hidden bg-page pb-12 pt-12 sm:pt-16 lg:pb-16 lg:pt-20">
       <div className="pricing-glow pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="pointer-events-none absolute -right-20 -top-24 hidden size-80 rounded-full border border-brand/10 md:block" aria-hidden="true" />
       <div className="pointer-events-none absolute -left-24 bottom-0 hidden size-64 rounded-full border border-brand/10 md:block" aria-hidden="true" />
 
       <Container className="relative">
         <Reveal className="mx-auto max-w-3xl text-center">
-          <h1 id="pricing-title" className="text-balance text-[2.25rem] font-semibold leading-[1.1] tracking-tight text-brand-deep sm:text-5xl">
+          <h1 id="pricing-title" className="text-balance text-[2.25rem] font-semibold leading-[1.1] tracking-tight text-heading sm:text-5xl">
             {HERO.title}
           </h1>
           <Lead className="mx-auto mt-5 max-w-2xl">{HERO.subtitle}</Lead>

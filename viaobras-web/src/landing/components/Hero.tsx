@@ -10,7 +10,7 @@ import { ButtonLink, Container, Eyebrow, Lead } from './primitives'
  */
 export function Hero() {
   return (
-    <section aria-labelledby="hero-title" className="relative overflow-x-clip bg-white pb-16 pt-10 sm:pt-14 lg:pb-24 lg:pt-20">
+    <section aria-labelledby="hero-title" className="relative overflow-x-clip bg-page pb-16 pt-10 sm:pt-14 lg:pb-24 lg:pt-20">
       <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] bg-brand-soft lg:block" aria-hidden="true" />
       <Container className="relative">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
@@ -19,7 +19,7 @@ export function Hero() {
               <Eyebrow>{HERO.eyebrow}</Eyebrow>
               <h1
                 id="hero-title"
-                className="mt-4 text-balance text-[2.5rem] font-semibold leading-[1.08] tracking-tight text-brand-deep sm:text-5xl lg:text-[3.5rem]"
+                className="mt-4 text-balance text-[2.5rem] font-semibold leading-[1.08] tracking-tight text-heading sm:text-5xl lg:text-[3.5rem]"
               >
                 {HERO.title}
               </h1>
@@ -48,14 +48,14 @@ export function Hero() {
             <div className="reveal relative lg:w-[112%]" style={{ '--reveal-delay': '120ms' } as CSSProperties}>
               <ProductShot shot={SHOTS.dashboard} priority sizes="(min-width: 1024px) 58vw, 100vw" />
 
-              <div className="absolute -left-3 top-10 hidden items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 shadow-lp-md sm:flex lg:-left-8">
+              <div className="absolute -left-3 top-10 hidden items-center gap-2 rounded-lg border border-line bg-card px-3 py-2 shadow-lp-md sm:flex lg:-left-8">
                 <CheckCircle2 className="size-5 text-success" aria-hidden="true" />
-                <span className="text-xs font-semibold text-brand-deep">Obras acompanhadas</span>
+                <span className="text-xs font-semibold text-heading">Obras acompanhadas</span>
               </div>
 
-              <div className="absolute -bottom-5 right-3 hidden w-52 rounded-lg border border-line bg-white p-3 shadow-lp-md sm:block lg:-right-4">
-                <div className="flex items-center gap-2 text-xs font-semibold text-brand-deep">
-                  <History className="size-4 text-brand" aria-hidden="true" />
+              <div className="absolute -bottom-5 right-3 hidden w-52 rounded-lg border border-line bg-card p-3 shadow-lp-md sm:block lg:-right-4">
+                <div className="flex items-center gap-2 text-xs font-semibold text-heading">
+                  <History className="size-4 text-accent" aria-hidden="true" />
                   Orçamento versionado
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-soft" aria-hidden="true">

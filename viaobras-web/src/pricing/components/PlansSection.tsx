@@ -16,7 +16,7 @@ export function PlansSection() {
         <div className="mt-6">
           <BillingToggle value={billing} onChange={setBilling} />
         </div>
-        <p className={`mt-3 text-sm font-medium ${billing === 'annual' ? 'text-brand' : 'text-muted-ink'}`}>{ANNUAL_NOTE}</p>
+        <p className={`mt-3 text-sm font-medium ${billing === 'annual' ? 'text-accent' : 'text-muted-ink'}`}>{ANNUAL_NOTE}</p>
       </div>
 
       <ul className="mt-12 grid gap-8 sm:gap-6 md:grid-cols-2 xl:grid-cols-4">

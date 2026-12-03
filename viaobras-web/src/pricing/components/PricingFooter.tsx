@@ -13,7 +13,7 @@ export function PricingFooter() {
   ].filter((link) => link.href)
 
   return (
-    <footer className="bg-ink text-white">
+    <footer className="bg-footer text-white">
       <Container className="py-12">
         <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
           <div className="max-w-xs">

@@ -8,7 +8,7 @@ export function DemoSection() {
     <Section id={SECTION_IDS.demo} tone="paper" labelledBy="demo-title">
       <Reveal className="mx-auto max-w-3xl text-center">
         <Eyebrow>{DEMO.eyebrow}</Eyebrow>
-        <h2 id="demo-title" className="mt-4 text-balance text-3xl font-semibold leading-tight tracking-tight text-brand-deep sm:text-4xl">
+        <h2 id="demo-title" className="mt-4 text-balance text-3xl font-semibold leading-tight tracking-tight text-heading sm:text-4xl">
           {DEMO.title}
         </h2>
         <Lead className="mt-5">{DEMO.text}</Lead>

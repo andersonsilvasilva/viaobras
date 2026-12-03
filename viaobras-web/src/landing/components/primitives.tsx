@@ -6,7 +6,7 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 export type Tone = 'white' | 'paper' | 'soft' | 'deep' | 'brand'
 
 const TONE: Record<Tone, string> = {
-  white: 'bg-white text-ink',
+  white: 'bg-page text-ink',
   paper: 'bg-paper text-ink',
   soft: 'bg-brand-soft text-ink',
   deep: 'bg-brand-deep text-white',
@@ -60,7 +60,7 @@ export function Reveal({
 
 export function Eyebrow({ children, onDark }: { children: ReactNode; onDark?: boolean }) {
   return (
-    <p className={cx('text-xs font-semibold uppercase tracking-[0.14em]', onDark ? 'text-on-deep' : 'text-brand')}>{children}</p>
+    <p className={cx('text-xs font-semibold uppercase tracking-[0.14em]', onDark ? 'text-on-deep' : 'text-accent')}>{children}</p>
   )
 }
 
@@ -80,7 +80,7 @@ export function SectionTitle({
       id={id}
       className={cx(
         'text-balance text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-4xl',
-        onDark ? 'text-white' : 'text-brand-deep',
+        onDark ? 'text-white' : 'text-heading',
         className,
       )}
     >
@@ -101,8 +101,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'light' | 'ghostLight'
 
 const BUTTON: Record<ButtonVariant, string> = {
   primary: 'bg-brand text-white shadow-lp-sm hover:bg-brand-hover focus-visible:outline-brand',
-  secondary: 'border border-brand/30 bg-white text-brand hover:border-brand hover:bg-brand-soft focus-visible:outline-brand',
-  light: 'bg-white text-brand-deep shadow-lp-sm hover:bg-brand-soft focus-visible:outline-white',
+  secondary: 'border border-brand/30 bg-card text-accent hover:border-brand hover:bg-brand-soft focus-visible:outline-brand',
+  light: 'bg-white text-brand-deep shadow-lp-sm hover:bg-white/90 focus-visible:outline-white',
   ghostLight: 'border border-white/40 text-white hover:border-white hover:bg-white/10 focus-visible:outline-white',
 }
 
@@ -154,19 +154,19 @@ export function FeatureCard({
         'group rounded-xl border p-5 transition duration-200 hover:-translate-y-0.5',
         onDark
           ? 'border-white/10 bg-white/[0.06] hover:border-white/25 hover:bg-white/10'
-          : 'border-line bg-white shadow-lp-sm hover:shadow-lp-md',
+          : 'border-line bg-card shadow-lp-sm hover:shadow-lp-md',
       )}
     >
       <span
         className={cx(
           'mb-3 inline-flex size-10 items-center justify-center rounded-lg',
-          onDark ? 'bg-white/10 text-brand-soft' : 'bg-brand-soft text-brand',
+          onDark ? 'bg-white/10 text-on-deep' : 'bg-brand-soft text-accent',
         )}
         aria-hidden="true"
       >
         <Icon name={icon} className="size-5" strokeWidth={1.75} />
       </span>
-      <h3 className={cx('text-base font-semibold', onDark ? 'text-white' : 'text-brand-deep')}>{title}</h3>
+      <h3 className={cx('text-base font-semibold', onDark ? 'text-white' : 'text-heading')}>{title}</h3>
       <p className={cx('mt-1 text-sm leading-relaxed', onDark ? 'text-on-deep' : 'text-muted-ink')}>{text}</p>
     </Reveal>
   )

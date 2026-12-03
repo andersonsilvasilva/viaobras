@@ -17,6 +17,13 @@
     --lp-white: #ffffff;
     --lp-success: #16a34a;
 
+    /* superfícies e texto que mudam no tema escuro */
+    --lp-page: var(--lp-white);
+    --lp-card: var(--lp-white);
+    --lp-heading: var(--lp-deep);
+    --lp-accent: var(--lp-sapphire); /* links e ícones azuis */
+    --lp-footer: var(--lp-graphite);
+
     /* derivados para texto/linhas (contraste AA conferido) */
     --lp-muted: #566070; /* texto secundário sobre branco/cinza/azul suave */
     --lp-line: #e1e4ea;
@@ -28,9 +35,38 @@
     --lp-shadow-shot: 0 18px 40px -12px rgb(10 46 102 / 0.28), 0 4px 10px rgb(16 24 40 / 0.06);
 }
 
+/* Tema escuro: a classe .dark vem da escolha da pessoa (Claro | Escuro | Auto). */
+.dark {
+    color-scheme: dark;
+    --lp-page: #0f1420;
+    --lp-card: #182133;
+    --lp-gray: #131a29;
+    --lp-soft: #1b2a4a;
+    --lp-deep: #0b1f45;
+    --lp-graphite: #e3e8f2; /* texto principal */
+    --lp-heading: #f2f5fc;
+    --lp-accent: #8ab4ff;
+    --lp-success: #4ade80;
+    --lp-muted: #a3aec2;
+    --lp-line: #2b3650;
+    --lp-footer: #090d16;
+
+    --lp-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --lp-shadow-md: 0 6px 18px rgb(0 0 0 / 0.45);
+    --lp-shadow-shot: 0 18px 40px -12px rgb(0 0 0 / 0.65);
+}
+
+/* as utilidades dark: seguem o tema escolhido, não só o do aparelho */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
     --font-sans: 'Geist Variable', system-ui, sans-serif;
 
+    --color-page: var(--lp-page);
+    --color-card: var(--lp-card);
+    --color-heading: var(--lp-heading);
+    --color-accent: var(--lp-accent);
+    --color-footer: var(--lp-footer);
     --color-brand: var(--lp-sapphire);
     --color-brand-hover: var(--lp-sapphire-hover);
     --color-brand-soft: var(--lp-soft);
@@ -58,14 +94,14 @@
         }
     }
     body {
-        @apply bg-white font-sans text-ink antialiased;
+        @apply bg-page font-sans text-ink antialiased;
     }
     /* A navbar é sticky: as âncoras param abaixo dela. */
     [id] {
         scroll-margin-top: 4.5rem;
     }
     :focus-visible {
-        outline: 2px solid var(--lp-sapphire);
+        outline: 2px solid var(--lp-accent);
         outline-offset: 2px;
     }
 }

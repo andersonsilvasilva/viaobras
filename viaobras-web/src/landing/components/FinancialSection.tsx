@@ -30,7 +30,7 @@ export function FinancialSection() {
             {INDICATORS.highlights.map((item, index) => (
               <Reveal as="li" key={item} index={index} className="flex items-center gap-2.5">
                 <CircleCheck className="size-5 shrink-0 text-success" strokeWidth={1.75} aria-hidden="true" />
-                <span className="text-sm font-medium text-brand-deep">{item}</span>
+                <span className="text-sm font-medium text-heading">{item}</span>
               </Reveal>
             ))}
           </ul>

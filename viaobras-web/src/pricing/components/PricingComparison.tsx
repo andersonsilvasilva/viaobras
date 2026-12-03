@@ -41,7 +41,7 @@ export function PricingComparison() {
       <p className="mt-4 text-center text-xs text-muted-ink md:hidden">Deslize a tabela para o lado para ver todos os planos.</p>
       <div
         // `relative`: sem ele, os textos para leitor de tela (posição absoluta) escapam da rolagem e alargam a página
-        className="relative mt-6 overflow-x-auto rounded-2xl border border-line bg-white shadow-lp-sm md:mt-10"
+        className="relative mt-6 overflow-x-auto rounded-2xl border border-line bg-card shadow-lp-sm md:mt-10"
         role="region"
         aria-labelledby="comparison-title"
         tabIndex={0}
@@ -50,11 +50,11 @@ export function PricingComparison() {
           <caption className="sr-only">Recursos incluídos em cada plano</caption>
           <thead>
             <tr className="border-b border-line">
-              <th scope="col" className="sticky left-0 z-10 w-40 bg-white px-4 py-4 text-left font-semibold text-brand-deep sm:w-56">
+              <th scope="col" className="sticky left-0 z-10 w-40 bg-card px-4 py-4 text-left font-semibold text-heading sm:w-56">
                 Recurso
               </th>
               {PLANS.map((plan, i) => (
-                <th key={plan.id} scope="col" className={`px-3 py-4 text-center font-semibold ${i === featured ? 'bg-brand text-white' : 'text-brand-deep'}`}>
+                <th key={plan.id} scope="col" className={`px-3 py-4 text-center font-semibold ${i === featured ? 'bg-brand text-white' : 'text-heading'}`}>
                   {plan.name.replace('ViaObras ', '')}
                 </th>
               ))}
@@ -63,7 +63,7 @@ export function PricingComparison() {
           <tbody>
             {COMPARISON.map((row) => (
               <tr key={row.label} className="border-b border-line last:border-0">
-                <th scope="row" className="sticky left-0 z-10 bg-white px-4 py-3 text-left font-medium text-ink">
+                <th scope="row" className="sticky left-0 z-10 bg-card px-4 py-3 text-left font-medium text-ink">
                   {row.label}
                   {row.soon && <SoonMark />}
                 </th>

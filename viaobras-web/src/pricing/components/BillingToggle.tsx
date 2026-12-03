@@ -8,7 +8,7 @@ const OPTIONS: { value: Billing; label: string }[] = [
 /** Seletor Mensal/Anual com rádios nativos: funciona com Tab e setas do teclado. */
 export function BillingToggle({ value, onChange }: { value: Billing; onChange: (value: Billing) => void }) {
   return (
-    <fieldset className="inline-flex rounded-xl border border-line bg-white p-1 shadow-lp-sm">
+    <fieldset className="inline-flex rounded-xl border border-line bg-card p-1 shadow-lp-sm">
       <legend className="sr-only">Forma de cobrança</legend>
       {OPTIONS.map((option) => (
         <label key={option.value} className="relative cursor-pointer">
