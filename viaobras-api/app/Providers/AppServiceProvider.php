@@ -20,6 +20,7 @@ use App\Models\CompanyBranch;
 use App\Models\CompanyBranchAddress;
 use App\Models\CompanyBranchContact;
 use App\Models\CompanyContact;
+use App\Models\ConstructionDiary;
 use App\Models\Contract;
 use App\Models\ContractAddendum;
 use App\Models\ContractAddendumItem;
@@ -28,6 +29,12 @@ use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\CustomerContact;
 use App\Models\Department;
+use App\Models\DiaryActivity;
+use App\Models\DiaryEquipment;
+use App\Models\DiaryLabor;
+use App\Models\DiaryMaterial;
+use App\Models\DiaryOccurrence;
+use App\Models\DiaryVisit;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\DocumentVersion;
@@ -192,6 +199,14 @@ class AppServiceProvider extends ServiceProvider
             // Fase 7A — suprimentos
             'purchase_request' => PurchaseRequest::class,
             'purchase_request_item' => PurchaseRequestItem::class,
+            // Fase 6C — RDO
+            'construction_diary' => ConstructionDiary::class,
+            'diary_labor' => DiaryLabor::class,
+            'diary_equipment' => DiaryEquipment::class,
+            'diary_activity' => DiaryActivity::class,
+            'diary_material' => DiaryMaterial::class,
+            'diary_occurrence' => DiaryOccurrence::class,
+            'diary_visit' => DiaryVisit::class,
             // Fase 4C — catálogo
             'resource' => Resource::class,
             'resource_labor_cost' => ResourceLaborCost::class,

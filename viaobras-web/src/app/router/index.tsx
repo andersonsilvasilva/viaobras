@@ -14,6 +14,9 @@ import { SmartBudgetPage } from '@/features/budgets/SmartBudgetPage'
 import { GettingStartedPage } from '@/features/onboarding/GettingStartedPage'
 import { RequirePermission } from '@/features/auth/guards'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
+import { DiaryDetailPage } from '@/features/diary/DiaryDetailPage'
+import { DiaryPage } from '@/features/diary/DiaryPage'
+import { DiaryPrintPage } from '@/features/diary/DiaryPrintPage'
 import { InvitationsPage } from '@/features/members/InvitationsPage'
 import { MembersPage } from '@/features/members/MembersPage'
 import { ModulePage } from '@/features/modules/ModulePage'
@@ -37,6 +40,11 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
+          // folha de impressão do RDO: sem menu nem barra do app
+          {
+            element: <RequirePermission permission="diary.view" />,
+            children: [{ path: '/diario-de-obras/:uuid/impressao', element: <DiaryPrintPage /> }],
+          },
           {
             path: '/',
             element: <AppLayout />,
@@ -72,7 +80,13 @@ export const router = createBrowserRouter([
               },
               { path: 'contratos', element: m('Contratos', 'Contratos com clientes e fornecedores.') },
               { path: 'planejamento', element: m('Planejamento', 'Cronogramas, dependências e linha de base.') },
-              { path: 'diario-de-obras', element: m('Diário de Obras', 'Registro diário de atividades, clima e ocorrências.') },
+              {
+                element: <RequirePermission permission="diary.view" />,
+                children: [
+                  { path: 'diario-de-obras', element: <DiaryPage /> },
+                  { path: 'diario-de-obras/:uuid', element: <DiaryDetailPage /> },
+                ],
+              },
               { path: 'medicoes', element: m('Medições', 'Medições físicas e contratuais.') },
               { path: 'compras', element: m('Compras', 'Cotações, pedidos de compra e recebimentos.') },
               { path: 'estoque', element: m('Estoque', 'Saldos, movimentações e reservas por depósito.') },

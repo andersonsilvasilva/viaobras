@@ -4,6 +4,7 @@ namespace App\Modules\Planning\Services;
 
 use App\Models\Budget;
 use App\Models\BudgetVersion;
+use App\Models\DiaryActivity;
 use App\Models\Project;
 use App\Models\PurchaseRequestItem;
 use App\Models\Schedule;
@@ -115,6 +116,7 @@ final class ScheduleService
             ScheduleDependency::query()->where('schedule_id', $schedule->id)->delete();
             ScheduleTaskItem::query()->where('schedule_id', $schedule->id)->delete(); // recursos (6B)
             $this->unlinkPurchaseItems($tasks->all()); // 7A (D-P102)
+            $this->unlinkDiaryActivities($tasks->all()); // 6C (D-P144)
             // filhos antes dos pais (FK RESTRICT)
             while (($ids = ScheduleTask::query()->where('schedule_id', $schedule->id)
                 ->whereNotIn('id', ScheduleTask::query()->select('parent_id')->where('schedule_id', $schedule->id)->whereNotNull('parent_id'))
@@ -232,6 +234,7 @@ final class ScheduleService
                 $this->registry->delete($item, $actor); // recursos da atividade (6B)
             }
             $this->unlinkPurchaseItems($ids); // 7A (D-P102)
+            $this->unlinkDiaryActivities($ids); // 6C (D-P144)
             foreach (array_reverse($ids) as $id) {
                 $this->registry->delete(ScheduleTask::query()->findOrFail($id), $actor);
             }
@@ -247,6 +250,16 @@ final class ScheduleService
     private function unlinkPurchaseItems(array $taskIds): void
     {
         PurchaseRequestItem::query()->whereIn('task_id', $taskIds)->update(['task_id' => null]);
+    }
+
+    /**
+     * Lançamentos de RDO perdem só a ligação com a atividade excluída; a descrição fica no RDO.
+     *
+     * @param  array<int, int>  $taskIds
+     */
+    private function unlinkDiaryActivities(array $taskIds): void
+    {
+        DiaryActivity::query()->whereIn('task_id', $taskIds)->update(['task_id' => null]);
     }
 
     // ------------------------------------------------------------ dependências

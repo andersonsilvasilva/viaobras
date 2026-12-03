@@ -76,6 +76,7 @@ export const navigation: NavNode[] = [
   },
   { label: 'Orçamentos', path: '/orcamentos', icon: Calculator, permission: 'budgets.view' },
   { label: 'Suprimentos', path: '/suprimentos', icon: ClipboardList, permission: 'supplies.view' },
+  { label: 'Diário de Obras', path: '/diario-de-obras', icon: BookOpenCheck, permission: 'diary.view' },
   { label: 'Membros', path: '/membros', icon: Users, permission: 'members.view' },
   { label: 'Convites', path: '/convites', icon: UserPlus, permission: 'members.view' },
   // só o administrador da plataforma (D-P113)
@@ -86,7 +87,6 @@ export const navigation: NavNode[] = [
     children: [
       { label: 'Orçamento inteligente (IA)', path: '/orcamento-inteligente', icon: Sparkles, demo: true },
       { label: 'Planejamento', path: '/planejamento', icon: CalendarRange },
-      { label: 'Diário de Obras', path: '/diario-de-obras', icon: BookOpenCheck },
       { label: 'Medições', path: '/medicoes', icon: Ruler },
       { label: 'Compras', path: '/compras', icon: ShoppingCart },
       { label: 'Estoque', path: '/estoque', icon: Warehouse },
@@ -137,6 +137,7 @@ export const routeLabels: Record<string, string> = {
   'orcamento-inteligente': 'Orçamento inteligente (IA)',
   planejamento: 'Planejamento',
   'diario-de-obras': 'Diário de Obras',
+  impressao: 'Impressão',
   medicoes: 'Medições',
   compras: 'Compras',
   suprimentos: 'Suprimentos',

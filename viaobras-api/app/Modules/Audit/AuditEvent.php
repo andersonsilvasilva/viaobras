@@ -164,6 +164,9 @@ final class AuditEvent
     // Fase 7A — solicitações de materiais (CRUD em registry.*, entity_type purchase_request e purchase_request_item)
     public const SUPPLIES_STATUS_CHANGED = 'supplies.status_changed';
 
+    // Fase 6C — RDO (CRUD em registry.*, entity_type construction_diary e diary_*)
+    public const DIARY_STATUS_CHANGED = 'diary.status_changed';
+
     // Plataforma — caixa postal e mensagens padrão (sem tenant; a senha nunca é registrada)
     public const PLATFORM_MAIL_UPDATED = 'platform.mail_updated';
 
@@ -215,6 +218,12 @@ final class AuditEvent
     public static function phase6(): array
     {
         return array_values(array_filter(self::all(), fn (string $e) => str_starts_with($e, 'schedule.')));
+    }
+
+    /** Eventos do RDO (cobertura verificada pelos testes do diário). @return list<string> */
+    public static function diary(): array
+    {
+        return array_values(array_filter(self::all(), fn (string $e) => str_starts_with($e, 'diary.')));
     }
 
     /** Eventos da Fase 7 (cobertura verificada pelos testes de suprimentos). @return list<string> */

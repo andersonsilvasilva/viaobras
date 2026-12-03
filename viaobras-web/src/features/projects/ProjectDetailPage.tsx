@@ -21,6 +21,7 @@ import { PlanningTab } from '@/features/planning/PlanningTab'
 import { ProjectMap } from './ProjectMap'
 import { ProjectContractsTab } from '@/features/contracts/ProjectContractsTab'
 import { RequestList } from '@/features/supplies/RequestList'
+import { DiaryList } from '@/features/diary/DiaryList'
 import { CalendarTab } from './calendar/CalendarTab'
 import { calendarApi } from './calendar/api'
 import { ScheduleEditor } from './calendar/ScheduleEditor'
@@ -111,6 +112,7 @@ export function ProjectDetailPage() {
     { id: 'horarios', label: 'Horários' },
     { id: 'contratos', label: 'Contratos' },
     ...(can('supplies.view') ? [{ id: 'requisicoes', label: 'Requisições' }] : []),
+    ...(can('diary.view') ? [{ id: 'rdo', label: 'RDO' }] : []),
     { id: 'fases', label: 'Fases' },
     { id: 'equipe', label: 'Equipe' },
     { id: 'historico', label: 'Histórico de status' },
@@ -236,6 +238,7 @@ export function ProjectDetailPage() {
           )}
           {tab === 'contratos' && <ProjectContractsTab project={project} canEditProject={canEdit} />}
           {tab === 'requisicoes' && <RequestList projectUuid={project.uuid} canCreate={canEdit} />}
+          {tab === 'rdo' && <DiaryList projectUuid={project.uuid} canCreate={canEdit && project.status !== 'completed' && project.status !== 'canceled'} />}
           {tab === 'historico' && <HistoryTab uuid={uuid} />}
           {tab === 'acesso' && canManage && <AccessTab uuid={uuid} onGrant={() => setDialog({ kind: 'grant' })} onRevoke={(u, name) => setDialog({ kind: 'confirm', title: `Remover o acesso de ${name}?`, run: () => projectsApi.access.revoke(uuid, u) })} />}
         </Tabs>
@@ -293,8 +296,8 @@ export function ProjectDetailPage() {
 }
 
 /**
- * Aba Geral (A-46, referência: Brickup): indicadores da obra. Os que dependem de fases futuras (financeiro, RDO,
- * planejamento) aparecem com "—" e "em breve", nunca com valor inventado.
+ * Aba Geral (A-46, referência: Brickup): indicadores da obra. Os que dependem de fases futuras (financeiro)
+ * aparecem com "—" e "em breve", nunca com valor inventado. RDOs e atrasadas só vêm da API para quem pode vê-los.
  */
 function OverviewTab({ project }: { project: Project }) {
   const soon = (phase: string) => ({ value: '—', hint: `em breve: ${phase}` })
@@ -314,8 +317,8 @@ function OverviewTab({ project }: { project: Project }) {
         { label: 'Dias decorridos', value: String(project.elapsed_days ?? 0), hint: project.start_date ? `desde ${formatDateOrDash(project.start_date)}` : 'sem data de início' },
         { label: 'Efetivos na obra', value: String(project.active_members ?? 0), hint: 'equipe com vínculo em aberto' },
         { label: 'Previsão de entrega', value: formatDateOrDash(project.expected_end_date) },
-        { label: 'RDOs criados', ...soon('Diário de obra') },
-        { label: 'Atividades atrasadas', ...soon('Planejamento') },
+        { label: 'RDOs criados', value: String(project.diaries_count ?? '—'), hint: project.diaries_count === undefined ? 'sem permissão para ver o diário' : undefined },
+        { label: 'Atividades atrasadas', value: String(project.late_tasks ?? '—'), hint: project.late_tasks === undefined ? 'sem permissão para ver o planejamento' : 'prazo vencido e avanço abaixo de 100%' },
       ],
     ],
   ]

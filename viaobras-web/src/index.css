@@ -238,3 +238,11 @@
     background: var(--popover);
     color: var(--popover-foreground);
 }
+
+/* papel: sem o cinza do fundo da tela (folha do RDO) */
+@media print {
+    html,
+    body {
+        background: var(--card) !important;
+    }
+}

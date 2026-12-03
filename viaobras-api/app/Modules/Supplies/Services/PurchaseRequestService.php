@@ -2,6 +2,7 @@
 
 namespace App\Modules\Supplies\Services;
 
+use App\Models\DiaryMaterial;
 use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
 use App\Models\Resource;
@@ -64,6 +65,9 @@ final class PurchaseRequestService
             $this->registry->update($request, array_intersect_key($data, array_flip(self::HEADER)), $actor);
 
             if (array_key_exists('items', $data)) {
+                // 6C: material recebido no RDO perde só a ligação com o item que vai ser substituído
+                DiaryMaterial::query()->whereIn('purchase_request_item_id', $request->items()->pluck('id'))
+                    ->update(['purchase_request_item_id' => null]);
                 foreach ($request->items()->get() as $item) {
                     $this->registry->delete($item, $actor);
                 }

@@ -62,6 +62,10 @@ final class PermissionCatalog
         'supplies.view' => 'supplies',
         'supplies.request' => 'supplies',
         'supplies.approve' => 'supplies',
+        // Fase 6C — RDO (com o acesso por obra — D-P24)
+        'diary.view' => 'diary',
+        'diary.manage' => 'diary',
+        'diary.approve' => 'diary',
     ];
 
     public const ADMIN_ROLE = 'admin';
@@ -97,7 +101,9 @@ final class PermissionCatalog
                 // Fase 6: planejamento (consulta)
                 'schedules.view',
                 // Fase 7A: suprimentos (consulta)
-                'supplies.view'],
+                'supplies.view',
+                // Fase 6C: RDO (consulta)
+                'diary.view'],
             'viewer' => ['tenant.view'],
         ];
     }

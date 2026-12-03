@@ -32,6 +32,14 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     items: [...pair('budgets'), { name: 'budgets.approve', label: 'Aprovar', hint: 'Não depende de poder editar.' }],
   },
   { title: 'Planejamento da obra', items: pair('schedules') },
+  {
+    title: 'Diário de obra (RDO)',
+    items: [
+      { name: 'diary.view', label: 'Consultar' },
+      { name: 'diary.manage', label: 'Preencher e enviar' },
+      { name: 'diary.approve', label: 'Aprovar e devolver', hint: 'A aprovação soma o executado ao cronograma.' },
+    ],
+  },
   { title: 'Contratos', items: pair('contracts') },
   {
     title: 'Suprimentos',
@@ -111,7 +119,7 @@ export function describePermissions(permissions: readonly string[]): { title: st
 const CONSULTATION = [
   'tenant.view', 'members.view', 'roles.view', 'settings.view', 'units.view', 'companies.view', 'customers.view', 'suppliers.view',
   'documents.view', 'equipment.view', 'projects.view', 'references.view', 'budgets.view', 'resources.view', 'contracts.view',
-  'schedules.view', 'supplies.view',
+  'schedules.view', 'supplies.view', 'diary.view',
 ]
 
 /** Pontos de partida (D-P136): nada é criado sozinho; a lista é conferida na tela antes de salvar. */
@@ -120,8 +128,8 @@ export const ROLE_TEMPLATES: { id: string; name: string; description: string; pe
   {
     id: 'engineering',
     name: 'Engenharia de obra',
-    description: 'Consulta, mais orçamentos, planejamento e solicitação de materiais.',
-    permissions: [...CONSULTATION, 'budgets.manage', 'schedules.manage', 'supplies.request'],
+    description: 'Consulta, mais orçamentos, planejamento, diário de obra e solicitação de materiais.',
+    permissions: [...CONSULTATION, 'budgets.manage', 'schedules.manage', 'diary.manage', 'supplies.request'],
   },
   { id: 'purchasing', name: 'Compras', description: 'Consulta, mais aprovar e atender solicitações.', permissions: [...CONSULTATION, 'supplies.approve'] },
 ]

@@ -16,6 +16,7 @@ use App\Modules\Projects\Http\Resources\ProjectResource;
 use App\Modules\Projects\Services\ProjectAccess;
 use App\Modules\Projects\Services\ProjectAccessManager;
 use App\Modules\Projects\Services\ProjectCodeGenerator;
+use App\Modules\Projects\Services\ProjectIndicators;
 use App\Modules\Projects\Services\ProjectStatusService;
 use App\Modules\Registry\Http\Controllers\Concerns\ListsRecords;
 use App\Modules\Registry\Http\Requests\AddressRequest;
@@ -47,6 +48,7 @@ class ProjectController extends Controller
         private readonly ProjectStatusService $status,
         private readonly ProjectAccessManager $grants,
         private readonly ProjectCodeGenerator $codes,
+        private readonly ProjectIndicators $indicators,
     ) {}
 
     /** Próximo código automático (OB-NNN/AAAA) para pré-preencher a tela; `start_date` define o ano. */
@@ -60,6 +62,7 @@ class ProjectController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = $this->access->visible(Project::query()->with(self::RELATIONS)->withCount(['members as active_members' => fn ($q) => $q->whereNull('ended_on')]), $request->user())->orderBy('code');
+        $this->indicators->add($query, $request->user());
         if (in_array($request->query('situation'), ['active', 'inactive'], true)) {
             $request->query('situation') === 'active' ? $query->whereIn('status', self::ACTIVE) : $query->whereNotIn('status', self::ACTIVE);
         }
@@ -88,6 +91,7 @@ class ProjectController extends Controller
     {
         $project = $this->find($request, $uuid, 'view')->load([...self::RELATIONS, 'addresses', 'phases', 'members.employee'])
             ->loadCount(['members as active_members' => fn ($q) => $q->whereNull('ended_on')]);
+        $this->indicators->load($project, $request->user());
 
         return $this->respond($request, $project);
     }

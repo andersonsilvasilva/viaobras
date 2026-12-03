@@ -59,6 +59,9 @@ export interface Project {
   /** Painel: equipe com vínculo em aberto e dias desde o início. */
   active_members?: number
   elapsed_days?: number
+  /** Só vêm para quem pode ver o diário (diary.view) e o planejamento (schedules.view). */
+  diaries_count?: number
+  late_tasks?: number
   addresses?: Address[]
   phases?: Phase[]
   members?: Member[]

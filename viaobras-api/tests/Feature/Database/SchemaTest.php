@@ -12,7 +12,8 @@ const PHASE1_TABLES = [
 const PHASE2_TABLES = [
     'companies', 'company_addresses', 'company_branch_addresses', 'company_branch_contacts', 'company_branches',
     'company_contacts', 'customer_addresses', 'customer_contacts', 'customers', 'document_categories',
-    'document_links', 'document_permissions', 'document_versions', 'documents', 'supplier_addresses',
+    'construction_diaries', 'construction_diary_history', 'diary_activities', 'diary_equipment', 'diary_labor',
+    'diary_materials', 'diary_occurrences', 'diary_visits', 'document_links', 'document_permissions', 'document_versions', 'documents', 'supplier_addresses',
     'supplier_contacts', 'suppliers', 'units_of_measure',
 ];
 
@@ -127,7 +128,7 @@ it('os CHECK constraints estão ativos (e aplicados) e as colunas geradas existe
 
     expect($generated)->toBe([
         'budget_bdi.scope_key', 'budgets.active_marker', 'companies.active_marker', 'company_addresses.main_marker', 'company_branch_addresses.main_marker',
-        'company_branch_contacts.primary_marker', 'company_branches.active_marker', 'company_contacts.primary_marker',
+        'company_branch_contacts.primary_marker', 'company_branches.active_marker', 'company_contacts.primary_marker', 'construction_diaries.active_marker',
         'customer_addresses.main_marker', 'customer_contacts.primary_marker', 'customers.active_marker',
         'employees.active_marker', 'equipment.active_marker', 'own_compositions.active_marker', 'project_addresses.main_marker', 'project_members.open_marker',
         'projects.active_marker', 'resource_groups.parent_key', 'resources.active_marker',

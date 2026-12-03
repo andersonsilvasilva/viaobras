@@ -97,7 +97,7 @@ export function ProjectsListPage() {
       { label: 'Efetivos (equipe)', icon: Users, onClick: () => navigate(`/obras/${p.uuid}?aba=equipe`) },
       { label: 'Acompanhamento financeiro', icon: Banknote, disabled: true, badge: SOON },
       { label: 'Cotações', icon: ShoppingCart, disabled: true, badge: SOON },
-      { label: 'RDO', icon: ClipboardList, disabled: true, badge: SOON },
+      { label: 'RDO', icon: ClipboardList, disabled: !can('diary.view'), onClick: () => navigate(`/obras/${p.uuid}?aba=rdo`) },
       { label: 'Excluir', icon: Trash2, destructive: true, disabled: !can('projects.manage'), onClick: () => setRemoving(p) },
     ]
   }
@@ -335,7 +335,7 @@ function ProjectCard({ project: p, onOpen, menu }: { project: Project; onOpen: (
         <Line label="Saúde financeira" soon />
         <Line label="Valor apropriado" soon />
         <Line label="Previsão de entrega" value={formatDateOrDash(p.expected_end_date)} />
-        <Line label="Atividades atrasadas" soon />
+        <Line label="Atividades atrasadas" value={String(p.late_tasks ?? '—')} />
         <Line label="Efetivos na obra" value={String(p.active_members ?? 0)} />
       </dl>
       <div className="mt-auto flex gap-2">

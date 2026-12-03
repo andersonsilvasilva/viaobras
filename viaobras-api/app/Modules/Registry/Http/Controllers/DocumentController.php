@@ -130,6 +130,7 @@ class DocumentController extends Controller
     public function storeVersion(DocumentVersionRequest $request, string $uuid): JsonResponse
     {
         $document = $this->find($request, $uuid, 'edit');
+        $this->assertNotDiaryPhoto($document);
         $this->storage->storeVersion($document, $request->file('file'), $request->user());
 
         return response()->json(['data' => new DocumentResource($document->load(['currentVersion', 'versions']))], 201);
@@ -159,6 +160,7 @@ class DocumentController extends Controller
     public function unlink(Request $request, string $uuid, int $linkId): JsonResponse
     {
         $document = $this->find($request, $uuid, 'edit');
+        $this->assertNotDiaryPhoto($document);
         $this->storage->unlink($document, DocumentLink::query()->where('document_id', $document->id)->findOrFail($linkId), $request->user());
 
         return response()->json(null, 204);
@@ -205,6 +207,14 @@ class DocumentController extends Controller
     }
 
     // ------------------------------------------------------------ apoio
+
+    /** Fase 6C: foto de RDO só muda pelo próprio RDO. */
+    private function assertNotDiaryPhoto(Document $document): void
+    {
+        if (DocumentLink::query()->where('document_id', $document->id)->where('linkable_type', 'construction_diary')->exists()) {
+            throw ApiException::conflict('diary_photo', 'Esta é uma foto de RDO: altere pelo próprio RDO.');
+        }
+    }
 
     private function find(Request $request, string $uuid, string $ability): Document
     {
