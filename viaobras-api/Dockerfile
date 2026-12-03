@@ -13,6 +13,8 @@ RUN apk add --no-cache icu-libs libzip libpng libjpeg-turbo freetype procps \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql intl zip bcmath opcache gd \
     && apk del .build
 
+COPY docker/php/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
+
 WORKDIR /var/www/html
 COPY --from=vendor /app/vendor ./vendor
 COPY . .

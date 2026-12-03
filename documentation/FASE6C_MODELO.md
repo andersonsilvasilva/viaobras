@@ -162,4 +162,5 @@ Todas com `tenant_id`, FKs compostas e `RESTRICT`, sem cascata. A tabela 8 é no
 - Ajustes pedidos na homologação: rótulos fixos nos campos do rascunho; barra de salvar na cor da marca (`components/feedback/SaveBar.tsx`).
 - Corrigido: excluir um rascunho com alteração não salva pedia "Sair sem salvar?" depois de excluir.
 - Suíte da API 605/605; frontend 152/152, `tsc`, build e Pint sem erro.
-- **Pendente:** homologação pelo responsável, commit e CI. **Publicado em produção** em 2026-12-03, a pedido do responsável (antes da homologação e do commit): 10 migrations, 3 permissões e papéis da HighTech; cópia anterior em `/opt/viaobras/backup/pre-6c-20261203-152303/` e imagens `:pre-6c`.
+- **Commit:** `60949e1`, igual ao que foi publicado. **Pendente:** homologação pelo responsável (celular, foto tirada na hora). **Publicado em produção** em 2026-12-03, a pedido do responsável (antes da homologação e do commit): 10 migrations, 3 permissões e papéis da HighTech; cópia anterior em `/opt/viaobras/backup/pre-6c-20261203-152303/` e imagens `:pre-6c`.
+- **Limite de envio (2026-12-03):** a imagem da API usava o padrão do PHP (2 MB por arquivo, 8 MB por requisição), abaixo dos 20 MB que o app aceita em documentos. `viaobras-api/docker/php/uploads.ini` passa a 22 MB e 25 MB (o nginx do app e o da VPS já aceitavam 25 MB).
