@@ -157,11 +157,11 @@ Todas com `tenant_id`, FKs compostas e `RESTRICT`, sem cascata. A tabela 8 é no
 - **Testes:** `features/diary/diary.test.ts`; frontend 152/152, `tsc` e build sem erro. Percurso no navegador (banco `viaobras_testing`, dados "DEMO"): criar, preencher, foto (4000×3000 gravada em 1920×1440), enviar, devolver, aprovar com o avanço no cronograma, copiar do último, excluir rascunho, impressão em PDF, largura de celular e tema escuro. **Não** testado no navegador: usuário com permissões parciais (coberto na API) e foto tirada em um celular de verdade.
 - **Banco local `viaobras`:** em 2026-12-03, com cópia antes, as 10 migrations e as 3 permissões foram instaladas (papéis da HighTech atualizados). Substitui o aviso das etapas 1 e 2.
 
-### Etapa 4 — verificação (2026-12-03, em andamento)
+### Etapa 4 — verificação (2026-12-03, concluída)
 
 - Ajustes pedidos na homologação: rótulos fixos nos campos do rascunho; barra de salvar na cor da marca (`components/feedback/SaveBar.tsx`).
 - Corrigido: excluir um rascunho com alteração não salva pedia "Sair sem salvar?" depois de excluir.
 - Suíte da API 605/605; frontend 152/152, `tsc`, build e Pint sem erro.
-- **Commit:** `60949e1`, igual ao que foi publicado. **Pendente:** homologação pelo responsável (celular, foto tirada na hora). **Publicado em produção** em 2026-12-03, a pedido do responsável (antes da homologação e do commit): 10 migrations, 3 permissões e papéis da HighTech; cópia anterior em `/opt/viaobras/backup/pre-6c-20261203-152303/` e imagens `:pre-6c`.
+- **Commit:** `60949e1`, igual ao que foi publicado. **Homologada** pelo responsável em 2026-12-03, no celular, em produção: cadastro, foto e impressão. **Publicado em produção** em 2026-12-03, a pedido do responsável (antes da homologação e do commit): 10 migrations, 3 permissões e papéis da HighTech; cópia anterior em `/opt/viaobras/backup/pre-6c-20261203-152303/` e imagens `:pre-6c`.
 - **Limite de envio (2026-12-03):** a imagem da API usava o padrão do PHP (2 MB por arquivo, 8 MB por requisição), abaixo dos 20 MB que o app aceita em documentos. `viaobras-api/docker/php/uploads.ini` passa a 22 MB e 25 MB (o nginx do app e o da VPS já aceitavam 25 MB). Publicado em produção no mesmo dia (commit `278fec8`); retorno: imagem `viaobras-api:pre-uploads`. Conferidos os limites no PHP do servidor; **não** testado o envio de um arquivo grande por um usuário.
 - **CI:** vermelho desde 2026-11-18 na etapa de testes da API; em 2026-12-03 passou a parar antes, no `composer audit` (falhas publicadas em `laravel/framework` e componentes do Symfony). A verificar.
