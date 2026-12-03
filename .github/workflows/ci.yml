@@ -42,6 +42,8 @@ jobs:
       DB_DATABASE: viaobras_testing
       DB_USERNAME: viaobras_app
       DB_PASSWORD: ci-app-descartavel
+      # o Ubuntu do runner bloqueia o isolamento (sandbox) do Chrome, que aborta ao gerar os PDFs dos testes
+      CHROME_NO_SANDBOX: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
