@@ -14,7 +14,6 @@ import {
   Ruler,
   Settings,
   ShoppingCart,
-  Sparkles,
   UserPlus,
   Users,
   Warehouse,
@@ -85,7 +84,6 @@ export const navigation: NavNode[] = [
     label: 'Em preparação',
     icon: Clock,
     children: [
-      { label: 'Orçamento inteligente (IA)', path: '/orcamento-inteligente', icon: Sparkles, demo: true },
       { label: 'Planejamento', path: '/planejamento', icon: CalendarRange },
       { label: 'Medições', path: '/medicoes', icon: Ruler },
       { label: 'Compras', path: '/compras', icon: ShoppingCart },
