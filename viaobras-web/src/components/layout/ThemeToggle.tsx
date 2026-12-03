@@ -1,7 +1,7 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
-import { getTheme, nextTheme, setTheme, subscribeTheme, THEMES, type Theme } from '@/lib/theme'
+import { getTheme, nextTheme, setTheme, subscribeTheme, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
 const options: Record<Theme, { label: string; icon: typeof Sun }> = {
@@ -12,7 +12,10 @@ const options: Record<Theme, { label: string; icon: typeof Sun }> = {
 
 const useTheme = () => useSyncExternalStore(subscribeTheme, getTheme, getTheme)
 
-/** As três opções lado a lado (menu lateral e telas sem sessão). */
+/** Ordem do seletor em cápsula (a mesma do site): claro, automático, escuro. */
+const ORDER: Theme[] = ['light', 'auto', 'dark']
+
+/** As três opções em cápsula, só com ícones (menu lateral e telas sem sessão). */
 export function ThemeToggle({ tone = 'default', className }: { tone?: 'default' | 'sidebar'; className?: string }) {
   const theme = useTheme()
   const sidebar = tone === 'sidebar'
@@ -20,9 +23,9 @@ export function ThemeToggle({ tone = 'default', className }: { tone?: 'default' 
     <div
       role="group"
       aria-label="Tema"
-      className={cn('flex gap-0.5 rounded-lg border p-0.5', sidebar ? 'border-sidebar-border' : 'bg-card', className)}
+      className={cn('inline-flex w-fit items-center gap-0.5 rounded-full border p-0.5', sidebar ? 'border-sidebar-border' : 'bg-card', className)}
     >
-      {THEMES.map((value) => {
+      {ORDER.map((value) => {
         const { label, icon: Icon } = options[value]
         const selected = theme === value
         return (
@@ -30,10 +33,11 @@ export function ThemeToggle({ tone = 'default', className }: { tone?: 'default' 
             key={value}
             type="button"
             aria-pressed={selected}
+            aria-label={label}
             title={value === 'auto' ? 'Automático: segue o tema do aparelho' : `Tema ${label.toLowerCase()}`}
             onClick={() => setTheme(value)}
             className={cn(
-              'flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium whitespace-nowrap',
+              'flex size-8 items-center justify-center rounded-full transition-colors',
               sidebar
                 ? selected
                   ? 'bg-sidebar-primary text-sidebar-primary-foreground'
@@ -43,8 +47,7 @@ export function ThemeToggle({ tone = 'default', className }: { tone?: 'default' 
                   : 'text-muted-foreground hover:bg-muted',
             )}
           >
-            <Icon className="size-3.5 shrink-0" aria-hidden />
-            <span className={value === 'auto' ? 'sr-only' : undefined}>{label}</span>
+            <Icon className="size-4 shrink-0" aria-hidden />
           </button>
         )
       })}

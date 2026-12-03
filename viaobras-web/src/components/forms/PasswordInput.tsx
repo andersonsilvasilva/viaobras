@@ -7,8 +7,8 @@ import { TextInput } from './fields'
 const buttonCls =
   'text-muted-foreground hover:text-foreground focus-visible:ring-ring/30 flex size-8 items-center justify-center rounded-md outline-none focus-visible:ring-3'
 
-/** Campo para cadastrar senha, com os botões de mostrar e copiar o que foi digitado. */
-export function PasswordInput({ className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+/** Campo de senha com os botões de mostrar e copiar o que foi digitado (`copyable={false}` deixa só o olho). */
+export function PasswordInput({ className, copyable = true, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { copyable?: boolean }) {
   const { notify } = useToast()
   const box = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
@@ -29,14 +29,14 @@ export function PasswordInput({ className, ...props }: Omit<InputHTMLAttributes<
   return (
     <div ref={box} className="relative">
       {/* o olho próprio do Edge ficaria duplicado */}
-      <TextInput {...props} type={visible ? 'text' : 'password'} spellCheck={false} autoCapitalize="none" className={cn('pr-19 [&::-ms-reveal]:hidden', className)} />
+      <TextInput {...props} type={visible ? 'text' : 'password'} spellCheck={false} autoCapitalize="none" className={cn(copyable ? 'pr-19' : 'pr-11', '[&::-ms-reveal]:hidden', className)} />
       <div className="absolute inset-y-0 right-1 flex items-center">
         <button type="button" className={buttonCls} aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'} title={visible ? 'Ocultar senha' : 'Mostrar senha'} onClick={() => setVisible((v) => !v)}>
           {visible ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
         </button>
-        <button type="button" className={buttonCls} aria-label={copied ? 'Senha copiada' : 'Copiar senha'} title={copied ? 'Senha copiada' : 'Copiar senha'} onClick={copy}>
+        {copyable && <button type="button" className={buttonCls} aria-label={copied ? 'Senha copiada' : 'Copiar senha'} title={copied ? 'Senha copiada' : 'Copiar senha'} onClick={copy}>
           {copied ? <Check className="text-primary size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-        </button>
+        </button>}
       </div>
     </div>
   )

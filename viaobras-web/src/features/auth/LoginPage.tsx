@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { Alert } from '@/components/feedback/Alert'
 import { FormField, TextInput } from '@/components/forms/fields'
+import { PasswordInput } from '@/components/forms/PasswordInput'
 import { Button } from '@/components/ui/button'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { AuthCard } from './AuthCard'
@@ -62,7 +63,7 @@ export function LoginPage() {
           <TextInput type="email" autoComplete="username" autoFocus {...register('email')} />
         </FormField>
         <FormField label="Senha" required error={formState.errors.password?.message}>
-          <TextInput type="password" autoComplete="current-password" {...register('password')} />
+          <PasswordInput copyable={false} autoComplete="current-password" {...register('password')} />
         </FormField>
         <Button type="submit" size="lg" disabled={formState.isSubmitting}>
           {formState.isSubmitting && <Loader2 className="size-4 animate-spin" aria-hidden />}

@@ -79,7 +79,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
       </div>
 
       <div className="border-sidebar-border flex shrink-0 justify-center border-t px-3 py-2">
-        {collapsed ? <ThemeButton className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" /> : <ThemeToggle tone="sidebar" className="w-full" />}
+        {collapsed ? <ThemeButton className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" /> : <ThemeToggle tone="sidebar" />}
       </div>
 
       <UserCard collapsed={collapsed} />

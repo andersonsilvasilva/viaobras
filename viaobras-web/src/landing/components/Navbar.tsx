@@ -1,4 +1,4 @@
-import { Menu, X } from 'lucide-react'
+import { ArrowRight, Menu, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { APP_URL, NAV_LINKS, SECTION_IDS } from '../content'
 import { ButtonLink } from './primitives'
@@ -52,7 +52,7 @@ export function Navbar({ links = NAV_LINKS, homeHref = `#${SECTION_IDS.top}`, ho
       }`}
     >
       <nav aria-label="Principal" className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <a href={homeHref} aria-label={homeLabel} className="rounded-md">
+        <a href={homeHref} aria-label={homeLabel} className="shrink-0 rounded-md">
           <img src="/brand/logo-completa.png" alt="ViaObras" width={806} height={240} className="h-9 w-auto dark:hidden" />
           <img src="/brand/logo-negativa.png" alt="ViaObras" width={440} height={146} className="hidden h-9 w-auto mix-blend-lighten dark:block" />
         </a>
@@ -62,17 +62,20 @@ export function Navbar({ links = NAV_LINKS, homeHref = `#${SECTION_IDS.top}`, ho
             <li key={link.href}>
               <a
                 href={link.href}
-                className="rounded-md px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-brand-soft hover:text-accent"
+                className="rounded-md px-2 py-2 text-sm font-medium text-ink xl:px-3 transition-colors hover:bg-brand-soft hover:text-accent"
               >
                 {link.label}
               </a>
             </li>
           ))}
           <li className="ml-2">
-            <ThemeSwitch labels="wide" />
+            <ThemeSwitch />
           </li>
           <li className="ml-2">
-            <ButtonLink href={APP_URL}>Acessar sistema</ButtonLink>
+            <ButtonLink href={APP_URL} className="lp-cta">
+              Acessar sistema
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </ButtonLink>
           </li>
         </ul>
 
@@ -106,8 +109,9 @@ export function Navbar({ links = NAV_LINKS, homeHref = `#${SECTION_IDS.top}`, ho
             <ThemeSwitch />
           </li>
           <li className="pt-2">
-            <ButtonLink href={APP_URL} className="w-full">
+            <ButtonLink href={APP_URL} className="lp-cta w-full">
               Acessar sistema
+              <ArrowRight className="size-4" aria-hidden="true" />
             </ButtonLink>
           </li>
         </ul>
