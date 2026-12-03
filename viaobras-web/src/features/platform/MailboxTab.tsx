@@ -7,6 +7,7 @@ import { useToast } from '@/app/providers/ToastProvider'
 import { Alert } from '@/components/feedback/Alert'
 import { Modal } from '@/components/feedback/Modal'
 import { FormField, SelectInput, TextInput } from '@/components/forms/fields'
+import { PasswordInput } from '@/components/forms/PasswordInput'
 import { Button } from '@/components/ui/button'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { mailboxBody, mailboxForm, mailboxSchemaFor, needsMailboxPassword, platformMailApi, type EmailSettings, type MailboxForm, type MailboxStatus } from './api'
@@ -17,7 +18,6 @@ const firstError = (e: unknown) => (e instanceof ApiError && Object.values(e.det
 export function MailboxTab({ status, onChanged }: { status: MailboxStatus; onChanged: (settings: EmailSettings) => void }) {
   const { notify } = useToast()
   const [reverting, setReverting] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
   const form = useForm<MailboxForm>({ resolver: zodResolver(mailboxSchemaFor(status)), defaultValues: mailboxForm(status) })
   const [host, port, username] = useWatch({ control: form.control, name: ['host', 'port', 'username'] })
   const passwordNeeded = needsMailboxPassword(status, { host, port, username })
@@ -83,14 +83,10 @@ export function MailboxTab({ status, onChanged }: { status: MailboxStatus; onCha
             label="Senha da caixa postal"
             required={passwordNeeded}
             error={errors.password?.message}
-            hint={passwordNeeded ? 'Obrigatória ao configurar ou ao mudar servidor, porta ou usuário' : 'Definida. Deixe em branco para manter'}
+            hint={passwordNeeded ? 'Obrigatória ao configurar ou ao mudar servidor, porta ou usuário. Mostre-a para conferir se o navegador não preencheu outra' : 'Definida. Deixe em branco para manter'}
           >
-            <TextInput type={showPassword ? 'text' : 'password'} autoComplete="new-password" spellCheck={false} {...form.register('password')} />
+            <PasswordInput autoComplete="new-password" {...form.register('password')} />
           </FormField>
-          <label className="flex items-center gap-2 text-sm sm:col-start-2 sm:-mt-2">
-            <input type="checkbox" className="accent-primary size-4" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} />
-            Mostrar a senha digitada (confira se o navegador não preencheu outra)
-          </label>
           <FormField label="E-mail do remetente" required error={errors.from_address?.message}>
             <TextInput type="email" autoComplete="off" {...form.register('from_address')} />
           </FormField>

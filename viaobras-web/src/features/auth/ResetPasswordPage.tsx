@@ -5,7 +5,8 @@ import { useForm } from 'react-hook-form'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { z } from 'zod'
 import { Alert } from '@/components/feedback/Alert'
-import { FormField, TextInput } from '@/components/forms/fields'
+import { FormField } from '@/components/forms/fields'
+import { PasswordInput } from '@/components/forms/PasswordInput'
 import { Button } from '@/components/ui/button'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { AuthCard } from './AuthCard'
@@ -64,10 +65,10 @@ export function ResetPasswordPage() {
         {/* ajuda o gerenciador de senhas a ligar a nova senha à conta */}
         <input type="email" autoComplete="username" value={email} readOnly hidden />
         <FormField label="Nova senha" required hint={PASSWORD_HINT} error={formState.errors.password?.message}>
-          <TextInput type="password" autoComplete="new-password" autoFocus {...register('password')} />
+          <PasswordInput autoComplete="new-password" autoFocus {...register('password')} />
         </FormField>
         <FormField label="Repita a nova senha" required error={formState.errors.password_confirmation?.message}>
-          <TextInput type="password" autoComplete="new-password" {...register('password_confirmation')} />
+          <PasswordInput autoComplete="new-password" {...register('password_confirmation')} />
         </FormField>
         <Button type="submit" size="lg" disabled={formState.isSubmitting}>
           {formState.isSubmitting && <Loader2 className="size-4 animate-spin" aria-hidden />}

@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import type { z } from 'zod'
 import { Alert } from '@/components/feedback/Alert'
 import { FormField, TextInput } from '@/components/forms/fields'
+import { PasswordInput } from '@/components/forms/PasswordInput'
 import { Button } from '@/components/ui/button'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { AuthCard } from './AuthCard'
@@ -70,10 +71,10 @@ export function AcceptInvitationPage() {
             <TextInput autoComplete="name" autoFocus {...register('name')} />
           </FormField>
           <FormField label="Crie uma senha" required hint={PASSWORD_HINT} error={formState.errors.password?.message}>
-            <TextInput type="password" autoComplete="new-password" {...register('password')} />
+            <PasswordInput autoComplete="new-password" {...register('password')} />
           </FormField>
           <FormField label="Repita a senha" required error={formState.errors.password_confirmation?.message}>
-            <TextInput type="password" autoComplete="new-password" {...register('password_confirmation')} />
+            <PasswordInput autoComplete="new-password" {...register('password_confirmation')} />
           </FormField>
           <Button type="submit" size="lg" disabled={busy}>
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
