@@ -56,7 +56,10 @@ jobs:
       - name: Versão do MySQL em uso
         run: mysql -h127.0.0.1 -uviaobras_app -pci-app-descartavel -N -e "SELECT VERSION(), @@sql_mode, @@time_zone"
       - name: Testes (migrations, integridade, isolamento multi-tenant, autenticação, auditoria)
-        run: vendor/bin/pest
+        run: vendor/bin/pest --log-junit junit.xml
+      - name: Resumo das falhas (anotações do job)
+        if: failure()
+        run: python3 ../.github/scripts/junit-annotations.py junit.xml
 
   web:
     name: Web (React / Vite)
