@@ -30,6 +30,7 @@ import {
   type ContractAction,
   type ContractItem,
 } from './api'
+import { ContractItemModal } from './ContractItemModal'
 import { contractFields, usePartyLookups } from './form'
 import { measuredPercent } from './measurements'
 import { MeasurementsTab } from './MeasurementsTab'
@@ -248,14 +249,6 @@ function ActionDialog({ contract, action, onClose, onDone }: { contract: Contrac
 
 // ------------------------------------------------------------------ itens
 
-const itemFields: FieldDef[] = [
-  { name: 'code', label: 'Código' },
-  { name: 'unit_code', label: 'Unidade', required: true, placeholder: 'm², m³, un, VB…' },
-  { name: 'description', label: 'Descrição', type: 'textarea', required: true, full: true },
-  { name: 'quantity', label: 'Quantidade', type: 'number', step: '0.0001', required: true },
-  { name: 'unit_price', label: 'Preço unitário (R$)', type: 'number', step: '0.01', required: true },
-]
-
 function ItemsTab({ contract, canEdit, onChanged }: { contract: Contract; canEdit: boolean; onChanged: () => void }) {
   const { notify } = useToast()
   const draft = contract.status === 'draft'
@@ -349,18 +342,16 @@ function ItemsTab({ contract, canEdit, onChanged }: { contract: Contract; canEdi
       )}
 
       {form && (
-        <EntityFormModal
-          title={form.row ? 'Editar item' : 'Adicionar item'}
-          mode={form.row ? 'edit' : 'create'}
-          fields={itemFields}
-          lookups={{}}
-          initial={form.row ? { code: form.row.code ?? '', unit_code: form.row.unit_code, description: form.row.description, quantity: form.row.quantity, unit_price: form.row.unit_price } : {}}
+        <ContractItemModal
+          contractUuid={contract.uuid}
+          items={rows}
+          item={form.row}
           onClose={() => setForm(null)}
-          onSubmit={(b) => (form.row ? contractsApi.items.update(contract.uuid, form.row.id, b) : contractsApi.items.create(contract.uuid, b))}
-          onSaved={() => {
+          onSaved={(keepOpen) => {
             notify('success', 'Item salvo.')
-            setForm(null)
+            if (!keepOpen) setForm(null)
             onChanged()
+            void items.refetch()
           }}
         />
       )}
