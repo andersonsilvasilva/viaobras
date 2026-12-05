@@ -1,6 +1,6 @@
 # PROVISIONAMENTO.md — Provisionamento inicial e operação via CLI
 
-Sem interface de superadmin nesta fase (decisão da aprovação da Fase 1). A administração da plataforma é feita por comandos Artisan, **somente no console**.
+A entrada de cliente novo é feita na tela **Plataforma → Organizações** ([ONBOARDING_MODELO.md](ONBOARDING_MODELO.md)). As demais operações da plataforma continuam por comandos Artisan, **somente no console**.
 
 ## 1. Instalação do zero
 

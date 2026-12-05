@@ -21,6 +21,9 @@ class Project extends Model
 
     public const STATUSES = ['planning', 'in_progress', 'paused', 'delayed', 'completed', 'canceled'];
 
+    /** Ativas = em andamento ou a iniciar (aba do painel, A-46; limite do plano). */
+    public const ACTIVE = ['planning', 'in_progress', 'paused', 'delayed'];
+
     /** Transições permitidas (D-P27). Estados finais não saem. */
     public const TRANSITIONS = [
         'planning' => ['in_progress', 'canceled'],

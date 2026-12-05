@@ -184,12 +184,12 @@ it('senhas diferentes ou fracas no prompt não criam nada', function () {
     expect(Tenant::query()->count())->toBe(0);
 });
 
-it('não há interface de superadmin: a única área de plataforma é a de e-mail, restrita ao administrador (A-24, A-65)', function () {
+it('a área de plataforma é só e-mail e organizações, restrita ao administrador (A-65; ONBOARDING_MODELO)', function () {
     $rotas = collect(app('router')->getRoutes())->filter(fn ($r) => str_contains($r->uri(), 'admin') || str_contains($r->uri(), 'platform') || str_contains($r->uri(), 'provision'));
 
     expect($rotas)->not->toBeEmpty();
     foreach ($rotas as $rota) {
-        expect($rota->uri())->toStartWith('api/v1/platform/mail')
+        expect($rota->uri())->toMatch('#^api/v1/platform/(mail|organizations)#')
             ->and($rota->gatherMiddleware())->toContain('authenticated', 'platform.admin');
     }
 });

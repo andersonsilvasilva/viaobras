@@ -73,7 +73,10 @@ export const navigation: NavNode[] = [
   { label: 'Membros', path: '/membros', icon: Users, permission: 'members.view' },
   { label: 'Convites', path: '/convites', icon: UserPlus, permission: 'members.view' },
   // só o administrador da plataforma (D-P113)
-  { label: 'Plataforma', icon: Settings, children: [{ label: 'E-mail', path: '/plataforma/email', permission: 'platform.admin' }] },
+  { label: 'Plataforma', icon: Settings, children: [
+    { label: 'Organizações', path: '/plataforma/organizacoes', permission: 'platform.admin' },
+    { label: 'E-mail', path: '/plataforma/email', permission: 'platform.admin' },
+  ] },
 ]
 
 /** Remove o que o usuário não pode consultar e grupos que ficaram vazios. */
@@ -122,6 +125,7 @@ export const routeLabels: Record<string, string> = {
   suprimentos: 'Suprimentos',
   convites: 'Convites',
   plataforma: 'Plataforma',
+  organizacoes: 'Organizações',
   email: 'E-mail',
   estoque: 'Estoque',
   financeiro: 'Financeiro',

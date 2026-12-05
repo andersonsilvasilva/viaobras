@@ -5,11 +5,12 @@ namespace App\Modules\Projects\Services;
 use App\Models\Project;
 use App\Models\ProjectStatusHistory;
 use App\Models\User;
+use App\Modules\Access\Services\TenantLock;
 use App\Modules\Audit\AuditEvent;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Shared\Exceptions\ApiException;
+use App\Modules\Tenancy\PlanLimits;
 use App\Modules\Tenancy\TenantContext;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Única forma de mudar o status de uma obra (D-P27): transição permitida (Project::TRANSITIONS),
@@ -17,16 +18,28 @@ use Illuminate\Support\Facades\DB;
  */
 final class ProjectStatusService
 {
-    public function __construct(private readonly AuditLogger $audit, private readonly TenantContext $context) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly TenantContext $context,
+        private readonly TenantLock $lock,
+        private readonly PlanLimits $limits,
+    ) {}
 
     public function change(Project $project, string $to, ?string $reason, User $actor): Project
     {
-        return DB::transaction(function () use ($project, $to, $reason, $actor) {
+        $tenant = $this->context->tenantOrFail();
+
+        // trava a organização antes da obra: reabrir ocupa uma vaga do plano
+        return $this->lock->run($tenant, function () use ($tenant, $project, $to, $reason, $actor) {
             $locked = Project::query()->whereKey($project->getKey())->lockForUpdate()->firstOrFail();
             $from = $locked->status;
 
             if (! Project::canTransition($from, $to)) {
                 throw ApiException::unprocessable('invalid_transition', "Transição de status não permitida: {$from} → {$to}.");
+            }
+
+            if (! in_array($from, Project::ACTIVE, true) && in_array($to, Project::ACTIVE, true)) {
+                $this->limits->assertCanOpenProject($tenant);
             }
 
             $changes = ['status' => $to];

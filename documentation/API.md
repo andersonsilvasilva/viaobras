@@ -182,7 +182,7 @@ Edição só em **rascunho**; versão em revisão, rejeitada ou aprovada → 422
 
 Obra em atraso: situação "Em atraso" ou previsão de término vencida. "Hoje" é a data no fuso da organização.
 
-## Fase 8A — Financeiro (implementado, aguardando aprovação)
+## Fase 8A — Financeiro (implementado)
 
 Todas as rotas exigem sessão, organização ativa e `finance.view`. `{direction}` = `payables` ou `receivables`. Valores como texto. Regras e decisões em [FASE8_MODELO.md](FASE8_MODELO.md).
 
@@ -200,7 +200,7 @@ Todas as rotas exigem sessão, organização ativa e `finance.view`. `{direction
 | `GET /api/v1/finance/transactions` | vê todas as obras | extrato |
 | `POST /api/v1/finance/transactions/{uuid}/reversal` | `finance.pay` | estorno com `reason` |
 
-## Fase 5B — Medições (implementado, aguardando aprovação)
+## Fase 5B — Medições (implementado)
 
 Sessão, organização ativa, `measurements.view` e acesso à obra do contrato. Regras em [FASE5_MODELO.md](FASE5_MODELO.md) §11.
 
@@ -212,3 +212,16 @@ Sessão, organização ativa, `measurements.view` e acesso à obra do contrato. 
 | `PUT /api/v1/measurements/{uuid}` · `.../items` | `measurements.manage` | cabeçalho; `items: [{contract_item_id, quantity}]` substitui o rascunho |
 | `POST /api/v1/measurements/{uuid}/workflow/{action}` | `manage` (`submit`, `reopen`, `cancel`) ou `approve` (`approve`, `reject`) | `reason` obrigatório em `reject` e `cancel` |
 | `POST /api/v1/measurements/{uuid}/title` | `finance.manage` | `due_date`, `category_uuid` |
+
+## Plataforma — Organizações (implementado)
+
+Só o administrador da plataforma, por sessão. Modelo em [ONBOARDING_MODELO.md](ONBOARDING_MODELO.md).
+
+| Método e rota | O que faz |
+|---|---|
+| `GET /platform/organizations` | organizações (plano, uso, convite pendente) e a tabela de planos |
+| `POST /platform/organizations` | cria (`name`, `admin_email`, `plan`, `max_users`, `max_active_projects`) e convida |
+| `PUT /platform/organizations/{uuid}/plan` | altera o plano |
+| `POST /platform/organizations/{uuid}/admin-invitation` | reenvia o convite (`email`), só se não houver usuário |
+
+Limites do plano respondem 422 `plan_limit_users` ou `plan_limit_projects`.

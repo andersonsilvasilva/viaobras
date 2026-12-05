@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\ProjectStatusHistory;
 use App\Models\User;
 use App\Models\UserProjectAccess;
+use App\Modules\Access\Services\TenantLock;
 use App\Modules\Projects\Http\Requests\ProjectDetailRequest;
 use App\Modules\Projects\Http\Requests\ProjectRequest;
 use App\Modules\Projects\Http\Resources\ProjectResource;
@@ -23,6 +24,8 @@ use App\Modules\Registry\Http\Requests\AddressRequest;
 use App\Modules\Registry\Http\Resources\AddressResource;
 use App\Modules\Registry\Services\RegistryService;
 use App\Modules\Shared\Exceptions\ApiException;
+use App\Modules\Tenancy\PlanLimits;
+use App\Modules\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,9 +42,6 @@ class ProjectController extends Controller
 
     private const RELATIONS = ['company', 'customer', 'technicalManager', 'foreman', 'siteAddress'];
 
-    /** Ativas = em andamento ou a iniciar; inativas = encerradas (aba do painel, A-46). */
-    private const ACTIVE = ['planning', 'in_progress', 'paused', 'delayed'];
-
     public function __construct(
         private readonly RegistryService $registry,
         private readonly ProjectAccess $access,
@@ -49,6 +49,9 @@ class ProjectController extends Controller
         private readonly ProjectAccessManager $grants,
         private readonly ProjectCodeGenerator $codes,
         private readonly ProjectIndicators $indicators,
+        private readonly PlanLimits $limits,
+        private readonly TenantLock $lock,
+        private readonly TenantContext $context,
     ) {}
 
     /** Próximo código automático (OB-NNN/AAAA) para pré-preencher a tela; `start_date` define o ano. */
@@ -64,7 +67,7 @@ class ProjectController extends Controller
         $query = $this->access->visible(Project::query()->with(self::RELATIONS)->withCount(['members as active_members' => fn ($q) => $q->whereNull('ended_on')]), $request->user())->orderBy('code');
         $this->indicators->add($query, $request->user());
         if (in_array($request->query('situation'), ['active', 'inactive'], true)) {
-            $request->query('situation') === 'active' ? $query->whereIn('status', self::ACTIVE) : $query->whereNotIn('status', self::ACTIVE);
+            $request->query('situation') === 'active' ? $query->whereIn('status', Project::ACTIVE) : $query->whereNotIn('status', Project::ACTIVE);
         }
         $this->search($query, $request, ['code', 'name'], digitsColumn: null);
         if ($request->filled('status')) {
@@ -102,7 +105,9 @@ class ProjectController extends Controller
         $project->created_by = $request->user()->getKey();
         $data = $request->payload();
         $site = $this->pullSiteAddress($data);
-        DB::transaction(function () use ($project, &$data, $request, $site) {
+        $tenant = $this->context->tenantOrFail();
+        $this->lock->run($tenant, function () use ($tenant, $project, &$data, $request, $site) {
+            $this->limits->assertCanOpenProject($tenant);
             if (blank($data['code'] ?? null)) { // código automático com o ano da obra
                 $data['code'] = $this->codes->next(ProjectCodeGenerator::yearOf($data['start_date'] ?? null));
             }

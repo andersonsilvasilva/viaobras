@@ -22,6 +22,7 @@ import { MembersPage } from '@/features/members/MembersPage'
 import { FinancePage } from '@/features/finance/FinancePage'
 import { ModulePage } from '@/features/modules/ModulePage'
 import { EmailSettingsPage } from '@/features/platform/EmailSettingsPage'
+import { OrganizationsPage } from '@/features/platform/OrganizationsPage'
 import { registryRoutes } from '@/features/registry/routes'
 import { RequestDetailPage } from '@/features/supplies/RequestDetailPage'
 import { SuppliesPage } from '@/features/supplies/SuppliesPage'
@@ -70,7 +71,10 @@ export const router = createBrowserRouter([
               },
               {
                 element: <RequirePermission permission="platform.admin" />,
-                children: [{ path: 'plataforma/email', element: <EmailSettingsPage /> }],
+                children: [
+                  { path: 'plataforma/email', element: <EmailSettingsPage /> },
+                  { path: 'plataforma/organizacoes', element: <OrganizationsPage /> },
+                ],
               },
               {
                 element: <RequirePermission permission="supplies.view" />,

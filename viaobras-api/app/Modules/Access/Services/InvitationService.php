@@ -15,6 +15,7 @@ use App\Modules\Audit\AuditEvent;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Auth\PasswordRules;
 use App\Modules\Shared\Exceptions\ApiException;
+use App\Modules\Tenancy\PlanLimits;
 use App\Modules\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -33,21 +34,37 @@ final class InvitationService
         private readonly AuditLogger $audit,
         private readonly TenantContext $context,
         private readonly PrivilegeGuard $privileges,
+        private readonly PlanLimits $limits,
     ) {}
 
     /** @return array{0: UserInvitation, 1: bool} convite e se o e-mail foi enviado */
     public function create(User $actor, Tenant $tenant, string $email, Role $role): array
     {
-        $email = Str::lower(trim($email));
-
         if ((int) $role->tenant_id !== (int) $tenant->getKey()) {
             throw ApiException::notFound('Papel não encontrado.');
         }
         $this->privileges->assertCanGrantRole($actor, $tenant, $role);
 
+        return $this->issue($actor, $tenant, $email, $role, inviterId: $actor->getKey(), inviterName: $actor->name);
+    }
+
+    /**
+     * Convite do primeiro administrador, enviado pela PLATAFORMA (OrganizationService decide quando pode).
+     *
+     * @return array{0: UserInvitation, 1: bool}
+     */
+    public function createFromPlatform(User $actor, Tenant $tenant, string $email, Role $role): array
+    {
+        return $this->issue($actor, $tenant, $email, $role, inviterId: null, inviterName: 'A equipe ViaObras');
+    }
+
+    /** @return array{0: UserInvitation, 1: bool} */
+    private function issue(User $actor, Tenant $tenant, string $email, Role $role, ?int $inviterId, string $inviterName): array
+    {
+        $email = Str::lower(trim($email));
         $plain = Str::random(48);
 
-        $invitation = $this->lock->run($tenant, function () use ($actor, $tenant, $email, $role, $plain): UserInvitation {
+        $invitation = $this->lock->run($tenant, function () use ($actor, $tenant, $email, $role, $plain, $inviterId): UserInvitation {
             $existing = User::query()->where('email', $email)->first();
             $membership = $existing
                 ? TenantUser::query()->where('tenant_id', $tenant->getKey())->where('user_id', $existing->getKey())->first()
@@ -60,15 +77,17 @@ final class InvitationService
                 throw ApiException::conflict('membership_suspended', 'Este usuário está suspenso neste tenant. Reative o vínculo em vez de convidar.');
             }
 
-            return $this->context->run($tenant, function () use ($actor, $tenant, $email, $role, $plain): UserInvitation {
+            return $this->context->run($tenant, function () use ($actor, $tenant, $email, $role, $plain, $inviterId): UserInvitation {
                 if (UserInvitation::query()->pending()->where('email', $email)->exists()) {
                     throw ApiException::conflict('invitation_pending', 'Já existe um convite pendente para este e-mail. Revogue-o para criar outro.');
                 }
 
+                $this->limits->assertCanInvite($tenant);
+
                 $invitation = new UserInvitation;
                 $invitation->forceFill([
                     'email' => $email,
-                    'invited_by' => $actor->getKey(),
+                    'invited_by' => $inviterId,
                     'role_id' => $role->getKey(),
                     'token_hash' => UserInvitation::hashToken($plain),
                     'status' => InvitationStatus::Pending,
@@ -86,7 +105,7 @@ final class InvitationService
         // Fora da transação: falha de e-mail não desfaz o convite (o admin pode revogar e recriar).
         $sent = true;
         try {
-            Mail::to($email)->send(new InvitationMail($tenant->name, $actor->name, $role->name, $plain, $invitation->expires_at->copy()->setTimezone($tenant->timezone ?: 'America/Sao_Paulo')->format('d/m/Y H:i')));
+            Mail::to($email)->send(new InvitationMail($tenant->name, $inviterName, $role->name, $plain, $invitation->expires_at->copy()->setTimezone($tenant->timezone ?: 'America/Sao_Paulo')->format('d/m/Y H:i')));
         } catch (Throwable $e) {
             $sent = false;
             Log::error('Falha ao enviar convite', ['invitation_id' => $invitation->getKey(), 'exception' => $e::class]);
@@ -177,6 +196,8 @@ final class InvitationService
                     'Este usuário já possui vínculo com o tenant.',
                 );
             }
+
+            $this->limits->assertCanActivateUser($tenant);
 
             $membership ??= new TenantUser;
             $reactivated = $membership->exists;

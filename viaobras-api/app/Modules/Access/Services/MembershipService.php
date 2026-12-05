@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Modules\Audit\AuditEvent;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Shared\Exceptions\ApiException;
+use App\Modules\Tenancy\PlanLimits;
 use App\Modules\Tenancy\TenantContext;
 use Illuminate\Database\QueryException;
 
@@ -31,6 +32,7 @@ final class MembershipService
         private readonly AuditLogger $audit,
         private readonly TenantContext $context,
         private readonly PrivilegeGuard $privileges,
+        private readonly PlanLimits $limits,
     ) {}
 
     public function suspend(User $actor, Tenant $tenant, TenantUser $membership): TenantUser
@@ -58,6 +60,7 @@ final class MembershipService
                 throw ApiException::conflict('invalid_membership_state', 'Só vínculos suspensos podem ser reativados (vínculos removidos exigem novo convite).');
             }
             $this->assertMayActOn($actor, $tenant, $membership);
+            $this->limits->assertCanActivateUser($tenant);
 
             return $this->transition($actor, $tenant, $membership, MembershipStatus::Active, AuditEvent::MEMBERSHIP_REACTIVATED, revokeTokens: false);
         });

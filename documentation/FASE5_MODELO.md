@@ -194,9 +194,9 @@ As telas de contrato e medição do Brickup estão bloqueadas no plano atual do 
 - `admin` da HighTech com 35 permissões, `member` com 15 (`contracts.view`);
 - nenhum dado inserido.
 
-**Parte 5A homologada pelo responsável em 2026-11-17 (A-48).** A 5B (Medições) aguarda autorização.
+**Parte 5A homologada pelo responsável em 2026-11-17 (A-48).** A 5B (Medições) está no §11.
 
-## 11. Parte 5B — Medições (desenvolvida em 2026-12-03, aguardando aprovação)
+## 11. Parte 5B — Medições (publicada em 2026-12-03)
 
 > Feita no modo "desenvolver e aprovar no final". **Sem commit, publicação ou migração** em bancos existentes.
 

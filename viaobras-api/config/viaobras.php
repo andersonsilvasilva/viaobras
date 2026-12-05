@@ -24,6 +24,17 @@ return [
     ))),
 
     /*
+    | Planos e limites (iguais à página de preços, viaobras-web/src/pricing/content.ts). NULL = informado na contratação.
+    | Mudar aqui vale só para quem contratar depois: os limites ficam gravados na organização.
+    */
+    'plans' => [
+        'start' => ['label' => 'Start', 'max_users' => 2, 'max_active_projects' => 2],
+        'pro' => ['label' => 'Pro', 'max_users' => 5, 'max_active_projects' => 5],
+        'business' => ['label' => 'Business', 'max_users' => 15, 'max_active_projects' => 15],
+        'enterprise' => ['label' => 'Enterprise', 'max_users' => null, 'max_active_projects' => null],
+    ],
+
+    /*
     | Documentos (D-P15): disco privado (local no desenvolvimento; S3 por configuração), sem URL pública.
     | O acesso é por URL assinada de curta duração. Limites conservadores até haver antivírus (FASE2_MODELO §6).
     */

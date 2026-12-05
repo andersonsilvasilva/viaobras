@@ -32,7 +32,7 @@ function createMigrationCount(): int
 it('migrate:fresh cria uma tabela por migration, rollback remove todas e migrate recria (up/down simétricos)', function () {
     $n = migrationCount();
     $tables = createMigrationCount();
-    expect($n)->toBe(115)->and($tables)->toBe(103); // Medições (5B): +5 migrations, +4 tabelas
+    expect($n)->toBe(117)->and($tables)->toBe(103); // plano da organização: +2 migrations de ajuste
 
     Artisan::call('migrate:fresh', ['--force' => true]);
     expect(tableCount())->toBe($tables);

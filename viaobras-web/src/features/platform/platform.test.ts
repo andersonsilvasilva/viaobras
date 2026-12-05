@@ -14,7 +14,7 @@ describe('menu da plataforma', () => {
 
   it('aparece só para o administrador da plataforma, mesmo com todas as permissões da organização', () => {
     expect(find(permissionsOf({ permissions: ['roles.manage', 'tenant.update'], is_platform_admin: false }))).toBeUndefined()
-    expect(find(permissionsOf({ permissions: [], is_platform_admin: true }))?.children?.map((c) => c.path)).toEqual(['/plataforma/email'])
+    expect(find(permissionsOf({ permissions: [], is_platform_admin: true }))?.children?.map((c) => c.path)).toEqual(['/plataforma/organizacoes', '/plataforma/email'])
   })
 
   it('uma permissão de organização com o mesmo nome não dá acesso', () => {

@@ -28,6 +28,7 @@ final class ProvisionTenant
         private readonly PermissionCatalog $catalog,
         private readonly AuditLogger $audit,
         private readonly TenantContext $context,
+        private readonly SystemRoles $roles,
     ) {}
 
     /**
@@ -105,25 +106,14 @@ final class ProvisionTenant
                 entityType: 'tenant_user', entityId: $membership->getKey(), new: ['membership_status' => 'active'],
                 metadata: ['target_user_id' => $user->getKey(), 'via' => $source]);
 
+            $this->roles->create($tenant);
+
             $this->context->run($tenant, function () use ($tenant, $user, $membership): void {
-                foreach (PermissionCatalog::systemRoles() as $roleName => $permissions) {
-                    /** @var Role $role */
-                    $role = Role::create(['name' => $roleName, 'guard_name' => 'web', 'tenant_id' => $tenant->getKey()]);
-                    $role->forceFill(['is_system' => true])->save();
-                    $role->syncPermissions($permissions);
-
-                    $this->audit->record(AuditEvent::ROLE_CREATED, tenantId: $tenant->getKey(), userId: null,
-                        entityType: 'role', entityId: $role->getKey(), new: ['name' => $roleName, 'is_system' => true, 'permissions' => $permissions]);
-                    $this->audit->record(AuditEvent::PERMISSION_GRANTED, tenantId: $tenant->getKey(), userId: null,
-                        entityType: 'role', entityId: $role->getKey(), new: ['role' => $roleName, 'permissions' => $permissions]);
-
-                    if ($roleName === PermissionCatalog::ADMIN_ROLE) {
-                        $user->assignRole($role);
-                        $this->audit->record(AuditEvent::ROLE_ASSIGNED, tenantId: $tenant->getKey(), userId: null,
-                            entityType: 'tenant_user', entityId: $membership->getKey(), new: ['role' => $roleName],
-                            metadata: ['target_user_id' => $user->getKey(), 'role_id' => $role->getKey(), 'via' => 'provisioning']);
-                    }
-                }
+                $role = Role::query()->forTenant($tenant->getKey())->where('name', PermissionCatalog::ADMIN_ROLE)->firstOrFail();
+                $user->assignRole($role);
+                $this->audit->record(AuditEvent::ROLE_ASSIGNED, tenantId: $tenant->getKey(), userId: null,
+                    entityType: 'tenant_user', entityId: $membership->getKey(), new: ['role' => $role->name],
+                    metadata: ['target_user_id' => $user->getKey(), 'role_id' => $role->getKey(), 'via' => 'provisioning']);
             }, $user);
 
             return ['tenant' => $tenant, 'admin' => $user, 'generated_password' => $generated, 'admin_created' => $created];

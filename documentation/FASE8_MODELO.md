@@ -1,6 +1,6 @@
 # Fase 8 — Financeiro (modelo)
 
-> **Situação:** implementado em modo "desenvolver e aprovar no final" (autorização do responsável em 2026-12-03). **Nada foi commitado, publicado nem migrado em bancos existentes.** As decisões **D-F01 a D-F10** abaixo foram tomadas pelo desenvolvimento e aguardam aprovação.
+> **Situação:** implementado em modo "desenvolver e aprovar no final" (autorização do responsável em 2026-12-03). **Publicado em 2026-12-03 (commit `e37334d`), a pedido do responsável.** As decisões **D-F01 a D-F10** abaixo foram tomadas pelo desenvolvimento.
 > Base: [DATABASE.md](DATABASE.md) §2.11 e [DB_DECISIONS.md](DB_DECISIONS.md) D-07, D-09 e D-12.
 
 ## 1. Parte 8A — o que entra
