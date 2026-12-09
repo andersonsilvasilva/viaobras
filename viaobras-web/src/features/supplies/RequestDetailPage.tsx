@@ -13,7 +13,7 @@ import { AttachmentsPanel } from '@/features/contracts/AttachmentsPanel'
 import { getErrorMessage } from '@/lib/api-error'
 import { formatDateOrDash } from '@/utils/format'
 import { ActionDialog } from './ActionDialog'
-import { actionMeta, priorityMeta, statusMeta, suppliesApi, type RequestAction } from './api'
+import { actionMeta, priorityMeta, purchasingStepLabels, statusMeta, suppliesApi, type RequestAction } from './api'
 import { formatQuantity } from './form'
 import { PurchasingPanel } from './PurchasingPanel'
 import { RequestFormModal } from './RequestFormModal'
@@ -180,7 +180,7 @@ export function RequestDetailPage() {
             <ol className="divide-y">
               {history.map((h, index) => (
                 <li key={`${h.at}-${index}`} className="px-4 py-2.5 text-sm">
-                  <p className="font-medium">{actionMeta[h.action].past}</p>
+                  <p className="font-medium">{actionMeta[h.action]?.past ?? purchasingStepLabels[h.action] ?? h.action}</p>
                   <p className="text-muted-foreground text-xs">{h.by?.name ?? '—'} · {dateTime(h.at)}</p>
                   {h.reason && <p className="mt-1 whitespace-pre-line">{h.reason}</p>}
                 </li>

@@ -6,6 +6,14 @@ import { http, type Query } from '@/lib/http'
 
 export type RequestStatus = 'draft' | 'pending' | 'approved' | 'quoting' | 'ordered' | 'rejected' | 'received' | 'canceled'
 export type RequestPriority = 'low' | 'medium' | 'high' | 'urgent'
+/** Passos que a própria compra registra no histórico da solicitação (7B). */
+export const purchasingStepLabels: Record<string, string> = {
+  open_quotation: 'Cotação aberta',
+  cancel_quotation: 'Cotação cancelada',
+  order: 'Pedido de compra feito',
+  cancel_order: 'Pedido de compra desfeito',
+}
+
 export type RequestAction = 'submit' | 'approve' | 'send_back' | 'reject' | 'revoke_approval' | 'fulfill' | 'revert_fulfillment' | 'cancel'
 
 type Person = { uuid: string; name: string }
