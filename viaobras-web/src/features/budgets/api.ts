@@ -100,6 +100,14 @@ export interface Version {
   indirect_costs: IndirectCost[]
 }
 
+/** Curva S planejada: custo acumulado por dia, a partir do planejamento gerado do orçamento. */
+export interface SCurveData {
+  scheduled: boolean
+  total: string
+  unscheduled: string
+  points: { date: string; value: string; percent: string }[]
+}
+
 export interface AbcRow {
   code: string
   description: string
@@ -157,6 +165,7 @@ export const budgetsApi = {
   updateVersion: (uuid: string, n: number, body: Body) => http(v(uuid, n), { method: 'PUT', body }),
   /** Relatório da versão (4D): gera na hora e devolve o arquivo (nada é gravado). */
   report: (uuid: string, n: number, body: Body) => httpDownload(`${v(uuid, n)}/report`, { method: 'POST', body }),
+  curve: (uuid: string, n: number) => http<{ data: SCurveData }>(`${v(uuid, n)}/curve`).then(data),
   abc: (uuid: string, n: number, type: 'services' | 'resources') => http<{ data: AbcRow[] }>(`${v(uuid, n)}/abc`, { query: { type } }).then(data),
   groups: {
     create: (uuid: string, n: number, body: Body) => http(`${v(uuid, n)}/groups`, { method: 'POST', body }),

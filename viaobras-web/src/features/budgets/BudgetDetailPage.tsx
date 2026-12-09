@@ -16,6 +16,7 @@ import { getErrorMessage } from '@/lib/api-error'
 import { formatCurrency } from '@/utils/format'
 import { ReportDialog } from './ReportDialog'
 import { budgetsApi, budgetStatusLabel, budgetStatusTone, regimeLabel, workflowActions, type Group, type Item, type WorkflowAction } from './api'
+import { DiagramsTab } from './DiagramsTab'
 import { AbcTab, BdiTab, CompositionModal, HistoryTab, RejectDialog, SheetTab } from './BudgetTabs'
 import { orderedGroups } from './tree'
 import { ReferencePicker } from './ReferencePicker'
@@ -198,6 +199,7 @@ export function BudgetDetailPage() {
               { id: 'planilha', label: 'Planilha' },
               { id: 'bdi', label: 'BDI e indiretos' },
               { id: 'abc', label: 'Curva ABC' },
+              { id: 'diagramas', label: 'Diagramas' },
               { id: 'historico', label: 'Histórico' },
             ]}
           >
@@ -217,6 +219,7 @@ export function BudgetDetailPage() {
             )}
             {tab === 'bdi' && <BdiTab key={`${number}-${v!.bdi.length}`} uuid={uuid} version={v!} editable={editable} onChanged={refresh} />}
             {tab === 'abc' && <AbcTab uuid={uuid} number={number} />}
+            {tab === 'diagramas' && <DiagramsTab uuid={uuid} number={number} />}
             {tab === 'historico' && <HistoryTab uuid={uuid} />}
           </Tabs>
         )}

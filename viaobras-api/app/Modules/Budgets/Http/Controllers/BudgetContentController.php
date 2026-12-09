@@ -18,6 +18,7 @@ use App\Modules\Budgets\Report\ReportOptions;
 use App\Modules\Budgets\Services\AbcCurve;
 use App\Modules\Budgets\Services\BudgetAccess;
 use App\Modules\Budgets\Services\BudgetService;
+use App\Modules\Budgets\Services\SCurve;
 use App\Modules\Shared\Exceptions\ApiException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class BudgetContentController extends Controller
 {
-    public function __construct(private readonly BudgetService $budgets, private readonly BudgetAccess $access, private readonly AbcCurve $abc) {}
+    public function __construct(private readonly BudgetService $budgets, private readonly BudgetAccess $access, private readonly AbcCurve $abc, private readonly SCurve $curve) {}
 
     /** Versão completa: totais, etapas (árvore), itens, BDI e indiretos. */
     public function show(Request $request, string $uuid, int $number): JsonResponse
@@ -175,6 +176,12 @@ class BudgetContentController extends Controller
         $v = $this->version($request, $uuid, $number, 'view');
 
         return response()->json(['data' => $request->query('type') === 'resources' ? $this->abc->resources($v) : $this->abc->services($v)]);
+    }
+
+    /** Curva S planejada (custo distribuído pelas datas do cronograma gerado deste orçamento). */
+    public function curve(Request $request, string $uuid, int $number): JsonResponse
+    {
+        return response()->json(['data' => $this->curve->for($this->version($request, $uuid, $number, 'view'))]);
     }
 
     // ------------------------------------------------------------ relatório (4D)
