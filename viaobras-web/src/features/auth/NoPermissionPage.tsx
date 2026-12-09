@@ -9,7 +9,7 @@ export function NoPermissionPage() {
       </div>
       <h1 className="text-lg font-semibold">Acesso não permitido</h1>
       <p className="text-muted-foreground max-w-md text-sm">Seu perfil nesta organização não tem permissão para esta tela. Fale com o administrador.</p>
-      <Link to="/" className="text-primary text-sm hover:underline">
+      <Link to="/" className="link-text text-sm">
         Voltar ao início
       </Link>
     </div>

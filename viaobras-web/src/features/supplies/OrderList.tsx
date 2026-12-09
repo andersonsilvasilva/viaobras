@@ -78,7 +78,7 @@ export function OrderList() {
                   {rows.map((o) => (
                     <tr key={o.uuid} className="hover:bg-primary-soft/50 cursor-pointer border-b last:border-0" onClick={() => navigate(`/suprimentos/pedidos/${o.uuid}`)}>
                       <td className="px-3 py-2.5 font-medium">
-                        <Link to={`/suprimentos/pedidos/${o.uuid}`} className="hover:text-primary underline-offset-2 hover:underline" onClick={(e) => e.stopPropagation()}>{o.code}</Link>
+                        <Link to={`/suprimentos/pedidos/${o.uuid}`} className="link-text" onClick={(e) => e.stopPropagation()}>{o.code}</Link>
                         {o.direct && <span className="ml-2"><StatusBadge tone="warning">Sem cotação</StatusBadge></span>}
                       </td>
                       <td className="max-w-64 truncate px-3 py-2.5">{o.project?.name}</td>

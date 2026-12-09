@@ -39,7 +39,7 @@ export function MeasurementPage() {
 
   return (
     <div>
-      <Link to={`/obras/${projectUuid}/contratos/${contractUuid}?aba=medicoes`} className="text-muted-foreground hover:text-primary mb-2 inline-flex items-center gap-1 text-sm">
+      <Link to={`/obras/${projectUuid}/contratos/${contractUuid}?aba=medicoes`} className="link-text mb-2 inline-flex items-center gap-1 text-sm">
         <ArrowLeft className="size-4" /> {query.data ? `Contrato ${query.data.contract.code}` : 'Contrato'}
       </Link>
       {query.isPending ? (

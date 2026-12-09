@@ -203,7 +203,7 @@ function AccessDialog({ member, roles, showPermissions, onClose }: { member: Mem
                 <ul className="divide-y rounded-lg border">
                   {data.projects.map((p) => (
                     <li key={p.uuid} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-                      <Link to={`/obras/${p.uuid}`} className="text-primary hover:underline">{p.code} · {p.name}</Link>
+                      <Link to={`/obras/${p.uuid}`} className="link-text">{p.code} · {p.name}</Link>
                       <StatusBadge tone="primary">{levels[p.access_level]}</StatusBadge>
                     </li>
                   ))}

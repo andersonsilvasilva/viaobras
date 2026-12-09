@@ -76,7 +76,7 @@ function OverviewContent({ data }: { data: Overview }) {
                 {projects.open.map((p) => (
                   <li key={p.uuid} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
-                      <Link to={`/obras/${p.uuid}`} className="hover:text-primary block text-sm font-medium break-words">{p.name}</Link>
+                      <Link to={`/obras/${p.uuid}`} className="link-text block text-sm font-medium break-words">{p.name}</Link>
                       <p className="text-muted-foreground text-xs">
                         {p.code} · término previsto {formatDateOrDash(p.expected_end_date)}
                         {p.late_tasks ? ` · ${p.late_tasks} atividade(s) vencida(s)` : ''}

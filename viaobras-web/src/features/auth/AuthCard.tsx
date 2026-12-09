@@ -16,7 +16,7 @@ export function AuthCard({ title, description, children }: { title: string; desc
         {description && <p className="text-muted-foreground mb-5 text-sm">{description}</p>}
         {children}
         <div className="mt-5 border-t pt-4 text-center">
-          <a href={SITE_URL} className="text-muted-foreground hover:text-primary inline-flex items-center gap-1.5 rounded-sm text-sm hover:underline">
+          <a href={SITE_URL} className="link-text inline-flex items-center gap-1.5 rounded-sm text-sm">
             <ArrowLeft className="size-4" aria-hidden /> Voltar para a página comercial
           </a>
         </div>

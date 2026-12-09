@@ -64,7 +64,7 @@ export function OrderDetailPage() {
 
   return (
     <div>
-      <Link to="/suprimentos?aba=pedidos" className="text-muted-foreground hover:text-primary mb-2 inline-flex items-center gap-1 text-sm print:hidden">
+      <Link to="/suprimentos?aba=pedidos" className="link-text mb-2 inline-flex items-center gap-1 text-sm print:hidden">
         <ArrowLeft className="size-4" /> Pedidos de compra
       </Link>
 
@@ -231,7 +231,7 @@ function Info({ label, value, hint, link }: { label: string; value: string; hint
   return (
     <div className="bg-card rounded-lg border p-3">
       <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="mt-1 font-semibold">{link ? <Link to={link} className="hover:text-primary underline-offset-2 hover:underline">{value}</Link> : value}</dd>
+      <dd className="mt-1 font-semibold">{link ? <Link to={link} className="link-text">{value}</Link> : value}</dd>
       {hint && <dd className="text-muted-foreground text-xs">{hint}</dd>}
     </div>
   )

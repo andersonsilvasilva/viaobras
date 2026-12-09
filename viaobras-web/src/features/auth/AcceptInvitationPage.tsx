@@ -57,7 +57,7 @@ export function AcceptInvitationPage() {
           Você agora faz parte de “{accepted.tenant.name}”.{' '}
           {accepted.account_existed ? 'Entre com a senha que você já usa.' : 'Entre com o seu e-mail e a senha que acabou de criar.'}
         </Alert>
-        <Link to="/login" className="text-primary mt-4 inline-block text-sm hover:underline">Ir para o login</Link>
+        <Link to="/login" className="link-text mt-4 inline-block text-sm">Ir para o login</Link>
       </AuthCard>
     )
   }

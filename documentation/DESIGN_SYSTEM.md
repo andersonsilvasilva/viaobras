@@ -104,3 +104,7 @@ Arquivos enviados pelo responsável. Os originais ficam em `documentation/marca/
 - **Logomarca:** usar o componente `BrandLogo` (no escuro, a versão negativa). Os arquivos não têm transparência: o símbolo precisa de fundo branco (`--brand-white`).
 - **Contraste:** `src/lib/theme.test.ts` confere os pares principais de texto e fundo nos dois temas (WCAG AA). Cor nova entra nos dois blocos.
 - **Fora:** a página inicial, a de planos (estilos próprios) e os relatórios em PDF, XLSX e DOCX.
+
+## Links (2026-12-09)
+
+Todo link de texto (número, nome, "voltar") usa a classe `link-text` (azul, sublinhado, mais grosso ao passar o mouse): o usuário precisa perceber que pode clicar e seguir para a próxima informação. Botões (`buttonVariants`), itens do menu e linhas inteiras clicáveis têm estilo próprio. Um teste (`components/links.test.ts`) barra link de texto sem essa classe.

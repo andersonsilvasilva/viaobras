@@ -60,7 +60,7 @@ export function QuotationPage() {
 
   return (
     <div>
-      <Link to={q.request ? `/suprimentos/${q.request.uuid}` : '/suprimentos'} className="text-muted-foreground hover:text-primary mb-2 inline-flex items-center gap-1 text-sm">
+      <Link to={q.request ? `/suprimentos/${q.request.uuid}` : '/suprimentos'} className="link-text mb-2 inline-flex items-center gap-1 text-sm">
         <ArrowLeft className="size-4" /> {q.request?.code ?? 'Suprimentos'}
       </Link>
 
@@ -190,7 +190,7 @@ export function QuotationPage() {
           <ul className="divide-y">
             {q.orders.map((o) => (
               <li key={o.uuid} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
-                <Link to={`/suprimentos/pedidos/${o.uuid}`} className="hover:text-primary font-medium underline-offset-2 hover:underline">{o.code}</Link>
+                <Link to={`/suprimentos/pedidos/${o.uuid}`} className="link-text font-medium">{o.code}</Link>
                 <span className="text-muted-foreground">{o.supplier?.trade_name || o.supplier?.legal_name}</span>
                 <span className="tabular-nums">{money(o.total_value)}</span>
                 <StatusBadge tone={orderStatusMeta[o.status].tone}>{orderStatusMeta[o.status].label}</StatusBadge>

@@ -66,7 +66,7 @@ export function MeasurementsTab({ contract }: { contract: Contract }) {
               {rows.map((r) => (
                 <tr key={r.uuid}>
                   <td className="px-3 py-2">
-                    <Link to={path(r.uuid)} className="text-primary font-medium hover:underline">
+                    <Link to={path(r.uuid)} className="link-text font-medium">
                       Medição {r.number}
                     </Link>
                   </td>

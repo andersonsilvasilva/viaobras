@@ -1009,7 +1009,7 @@ function ImportDialog({ uuid, onClose, onDone }: { uuid: string; onClose: () => 
             if (f) check.mutate(f)
           }}
         />
-        <a className="text-primary inline-flex items-center gap-1 text-sm underline-offset-2 hover:underline" href={planningApi.templateUrl(uuid)}>
+        <a className="link-text inline-flex items-center gap-1 text-sm" href={planningApi.templateUrl(uuid)}>
           <Download className="size-3.5" /> Baixar a planilha-modelo
         </a>
       </div>

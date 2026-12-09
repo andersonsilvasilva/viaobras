@@ -144,7 +144,7 @@ export function RequestList({ projectUuid, canCreate }: { projectUuid?: string; 
                   {rows.map((r) => (
                     <tr key={r.uuid} className="hover:bg-primary-soft/50 cursor-pointer border-b last:border-0" onClick={() => open(r.uuid)}>
                       <td className="px-3 py-2.5 font-medium">
-                        <Link to={`/suprimentos/${r.uuid}`} className="hover:text-primary underline-offset-2 hover:underline" onClick={(e) => e.stopPropagation()}>{r.code}</Link>
+                        <Link to={`/suprimentos/${r.uuid}`} className="link-text" onClick={(e) => e.stopPropagation()}>{r.code}</Link>
                         {!!r.documents_count && (
                           <span className="text-muted-foreground ml-2 inline-flex items-center gap-0.5 text-xs font-normal" title={`${r.documents_count} anexo(s)`}>
                             <Paperclip className="size-3" aria-hidden /> {r.documents_count}

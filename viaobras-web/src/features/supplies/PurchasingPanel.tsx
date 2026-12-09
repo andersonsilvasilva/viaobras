@@ -51,7 +51,7 @@ export function PurchasingPanel({ request }: { request: PurchaseRequest }) {
           <ul className="divide-y rounded-lg border">
             {p.quotations.map((q) => (
               <li key={q.uuid} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-                <Link to={`/suprimentos/cotacoes/${q.uuid}`} className="hover:text-primary font-medium underline-offset-2 hover:underline">Cotação {q.code}</Link>
+                <Link to={`/suprimentos/cotacoes/${q.uuid}`} className="link-text font-medium">Cotação {q.code}</Link>
                 <StatusBadge tone={quotationStatusMeta[q.status].tone}>{quotationStatusMeta[q.status].label}</StatusBadge>
               </li>
             ))}
@@ -61,7 +61,7 @@ export function PurchasingPanel({ request }: { request: PurchaseRequest }) {
           <ul className="divide-y rounded-lg border">
             {p.orders.map((o) => (
               <li key={o.uuid} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-                <Link to={`/suprimentos/pedidos/${o.uuid}`} className="hover:text-primary font-medium underline-offset-2 hover:underline">Pedido {o.code}</Link>
+                <Link to={`/suprimentos/pedidos/${o.uuid}`} className="link-text font-medium">Pedido {o.code}</Link>
                 <span className="text-muted-foreground">{o.supplier}</span>
                 <span className="tabular-nums">{money(o.total_value)}</span>
                 <StatusBadge tone={orderStatusMeta[o.status].tone}>{orderStatusMeta[o.status].label}</StatusBadge>

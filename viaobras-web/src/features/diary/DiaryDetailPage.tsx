@@ -68,7 +68,7 @@ function DiaryDetail({ uuid }: { uuid: string }) {
 
   return (
     <div>
-      <Link to={`/obras/${diary.project?.uuid}?aba=rdo`} className="text-muted-foreground hover:text-primary mb-2 inline-flex items-center gap-1 text-sm">
+      <Link to={`/obras/${diary.project?.uuid}?aba=rdo`} className="link-text mb-2 inline-flex items-center gap-1 text-sm">
         <ArrowLeft className="size-4" /> RDOs da obra
       </Link>
 

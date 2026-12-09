@@ -249,7 +249,7 @@ export function AddItemDialog({ uuid, task, mode, regime, onClose, onDone }: Pro
       {mode === 'own' && (
         <p className="text-muted-foreground mt-2 text-xs">
           Cadastre e edite em{' '}
-          <Link className="text-primary underline" to="/cadastros/composicoes-proprias" target="_blank">
+          <Link className="link-text" to="/cadastros/composicoes-proprias" target="_blank">
             Cadastros → Recursos → Composições próprias
           </Link>
           .

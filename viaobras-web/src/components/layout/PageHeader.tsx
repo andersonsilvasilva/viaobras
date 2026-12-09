@@ -16,7 +16,7 @@ export function Breadcrumb() {
     <nav aria-label="Trilha de navegação" className="text-muted-foreground mb-2 text-xs">
       <ol className="flex flex-wrap items-center gap-1">
         <li>
-          <Link to="/" className="hover:text-primary">Início</Link>
+          <Link to="/" className="link-text">Início</Link>
         </li>
         {crumbs.map((c, i) => (
           <li key={c.to} className="flex items-center gap-1">
@@ -24,7 +24,7 @@ export function Breadcrumb() {
             {i === crumbs.length - 1 ? (
               <span aria-current="page" className="text-foreground font-medium">{c.label}</span>
             ) : (
-              <Link to={c.to} className="hover:text-primary">{c.label}</Link>
+              <Link to={c.to} className="link-text">{c.label}</Link>
             )}
           </li>
         ))}

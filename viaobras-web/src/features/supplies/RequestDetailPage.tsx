@@ -60,7 +60,7 @@ export function RequestDetailPage() {
 
   return (
     <div>
-      <Link to="/suprimentos" className="text-muted-foreground hover:text-primary mb-2 inline-flex items-center gap-1 text-sm">
+      <Link to="/suprimentos" className="link-text mb-2 inline-flex items-center gap-1 text-sm">
         <ArrowLeft className="size-4" /> Suprimentos
       </Link>
 
@@ -68,7 +68,7 @@ export function RequestDetailPage() {
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">{request.code}</h1>
           {request.project && (
-            <Link to={`/obras/${request.project.uuid}?aba=requisicoes`} className="text-muted-foreground hover:text-primary text-sm">
+            <Link to={`/obras/${request.project.uuid}?aba=requisicoes`} className="link-text text-sm">
               {request.project.code} — {request.project.name}
             </Link>
           )}

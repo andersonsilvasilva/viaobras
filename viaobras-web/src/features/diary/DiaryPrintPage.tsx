@@ -42,7 +42,7 @@ export function DiaryPrintPage() {
   return (
     <div className="bg-card text-card-foreground mx-auto min-h-dvh max-w-4xl p-4 sm:p-8 print:min-h-0 print:max-w-none print:p-0">
       <div className="mb-4 flex flex-wrap justify-between gap-2 print:hidden">
-        <Link to={`/diario-de-obras/${uuid}`} className="text-muted-foreground hover:text-primary inline-flex items-center gap-1 text-sm">
+        <Link to={`/diario-de-obras/${uuid}`} className="link-text inline-flex items-center gap-1 text-sm">
           <ArrowLeft className="size-4" /> Voltar ao RDO
         </Link>
         <Button size="lg" onClick={() => window.print()}>

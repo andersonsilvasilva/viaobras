@@ -35,7 +35,7 @@ export function ResetPasswordPage() {
   })
 
   const loginLink = (
-    <Link to="/login" className="text-primary mt-4 inline-block text-sm hover:underline">
+    <Link to="/login" className="link-text mt-4 inline-block text-sm">
       Ir para o login
     </Link>
   )

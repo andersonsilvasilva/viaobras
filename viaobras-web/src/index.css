@@ -246,3 +246,18 @@
         background: var(--card) !important;
     }
 }
+
+
+/*
+ * Link de texto: azul e sublinhado, para o usuário saber que pode clicar e seguir para a próxima informação.
+ * Use em todo link que leva a outra tela (números, nomes, "voltar"); botões e linhas inteiras clicáveis têm estilo próprio.
+ */
+@utility link-text {
+    color: var(--primary);
+    text-decoration-line: underline;
+    text-underline-offset: 3px;
+    &:hover {
+        color: var(--primary-hover);
+        text-decoration-thickness: 2px;
+    }
+}

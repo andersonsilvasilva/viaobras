@@ -121,7 +121,7 @@ export function ProjectDetailPage() {
 
   return (
     <div>
-      <Link to="/obras" className="text-muted-foreground hover:text-primary mb-2 inline-flex items-center gap-1 text-sm">
+      <Link to="/obras" className="link-text mb-2 inline-flex items-center gap-1 text-sm">
         <ArrowLeft className="size-4" /> Obras
       </Link>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
