@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, FileUp, Loader2, Paperclip } from 'lucide-react'
+import { Download, Eye, FileUp, Loader2, Paperclip } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useToast } from '@/app/providers/ToastProvider'
+import { FilePreview } from '@/components/data-display/FilePreview'
 import { TextInput } from '@/components/forms/fields'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
 import { getErrorMessage } from '@/lib/api-error'
 import { formatDateOrDash } from '@/utils/format'
+import { previewKind } from '@/utils/previewKind'
 import { attachmentsApi, type AttachmentOwner } from './api'
 
 interface Props {
@@ -32,6 +34,7 @@ export function AttachmentsPanel({ type, linkKey, canEdit, suggestedTitle, compa
   const client = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(suggestedTitle)
+  const [viewing, setViewing] = useState<{ uuid: string; title: string; version: number; name: string } | null>(null)
   const key = ['attachments', type, linkKey]
   const list = useQuery({ queryKey: key, queryFn: () => attachmentsApi.list(type, linkKey), enabled: can('documents.view') })
 
@@ -73,6 +76,17 @@ export function AttachmentsPanel({ type, linkKey, canEdit, suggestedTitle, compa
                   {formatDateOrDash(d.created_at)}
                 </p>
               </div>
+              {d.current_version && previewKind(d.current_version.original_name) && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Ver ${d.title}`}
+                  title="Ver na tela"
+                  onClick={() => setViewing({ uuid: d.uuid, title: d.title, version: d.current_version!.version_number, name: d.current_version!.original_name })}
+                >
+                  <Eye />
+                </Button>
+              )}
               {d.current_version && (
                 <Button variant="ghost" size="icon-sm" aria-label={`Baixar ${d.title}`} title="Baixar" onClick={() => open(d.uuid, d.current_version!.version_number)}>
                   <Download />
@@ -99,6 +113,14 @@ export function AttachmentsPanel({ type, linkKey, canEdit, suggestedTitle, compa
             {upload.isPending ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />} Anexar arquivo
           </Button>
         </div>
+      )}
+      {viewing && (
+        <FilePreview
+          title={viewing.title}
+          fileName={viewing.name}
+          loadUrl={() => attachmentsApi.url(viewing.uuid, viewing.version).then((r) => r.url)}
+          onClose={() => setViewing(null)}
+        />
       )}
     </div>
   )
