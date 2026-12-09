@@ -7,7 +7,7 @@ import { filterNavigation, firstPath, navigation, type NavNode } from '@/app/nav
 import { useToast } from '@/app/providers/ToastProvider'
 import { useAuth } from '@/features/auth/auth-context'
 import { diaryApi } from '@/features/diary/api'
-import { suppliesApi } from '@/features/supplies/api'
+import { purchasingApi, suppliesApi } from '@/features/supplies/api'
 import { getErrorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
 
@@ -185,7 +185,13 @@ function PendingApprovals() {
     enabled: can('supplies.approve'),
     refetchInterval: 60_000,
   })
-  return <PendingBadge count={summary.data?.awaiting_my_approval ?? 0} />
+  const orders = useQuery({
+    queryKey: ['purchase-orders', 'summary', 'menu'],
+    queryFn: () => purchasingApi.ordersSummary(),
+    enabled: can('supplies.order_approve'),
+    refetchInterval: 60_000,
+  })
+  return <PendingBadge count={(summary.data?.awaiting_my_approval ?? 0) + (orders.data?.awaiting_my_approval ?? 0)} />
 }
 
 /** Quantos RDOs esperam a aprovação de quem está logado (D-P150). */

@@ -25,6 +25,8 @@ import { EmailSettingsPage } from '@/features/platform/EmailSettingsPage'
 import { OrganizationsPage } from '@/features/platform/OrganizationsPage'
 import { registryRoutes } from '@/features/registry/routes'
 import { RequestDetailPage } from '@/features/supplies/RequestDetailPage'
+import { OrderDetailPage } from '@/features/supplies/OrderDetailPage'
+import { QuotationPage } from '@/features/supplies/QuotationPage'
 import { SuppliesPage } from '@/features/supplies/SuppliesPage'
 
 const m = (title: string, description: string) => <ModulePage title={title} description={description} />
@@ -81,6 +83,8 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'suprimentos', element: <SuppliesPage /> },
                   { path: 'suprimentos/:uuid', element: <RequestDetailPage /> },
+                  { path: 'suprimentos/cotacoes/:uuid', element: <QuotationPage /> },
+                  { path: 'suprimentos/pedidos/:uuid', element: <OrderDetailPage /> },
                 ],
               },
               { path: 'contratos', element: m('Contratos', 'Contratos com clientes e fornecedores.') },

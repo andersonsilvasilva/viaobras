@@ -46,6 +46,9 @@ const PHASE5_TABLES = [
     'own_compositions', 'schedule_task_items',
     // 7A — solicitações de materiais
     'purchase_request_history', 'purchase_request_items', 'purchase_requests',
+    // 7B — cotações e pedidos de compra
+    'purchase_approvals', 'purchase_order_history', 'purchase_order_items', 'purchase_orders',
+    'quotation_prices', 'quotation_suppliers', 'quotations',
     // 8A — financeiro
     'accounts_payable', 'accounts_receivable', 'financial_accounts', 'financial_categories', 'financial_transactions',
     // plataforma: caixa postal e mensagens padrão

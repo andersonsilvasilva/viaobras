@@ -165,6 +165,26 @@ As rotas ficam em `tenant.required`, com as permissões `budgets.view`, `budgets
 
 Edição só em **rascunho**; versão em revisão, rejeitada ou aprovada → 422 `domain_rule`. Transição inválida → 422 `invalid_transition`. Enviar sem itens → 422 `empty_budget`.
 
+## Fase 7B — Cotações e pedidos de compra (desenvolvido, aguardando aprovação)
+
+Todas em `tenant.required` + `supplies.view`; o que cada pessoa pode fazer depende da permissão, da situação e do acesso à obra (`abilities` na resposta). Valores e preços em texto exato.
+
+| Método e rota | O que faz | Permissão da ação |
+|---|---|---|
+| `GET /quotations`, `GET /quotations/{uuid}` | lista e detalhe (matriz de preços por item e fornecedor, menor preço, totais, pedidos gerados) | `supplies.view` |
+| `POST /quotations` (`request_uuid`) | abre cotação de solicitação aprovada (vira *Em cotação*) | `supplies.quote` |
+| `PUT /quotations/{uuid}/suppliers` | grava a proposta de um fornecedor (`supplier_uuid`, `prices[]`, prazo, pagamento) | `supplies.quote` |
+| `DELETE /quotations/{uuid}/suppliers/{supplierUuid}` | remove a proposta | `supplies.quote` |
+| `POST /quotations/{uuid}/cancel` (`reason`) | cancela e devolve a solicitação a *Aprovada* | `supplies.quote` |
+| `POST /quotations/{uuid}/order` (`choices[]` item → fornecedor) | gera um pedido em rascunho por fornecedor e encerra a cotação | `supplies.order` |
+| `GET /purchase-orders`, `GET /purchase-orders/summary`, `GET /purchase-orders/{uuid}` | lista, indicadores (inclui `two_level_limit`) e detalhe | `supplies.view` |
+| `POST /purchase-orders` | pedido direto, sem cotação (um fornecedor, todos os itens aprovados) | `supplies.order` |
+| `PUT` / `DELETE /purchase-orders/{uuid}` | edita (preços, prazo, pagamento, observações) ou exclui o rascunho nunca enviado | `supplies.order` |
+| `POST /purchase-orders/{uuid}/workflow/{action}` | `submit`, `approve`, `send_back`, `reject`, `issue`, `cancel` | `submit/issue/cancel`: `supplies.order`; `approve/send_back/reject`: `supplies.order_approve` |
+| `POST /purchase-orders/{uuid}/title` (`due_date`, `category_uuid`) | lança a conta a pagar do pedido no Financeiro (uma vez) | `supplies.order` + `finance.manage` |
+
+Anexos do pedido: `linkable_type = purchase_order` em `/documents`. Detalhe da solicitação passa a trazer `purchasing` (cotações, pedidos e o que a pessoa pode iniciar).
+
 ## Visão geral (implementado)
 
 `GET /api/v1/overview` (sessão + organização ativa). Só números do que o sistema registra. Cada bloco segue a permissão e o acesso por obra do próprio módulo; sem a permissão, o bloco vem `null`.

@@ -16,6 +16,7 @@ use App\Models\Employee;
 use App\Models\Equipment;
 use App\Models\Measurement;
 use App\Models\Project;
+use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Supplier;
 use App\Modules\Contracts\Services\ContractAccess;
@@ -32,6 +33,7 @@ use App\Modules\Registry\Services\DocumentStorage;
 use App\Modules\Registry\Services\RegistryService;
 use App\Modules\Shared\Exceptions\ApiException;
 use App\Modules\Supplies\Services\PurchaseRequestAccess;
+use App\Modules\Supplies\Services\PurchasingAccess;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -61,6 +63,8 @@ class DocumentController extends Controller
         'contract_addendum' => [ContractAddendum::class, 'id'],
         // Fase 7A (D-P110): anexos e fotos da solicitação; ver e vincular seguem o PurchaseRequestAccess
         'purchase_request' => [PurchaseRequest::class, 'uuid'],
+        // Fase 7B: anexos do pedido seguem o PurchasingAccess
+        'purchase_order' => [PurchaseOrder::class, 'uuid'],
         // Fase 5B (D-P55): anexos da medição seguem `measurements.*` e o acesso à obra do contrato
         'measurement' => [Measurement::class, 'uuid'],
     ];
@@ -72,6 +76,7 @@ class DocumentController extends Controller
         private readonly ProjectAccess $projects,
         private readonly ContractAccess $contracts,
         private readonly PurchaseRequestAccess $purchases,
+        private readonly PurchasingAccess $purchasing,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -268,6 +273,9 @@ class DocumentController extends Controller
             $owner instanceof PurchaseRequest => $ability === 'view'
                 ? $this->purchases->canView($user, $owner)
                 : $this->purchases->canView($user, $owner) && $this->purchases->canChange($user, $owner),
+            $owner instanceof PurchaseOrder => $ability === 'view'
+                ? $this->purchasing->canView($user, $owner)
+                : $this->purchasing->canView($user, $owner) && $this->purchasing->canChange($user, $owner),
             default => true, // donos da Fase 2: regra original (permissão de documento)
         };
     }

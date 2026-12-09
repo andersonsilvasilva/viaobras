@@ -40,7 +40,7 @@ export function AttachmentsPanel({ type, linkKey, canEdit, suggestedTitle, compa
     onSuccess: () => {
       notify('success', 'Arquivo anexado.')
       client.invalidateQueries({ queryKey: key })
-      client.invalidateQueries({ queryKey: type === 'purchase_request' ? ['purchase-requests'] : ['contract'] })
+      client.invalidateQueries({ queryKey: type === 'purchase_request' ? ['purchase-requests'] : type === 'purchase_order' ? ['purchase-orders'] : ['contract'] })
       if (input.current) input.current.value = ''
     },
     onError: (e) => notify('error', getErrorMessage(e)),

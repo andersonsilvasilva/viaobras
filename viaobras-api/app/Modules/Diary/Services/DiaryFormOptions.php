@@ -50,7 +50,7 @@ final class DiaryFormOptions
     private function requestItems(Project $project): array
     {
         return PurchaseRequest::query()->with('items')->where('project_id', $project->id)
-            ->whereIn('status', ['approved', 'received'])->orderByDesc('id')->get()
+            ->whereIn('status', ['approved', 'quoting', 'ordered', 'received'])->orderByDesc('id')->get()
             ->flatMap(fn (PurchaseRequest $r) => $r->items->map(fn ($i) => [
                 'id' => $i->id, 'code' => $r->code, 'description' => $i->description, 'unit_code' => $i->unit_code,
                 'quantity' => $i->approved_quantity ?? $i->quantity,

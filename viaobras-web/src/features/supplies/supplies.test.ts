@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { filterNavigation, navigation } from '@/app/navigation'
-import { reasonRequired, type PlanningTask } from './api'
+import { money, orderReasonRequired, reasonRequired, statusMeta, type PlanningTask } from './api'
 import { parseQuantity, planningHint, requestSchema, toBody, toForm, type RequestForm } from './form'
 
 const form: RequestForm = {
@@ -83,5 +83,20 @@ describe('regras de tela', () => {
     expect(find(() => false)).toBeUndefined()
     expect(find((p) => p === 'supplies.view')).toMatchObject({ path: '/suprimentos' })
     expect(find(() => true)?.demo).toBeUndefined()
+  })
+})
+
+describe('cotações e pedidos de compra (7B)', () => {
+  it('cancelar rascunho de pedido não pede motivo; recusar e cancelar emitido pedem', () => {
+    expect(orderReasonRequired('cancel', 'draft')).toBe(false)
+    expect(orderReasonRequired('cancel', 'issued')).toBe(true)
+    expect(orderReasonRequired('reject', 'pending')).toBe(true)
+    expect(orderReasonRequired('approve', 'pending')).toBe(false)
+  })
+
+  it('formata valores em reais e conhece as novas situações da solicitação', () => {
+    expect(money('1234.5')).toMatch(/1\.234,50/)
+    expect(statusMeta.quoting.label).toBe('Em cotação')
+    expect(statusMeta.ordered.label).toBe('Pedido feito')
   })
 })

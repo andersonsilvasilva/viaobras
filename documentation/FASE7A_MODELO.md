@@ -50,7 +50,7 @@ Rascunho, Pendente ou Aprovada ──cancelar──▶ Cancelada
 
 Recusada e cancelada são finais. Cada mudança fica no histórico, que só recebe inclusões.
 
-Na modelagem original, os status são `draft`, `pending`, `approved`, `rejected`, `quoting`, `ordered`, `received` e `canceled`. A 7A usa `draft`, `pending`, `approved`, `rejected`, `received` (na tela, **Atendida**) e `canceled`. `quoting` e `ordered` entram com a 7B.
+Na modelagem original, os status são `draft`, `pending`, `approved`, `rejected`, `quoting`, `ordered`, `received` e `canceled`. A 7A usa `draft`, `pending`, `approved`, `rejected`, `received` (na tela, **Atendida**) e `canceled`. `quoting` (Em cotação) e `ordered` (Pedido feito) entraram com a 7B ([FASE7B_MODELO.md](FASE7B_MODELO.md)).
 
 ## 3. Tabelas (3 novas + 1 ajuste)
 

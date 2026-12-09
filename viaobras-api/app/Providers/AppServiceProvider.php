@@ -59,8 +59,15 @@ use App\Models\ProjectCalendarException;
 use App\Models\ProjectMember;
 use App\Models\ProjectPhase;
 use App\Models\ProjectStatusHistory;
+use App\Models\PurchaseApproval;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderHistory;
+use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
+use App\Models\Quotation;
+use App\Models\QuotationPrice;
+use App\Models\QuotationSupplier;
 use App\Models\ReferenceDataset;
 use App\Models\Resource;
 use App\Models\ResourceGroup;
@@ -208,6 +215,14 @@ class AppServiceProvider extends ServiceProvider
             // Fase 7A — suprimentos
             'purchase_request' => PurchaseRequest::class,
             'purchase_request_item' => PurchaseRequestItem::class,
+            // Fase 7B — cotações e pedidos
+            'quotation' => Quotation::class,
+            'quotation_supplier' => QuotationSupplier::class,
+            'quotation_price' => QuotationPrice::class,
+            'purchase_order' => PurchaseOrder::class,
+            'purchase_order_item' => PurchaseOrderItem::class,
+            'purchase_approval' => PurchaseApproval::class,
+            'purchase_order_history' => PurchaseOrderHistory::class,
             // Fase 8A — Financeiro
             'financial_category' => FinancialCategory::class,
             'financial_account' => FinancialAccount::class,

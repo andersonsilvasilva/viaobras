@@ -23,10 +23,10 @@ class PurchaseRequest extends Model
 
     public const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
 
-    public const STATUSES = ['draft', 'pending', 'approved', 'rejected', 'received', 'canceled'];
+    public const STATUSES = ['draft', 'pending', 'approved', 'quoting', 'ordered', 'rejected', 'received', 'canceled'];
 
     /** Situações em que a data "necessário até" ainda conta (D-P108). */
-    public const OPEN_STATUSES = ['pending', 'approved'];
+    public const OPEN_STATUSES = ['pending', 'approved', 'quoting', 'ordered'];
 
     protected $fillable = ['code', 'project_id', 'priority', 'needed_by', 'notes'];
 
@@ -54,7 +54,7 @@ class PurchaseRequest extends Model
     /** D-P103: permitido, mas sempre sinalizado. */
     public function wasApprovedByRequester(): bool
     {
-        return in_array($this->status, ['approved', 'received'], true) && (int) $this->decided_by === (int) $this->requester_id;
+        return in_array($this->status, ['approved', 'quoting', 'ordered', 'received'], true) && (int) $this->decided_by === (int) $this->requester_id;
     }
 
     #[Scope]

@@ -17,6 +17,16 @@ class PurchaseRequestResource extends JsonResource
     /** @var array<string, mixed>|null */
     public ?array $abilities = null;
 
+    /** @var array<string, mixed>|null cotações e pedidos da solicitação (7B) */
+    public ?array $purchasing = null;
+
+    public function withPurchasing(array $purchasing): static
+    {
+        $this->purchasing = $purchasing;
+
+        return $this;
+    }
+
     public function withAbilities(array $abilities): static
     {
         $this->abilities = $abilities;
@@ -56,6 +66,7 @@ class PurchaseRequestResource extends JsonResource
                 'at' => $h->changed_at?->toIso8601String(), 'by' => $h->changer?->only(['uuid', 'name']),
             ])->values()),
             'abilities' => $this->when($this->abilities !== null, fn () => $this->abilities),
+            'purchasing' => $this->when($this->purchasing !== null, fn () => $this->purchasing),
         ];
     }
 }

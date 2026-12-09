@@ -19,6 +19,7 @@ use App\Modules\Finance\Services\FinanceSummary;
 use App\Modules\Projects\Services\ProjectAccess;
 use App\Modules\Supplies\Services\LocalDay;
 use App\Modules\Supplies\Services\PurchaseRequestAccess;
+use App\Modules\Supplies\Services\PurchasingAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 
@@ -41,6 +42,7 @@ final class OverviewService
         private readonly BudgetAccess $budgets,
         private readonly ContractAccess $contracts,
         private readonly PurchaseRequestAccess $purchases,
+        private readonly PurchasingAccess $purchasing,
         private readonly DiaryAccess $diaries,
         private readonly FinanceSummary $finance,
     ) {}
@@ -181,6 +183,7 @@ final class OverviewService
             'late' => $visible()->late()->count(),
             'urgent' => $visible()->whereIn('status', PurchaseRequest::OPEN_STATUSES)->where('priority', 'urgent')->count(),
             'awaiting_my_approval' => $this->purchases->awaitingApproval($user),
+            'orders_awaiting_my_approval' => $this->purchasing->awaitingApproval($user),
         ];
     }
 

@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
  */
 final class PlannedMaterials
 {
-    private const COUNTED = ['pending', 'approved', 'received'];
+    private const COUNTED = ['pending', 'approved', 'quoting', 'ordered', 'received'];
 
     /**
      * @return list<array{id: int, wbs: string, name: string, kind: string, materials: list<array{resource_uuid: string, description: string, unit_code: string, planned: string, requested: string}>}>

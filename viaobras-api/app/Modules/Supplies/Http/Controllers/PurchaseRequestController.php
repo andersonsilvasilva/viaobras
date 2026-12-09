@@ -5,7 +5,9 @@ namespace App\Modules\Supplies\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\DocumentLink;
 use App\Models\Project;
+use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
+use App\Models\Quotation;
 use App\Models\User;
 use App\Modules\Projects\Services\ProjectAccess;
 use App\Modules\Registry\Http\Controllers\Concerns\ListsRecords;
@@ -18,6 +20,7 @@ use App\Modules\Supplies\Services\PlannedMaterials;
 use App\Modules\Supplies\Services\PurchaseRequestAccess;
 use App\Modules\Supplies\Services\PurchaseRequestService;
 use App\Modules\Supplies\Services\PurchaseRequestWorkflow;
+use App\Modules\Supplies\Services\PurchasingAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,6 +42,7 @@ class PurchaseRequestController extends Controller
         private readonly PurchaseRequestService $requests,
         private readonly PurchaseRequestWorkflow $workflow,
         private readonly PurchaseRequestAccess $access,
+        private readonly PurchasingAccess $purchasing,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -203,11 +207,27 @@ class PurchaseRequestController extends Controller
         }
     }
 
+    /** @return array<string, mixed> cotações e pedidos desta solicitação, e o que o usuário pode iniciar (7B) */
+    private function purchasing(User $user, PurchaseRequest $purchase): array
+    {
+        $approved = $purchase->status === 'approved';
+
+        return [
+            'quotations' => Quotation::query()->where('request_id', $purchase->id)->orderBy('id')->get(['uuid', 'code', 'status'])->map->only(['uuid', 'code', 'status'])->values(),
+            'orders' => PurchaseOrder::query()->where('request_id', $purchase->id)->with('supplier')->orderBy('id')->get()
+                ->map(fn (PurchaseOrder $o) => ['uuid' => $o->uuid, 'code' => $o->code, 'status' => $o->status, 'total_value' => (string) $o->total_value,
+                    'supplier' => $o->supplier ? ($o->supplier->trade_name ?: $o->supplier->legal_name) : null])->values(),
+            'can_quote' => $approved && $this->purchasing->canQuote($user, $purchase),
+            'can_order' => $approved && $this->purchasing->canOrder($user, $purchase),
+        ];
+    }
+
     private function respond(Request $request, PurchaseRequest $purchase, int $status = 200): JsonResponse
     {
         $purchase->load(self::DETAIL_RELATIONS)->loadCount('items');
         $purchase->setAttribute('documents_count', DocumentLink::query()->where('linkable_type', 'purchase_request')->where('linkable_id', $purchase->id)->count());
-        $resource = (new PurchaseRequestResource($purchase))->withAbilities($this->access->abilities($request->user(), $purchase));
+        $resource = (new PurchaseRequestResource($purchase))->withAbilities($this->access->abilities($request->user(), $purchase))
+            ->withPurchasing($this->purchasing($request->user(), $purchase));
 
         return response()->json(['data' => $resource], $status);
     }

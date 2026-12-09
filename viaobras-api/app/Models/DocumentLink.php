@@ -15,7 +15,7 @@ class DocumentLink extends Model
 {
     use BelongsToTenant;
 
-    public const LINKABLE_TYPES = ['company', 'company_branch', 'customer', 'supplier', 'employee', 'equipment', 'project', 'contract', 'contract_addendum', 'purchase_request', 'construction_diary', 'measurement'];
+    public const LINKABLE_TYPES = ['company', 'company_branch', 'customer', 'supplier', 'employee', 'equipment', 'project', 'contract', 'contract_addendum', 'purchase_request', 'construction_diary', 'measurement', 'purchase_order'];
 
     protected $guarded = ['*'];
 

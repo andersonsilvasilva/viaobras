@@ -63,6 +63,9 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { name: 'supplies.view', label: 'Consultar' },
       { name: 'supplies.request', label: 'Solicitar materiais' },
       { name: 'supplies.approve', label: 'Aprovar e atender solicitações' },
+      { name: 'supplies.quote', label: 'Fazer cotações' },
+      { name: 'supplies.order', label: 'Criar e emitir pedidos de compra' },
+      { name: 'supplies.order_approve', label: 'Aprovar pedidos de compra' },
     ],
   },
   { title: 'Insumos e composições próprias', items: pair('resources') },
@@ -147,5 +150,5 @@ export const ROLE_TEMPLATES: { id: string; name: string; description: string; pe
     description: 'Consulta, mais orçamentos, planejamento, diário de obra e solicitação de materiais.',
     permissions: [...CONSULTATION, 'budgets.manage', 'schedules.manage', 'diary.manage', 'supplies.request'],
   },
-  { id: 'purchasing', name: 'Compras', description: 'Consulta, mais aprovar e atender solicitações.', permissions: [...CONSULTATION, 'supplies.approve'] },
+  { id: 'purchasing', name: 'Compras', description: 'Consulta, mais aprovar solicitações, cotar e fazer pedidos de compra.', permissions: [...CONSULTATION, 'supplies.approve', 'supplies.quote', 'supplies.order'] },
 ]

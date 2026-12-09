@@ -422,7 +422,7 @@ final class ConstructionDiaryService
 
         // D-P147: só item de solicitação aprovada ou atendida da MESMA obra; é apenas a ligação
         if ($itemId !== null && ! PurchaseRequestItem::query()->whereKey($itemId)
-            ->whereIn('request_id', PurchaseRequest::query()->select('id')->where('project_id', $diary->project_id)->whereIn('status', ['approved', 'received']))
+            ->whereIn('request_id', PurchaseRequest::query()->select('id')->where('project_id', $diary->project_id)->whereIn('status', ['approved', 'quoting', 'ordered', 'received']))
             ->exists()) {
             throw new DomainRuleException('Escolha um item de solicitação aprovada ou atendida desta obra.');
         }

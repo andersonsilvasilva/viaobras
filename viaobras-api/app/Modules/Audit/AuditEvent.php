@@ -169,6 +169,13 @@ final class AuditEvent
     // Fase 7A — solicitações de materiais (CRUD em registry.*, entity_type purchase_request e purchase_request_item)
     public const SUPPLIES_STATUS_CHANGED = 'supplies.status_changed';
 
+    // Fase 7B — cotações e pedidos (CRUD em registry.*, entity_type quotation*, purchase_order*)
+    public const QUOTATION_STATUS_CHANGED = 'quotation.status_changed';
+
+    public const PURCHASE_ORDER_STATUS_CHANGED = 'purchase_order.status_changed';
+
+    public const PURCHASE_ORDER_BILLED = 'purchase_order.billed';
+
     // Fase 8A — Financeiro (CRUD em registry.*, entity_type financial_*, account_payable e account_receivable)
     public const FINANCE_TITLE_CANCELED = 'finance.title_canceled';
 
@@ -254,6 +261,12 @@ final class AuditEvent
     public static function phase7(): array
     {
         return array_values(array_filter(self::all(), fn (string $e) => str_starts_with($e, 'supplies.')));
+    }
+
+    /** Eventos de cotações e pedidos de compra, Fase 7B (cobertura verificada pelos testes do módulo). @return list<string> */
+    public static function purchasing(): array
+    {
+        return [self::QUOTATION_STATUS_CHANGED, self::PURCHASE_ORDER_STATUS_CHANGED, self::PURCHASE_ORDER_BILLED];
     }
 
     /** Eventos do calendário e dos horários da obra (cobertura verificada pelos testes do calendário). @return list<string> */

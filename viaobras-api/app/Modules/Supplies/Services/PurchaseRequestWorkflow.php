@@ -26,9 +26,14 @@ final class PurchaseRequestWorkflow
         'send_back' => [['pending'], 'draft'],
         'reject' => [['pending'], 'rejected'],
         'revoke_approval' => [['approved'], 'pending'],
-        'fulfill' => [['approved'], 'received'],
+        'fulfill' => [['approved', 'ordered'], 'received'],
         'revert_fulfillment' => [['received'], 'approved'],
         'cancel' => [['draft', 'pending', 'approved'], 'canceled'],
+        // 7B: só os serviços de cotação e pedido executam (não são rotas públicas)
+        'open_quotation' => [['approved'], 'quoting'],
+        'cancel_quotation' => [['quoting'], 'approved'],
+        'order' => [['approved', 'quoting'], 'ordered'],
+        'cancel_order' => [['ordered'], 'approved'],
     ];
 
     public const ACTIONS = ['submit', 'approve', 'send_back', 'reject', 'revoke_approval', 'fulfill', 'revert_fulfillment', 'cancel'];
@@ -36,7 +41,7 @@ final class PurchaseRequestWorkflow
     /** @return list<string> ações que a situação permite (quem pode executá-las é o PurchaseRequestAccess) */
     public static function actionsFrom(string $status): array
     {
-        return array_keys(array_filter(self::STEPS, fn (array $step) => in_array($status, $step[0], true)));
+        return array_values(array_filter(self::ACTIONS, fn (string $action) => in_array($status, self::STEPS[$action][0], true)));
     }
 
     private const REASON_REQUIRED = ['send_back', 'reject', 'revoke_approval', 'revert_fulfillment'];
@@ -45,11 +50,13 @@ final class PurchaseRequestWorkflow
         'submit' => 'enviar', 'approve' => 'aprovar', 'send_back' => 'devolver', 'reject' => 'recusar',
         'revoke_approval' => 'desfazer a aprovação de', 'fulfill' => 'marcar como atendida',
         'revert_fulfillment' => 'desfazer o atendimento de', 'cancel' => 'cancelar',
+        'open_quotation' => 'abrir cotação para', 'cancel_quotation' => 'cancelar a cotação de',
+        'order' => 'gerar pedido de', 'cancel_order' => 'cancelar o pedido de',
     ];
 
     private const STATUS_LABELS = [
         'draft' => 'em rascunho', 'pending' => 'pendente', 'approved' => 'aprovada', 'rejected' => 'recusada',
-        'received' => 'atendida', 'canceled' => 'cancelada',
+        'received' => 'atendida', 'canceled' => 'cancelada', 'quoting' => 'em cotação', 'ordered' => 'com pedido',
     ];
 
     public function __construct(private readonly AuditLogger $audit, private readonly TenantContext $context) {}

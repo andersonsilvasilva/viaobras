@@ -15,6 +15,7 @@ import { formatDateOrDash } from '@/utils/format'
 import { ActionDialog } from './ActionDialog'
 import { actionMeta, priorityMeta, statusMeta, suppliesApi, type RequestAction } from './api'
 import { formatQuantity } from './form'
+import { PurchasingPanel } from './PurchasingPanel'
 import { RequestFormModal } from './RequestFormModal'
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
@@ -119,6 +120,8 @@ export function RequestDetailPage() {
           <p className="p-4 text-sm whitespace-pre-line">{request.notes}</p>
         </Panel>
       )}
+
+      <PurchasingPanel request={request} />
 
       <Panel title={`Itens (${items.length})`} className="mb-4">
         {items.length === 0 ? (

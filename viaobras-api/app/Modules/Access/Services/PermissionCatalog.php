@@ -66,6 +66,10 @@ final class PermissionCatalog
         'supplies.view' => 'supplies',
         'supplies.request' => 'supplies',
         'supplies.approve' => 'supplies',
+        // Fase 7B — cotações e pedidos de compra (com o acesso por obra — D-P152)
+        'supplies.quote' => 'supplies',
+        'supplies.order' => 'supplies',
+        'supplies.order_approve' => 'supplies',
         // Fase 6C — RDO (com o acesso por obra — D-P24)
         'diary.view' => 'diary',
         'diary.manage' => 'diary',

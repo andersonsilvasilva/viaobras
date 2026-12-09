@@ -6,8 +6,8 @@ import { ALL_PERMISSIONS, describePermissions, requiredBy, ROLE_TEMPLATES, toggl
 import { canHandleRole, effectivePermissions, isActiveAdmin, memberActions, roleChanges, type Actor } from './rules'
 
 /** Permissões declaradas no servidor: o bloco PERMISSIONS do catálogo. */
-const serverPermissions = [...catalog.slice(catalog.indexOf('PERMISSIONS = ['), catalog.indexOf('];', catalog.indexOf('PERMISSIONS = ['))).matchAll(/'([a-z]+\.[a-z]+)' =>/g)].map((m) => m[1]!)
-const memberRole = [...catalog.slice(catalog.indexOf("'member' => ["), catalog.indexOf("'viewer' =>")).matchAll(/'([a-z]+\.[a-z]+)'/g)].map((m) => m[1]!)
+const serverPermissions = [...catalog.slice(catalog.indexOf('PERMISSIONS = ['), catalog.indexOf('];', catalog.indexOf('PERMISSIONS = ['))).matchAll(/'([a-z_]+\.[a-z_]+)' =>/g)].map((m) => m[1]!)
+const memberRole = [...catalog.slice(catalog.indexOf("'member' => ["), catalog.indexOf("'viewer' =>")).matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1]!)
 
 describe('membros — permissões em português', () => {
   it('a tela cobre exatamente o catálogo do servidor, sem repetir', () => {
