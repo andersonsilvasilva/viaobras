@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Direction, Title } from './api'
+import { TAX_LABELS, type Direction, type TaxKey, type Title } from './api'
 
 /**
  * Valor digitado em português → texto que a API aceita. "1.234,56" → "1234.56"; "1.500" é mil e quinhentos. Devolve
@@ -16,6 +16,29 @@ export const money = (value: string) => Number(value).toLocaleString('pt-BR', { 
 /** Para preencher um campo: "1234.5" → "1.234,50". */
 export const moneyInput = (value: string) => Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })
 
+/** Percentual digitado em português ("4,5") → texto da API, ou null se inválido (vazio vale zero). */
+export function parsePercent(input: string): string | null {
+  const value = input.trim().replace(',', '.')
+  if (value === '') return '0'
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(value) || Number(value) > 100) return null
+  return value
+}
+
+export const TAX_KEYS = Object.keys(TAX_LABELS) as TaxKey[]
+const taxSchema = z.object({ percent: z.string().refine((v) => parsePercent(v) !== null, 'De 0 a 100, até 2 casas'), retain: z.boolean() })
+
+/** Quanto sai de retenção sobre o valor bruto (mesma conta da API, só para mostrar na hora). */
+export function retentionPreview(amount: string, taxes: TitleForm['taxes']): { retained: number; net: number } | null {
+  const gross = parseMoney(amount)
+  if (gross === null) return null
+  const retained = TAX_KEYS.reduce((sum, k) => {
+    const t = taxes[k]
+    const pct = t?.retain ? Number(parsePercent(t.percent) ?? 0) : 0
+    return sum + Math.round(Number(gross) * pct) / 100
+  }, 0)
+  return { retained, net: Number(gross) - retained }
+}
+
 export const titleSchema = z.object({
   company_uuid: z.string().min(1, 'Selecione a empresa'),
   party_uuid: z.string().min(1, 'Campo obrigatório'),
@@ -28,6 +51,7 @@ export const titleSchema = z.object({
   amount: z.string().refine((v) => parseMoney(v) !== null, 'Valor maior que zero, com até 2 casas'),
   installments: z.string().refine((v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 120, 'De 1 a 120'),
   notes: z.string().max(5000),
+  taxes: z.object(Object.fromEntries(TAX_KEYS.map((k) => [k, taxSchema])) as Record<TaxKey, typeof taxSchema>),
 })
 
 export type TitleForm = z.infer<typeof titleSchema>
@@ -45,6 +69,12 @@ export function toForm(title?: Title): TitleForm {
     amount: title ? moneyInput(title.amount) : '',
     installments: '1',
     notes: title?.notes ?? '',
+    taxes: Object.fromEntries(
+      TAX_KEYS.map((k) => {
+        const t = title?.taxes?.find((x) => x.key === k)
+        return [k, { percent: t ? t.percent.replace('.', ',') : '', retain: t?.retain ?? false }]
+      }),
+    ) as TitleForm['taxes'],
   }
 }
 
@@ -66,6 +96,10 @@ export function toBody(form: TitleForm, direction: Direction, title?: Title): Re
     contract_uuid: form.contract_uuid || null,
     description: form.description.trim(),
     amount: parseMoney(form.amount),
+    taxes: TAX_KEYS.flatMap((k) => {
+      const percent = parsePercent(form.taxes[k].percent)
+      return percent && Number(percent) > 0 ? [{ key: k, percent, retain: form.taxes[k].retain }] : []
+    }),
   }
 }
 

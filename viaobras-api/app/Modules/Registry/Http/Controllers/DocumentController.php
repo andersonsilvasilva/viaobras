@@ -177,6 +177,22 @@ class DocumentController extends Controller
         return response()->json(null, 204);
     }
 
+    /**
+     * Remove o anexo de um dono (pedido, contrato, medição...): só desfaz o vínculo; o arquivo continua em Documentos.
+     * Exige poder alterar o dono, o mesmo critério de anexar.
+     */
+    public function detach(DocumentLinkRequest $request, string $uuid): JsonResponse
+    {
+        $document = $this->find($request, $uuid, 'edit');
+        $this->assertNotDiaryPhoto($document);
+        $owner = $this->linkTarget($request->validated('linkable_type'), $request->validated('linkable_key'), ability: 'edit');
+        $link = DocumentLink::query()->where('document_id', $document->id)
+            ->where('linkable_type', $request->validated('linkable_type'))->where('linkable_id', $owner->getKey())->firstOrFail();
+        $this->storage->unlink($document, $link, $request->user());
+
+        return response()->json(null, 204);
+    }
+
     public function permissions(DocumentPermissionsRequest $request, string $uuid): JsonResponse
     {
         $document = $this->find($request, $uuid, 'manage');

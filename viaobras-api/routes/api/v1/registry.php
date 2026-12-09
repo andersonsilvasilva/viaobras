@@ -54,6 +54,7 @@ Route::middleware('tenant.required')->group(function (): void {
     Route::post('documents/{uuid}/versions', [DocumentController::class, 'storeVersion'])->whereUuid('uuid')->middleware('can:documents.view')->name('documents.versions.store');
     Route::post('documents/{uuid}/versions/{number}/url', [DocumentController::class, 'url'])->whereUuid('uuid')->whereNumber('number')->middleware('can:documents.view')->name('documents.versions.url');
     Route::post('documents/{uuid}/links', [DocumentController::class, 'link'])->whereUuid('uuid')->middleware('can:documents.view')->name('documents.links.store');
+    Route::delete('documents/{uuid}/links', [DocumentController::class, 'detach'])->whereUuid('uuid')->middleware('can:documents.manage')->name('documents.links.detach');
     Route::delete('documents/{uuid}/links/{linkId}', [DocumentController::class, 'unlink'])->whereUuid('uuid')->whereNumber('linkId')->middleware('can:documents.view')->name('documents.links.destroy');
     Route::put('documents/{uuid}/permissions', [DocumentController::class, 'permissions'])->whereUuid('uuid')->middleware('can:documents.view')->name('documents.permissions.update');
 

@@ -219,3 +219,43 @@ it('não deixa outra organização ver nem usar títulos e contas', function () 
     $browser->post('/api/v1/finance/payables', ['company_uuid' => $this->co, 'supplier_uuid' => $this->supplier,
         'description' => 'DEMO', 'amount' => '1', 'due_date' => '2026-12-10'])->assertStatus(422);
 });
+
+it('impostos retidos reduzem o que falta pagar; os não retidos ficam só como informação', function () {
+    $t = payable($this, ['amount' => '1000.00', 'taxes' => [
+        ['key' => 'iss', 'percent' => '4', 'retain' => true],
+        ['key' => 'pis', 'percent' => '1.5', 'retain' => true],
+        ['key' => 'inss', 'percent' => '11', 'retain' => false],
+        ['key' => 'csll', 'percent' => '0'],
+    ]]);
+
+    expect($t['retention_total'])->toBe('55.00')->and($t['balance'])->toBe('945.00')->and($t['taxes'])->toHaveCount(3)
+        ->and($t['taxes'][0])->toMatchArray(['key' => 'iss', 'percent' => '4.00', 'retain' => true, 'value' => '40.00']);
+
+    // o resumo e a baixa usam o líquido
+    $this->b->get('/api/v1/finance/summary')->assertOk()->assertJsonPath('data.payables.open.value', '945.00');
+    $this->b->post("/api/v1/finance/payables/{$t['uuid']}/settlements", ['account_uuid' => $this->account, 'amount' => '945.01'])->assertUnprocessable();
+    $this->b->post("/api/v1/finance/payables/{$t['uuid']}/settlements", ['account_uuid' => $this->account, 'amount' => '945.00'])->assertCreated();
+    $this->b->get("/api/v1/finance/payables/{$t['uuid']}")->assertJsonPath('data.status', 'paid')->assertJsonPath('data.balance', '0.00');
+});
+
+it('recalcula a retenção ao mudar o valor, divide por parcela e rejeita retenção maior que o valor', function () {
+    $t = payable($this, ['amount' => '100.00', 'installments' => 2, 'taxes' => [['key' => 'iss', 'percent' => '10', 'retain' => true]]]);
+    expect($t['retention_total'])->toBe('5.00');
+
+    $edited = $this->b->put("/api/v1/finance/payables/{$t['uuid']}", ['amount' => '200.00'])->assertOk()->json('data');
+    expect($edited['retention_total'])->toBe('20.00')->and($edited['balance'])->toBe('180.00');
+
+    $cleared = $this->b->put("/api/v1/finance/payables/{$t['uuid']}", ['taxes' => null])->assertOk()->json('data');
+    expect($cleared['retention_total'])->toBe('0.00')->and($cleared['taxes'])->toBeNull();
+
+    $this->b->post('/api/v1/finance/payables', ['company_uuid' => $this->co, 'supplier_uuid' => $this->supplier, 'description' => 'DEMO', 'amount' => '100.00',
+        'due_date' => '2026-12-10', 'taxes' => [['key' => 'iss', 'percent' => '60', 'retain' => true], ['key' => 'pis', 'percent' => '50', 'retain' => true]]])->assertUnprocessable();
+    $this->b->post('/api/v1/finance/payables', ['company_uuid' => $this->co, 'supplier_uuid' => $this->supplier, 'description' => 'DEMO', 'amount' => '100.00',
+        'due_date' => '2026-12-10', 'taxes' => [['key' => 'xpto', 'percent' => '1']]])->assertUnprocessable();
+});
+
+it('imposto retido também vale nas contas a receber', function () {
+    $r = $this->b->post('/api/v1/finance/receivables', ['company_uuid' => $this->co, 'customer_uuid' => $this->customer, 'description' => 'DEMO Medição',
+        'amount' => '10000.00', 'due_date' => '2026-12-17', 'taxes' => [['key' => 'iss', 'percent' => '4', 'retain' => true]]])->assertCreated()->json('data');
+    expect($r['retention_total'])->toBe('400.00')->and($r['balance'])->toBe('9600.00');
+});

@@ -10,7 +10,7 @@ import { FormField, SelectInput, TextArea, TextInput } from '@/components/forms/
 import { Button } from '@/components/ui/button'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { formatDateOrDash } from '@/utils/format'
-import { directionMeta, financeApi, methodLabels, statusMeta, transactionLabels, type Direction, type Title } from './api'
+import { directionMeta, financeApi, methodLabels, statusMeta, TAX_LABELS, transactionLabels, type Direction, type Title } from './api'
 import { money, moneyInput, settlementBody, type SettlementForm } from './form'
 import { TitleFormModal } from './TitleFormModal'
 
@@ -63,6 +63,7 @@ export function TitleDetailModal({ direction, uuid, onClose }: { direction: Dire
               <Info label="Emissão" value={formatDateOrDash(title.issue_date)} />
               <Info label="Valor" value={money(title.amount)} />
               <Info label={meta.paid} value={money(title.amount_paid)} />
+              {Number(title.retention_total) > 0 && <Info label="Impostos retidos" value={money(title.retention_total)} />}
               <Info label="Falta" value={money(title.balance)} />
               <Info label="Juros e multa" value={money(String(Number(title.interest) + Number(title.penalty)))} />
               <Info label="Desconto" value={money(title.discount)} />
@@ -71,6 +72,11 @@ export function TitleDetailModal({ direction, uuid, onClose }: { direction: Dire
               <Info label="Obra" value={title.project ? `${title.project.code} — ${title.project.name}` : undefined} />
               <Info label="Contrato / documento" value={[title.contract?.code, title.document_number].filter(Boolean).join(' · ')} />
             </dl>
+            {title.taxes && (
+              <p className="text-muted-foreground text-sm">
+                Impostos: {title.taxes.map((t) => `${TAX_LABELS[t.key]} ${t.percent.replace('.', ',')}% = ${money(t.value)}${t.retain ? ' (retido)' : ''}`).join(' · ')}
+              </p>
+            )}
             {title.notes && <p className="text-sm whitespace-pre-line">{title.notes}</p>}
 
             <div className="flex flex-wrap gap-2">

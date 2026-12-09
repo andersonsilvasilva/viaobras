@@ -44,6 +44,8 @@ class TitleResource extends JsonResource
             'penalty' => (string) $this->penalty,
             'discount' => (string) $this->discount,
             'amount_paid' => (string) $this->amount_paid,
+            'taxes' => $this->taxes,
+            'retention_total' => (string) $this->retention_total,
             'balance' => $this->resource->balance(),
             'status' => $this->status,
             'overdue' => $this->resource->isOverdue(),

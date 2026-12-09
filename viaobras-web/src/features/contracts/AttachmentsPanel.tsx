@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Eye, FileUp, Loader2, Paperclip } from 'lucide-react'
+import { Download, Eye, FileUp, Loader2, Paperclip, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useToast } from '@/app/providers/ToastProvider'
+import { ConfirmDialog } from '@/components/feedback/Modal'
 import { FilePreview } from '@/components/data-display/FilePreview'
 import { TextInput } from '@/components/forms/fields'
 import { Button } from '@/components/ui/button'
@@ -35,6 +36,7 @@ export function AttachmentsPanel({ type, linkKey, canEdit, suggestedTitle, compa
   const input = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(suggestedTitle)
   const [viewing, setViewing] = useState<{ uuid: string; title: string; version: number; name: string } | null>(null)
+  const [removing, setRemoving] = useState<{ uuid: string; title: string } | null>(null)
   const key = ['attachments', type, linkKey]
   const list = useQuery({ queryKey: key, queryFn: () => attachmentsApi.list(type, linkKey), enabled: can('documents.view') })
 
@@ -47,6 +49,17 @@ export function AttachmentsPanel({ type, linkKey, canEdit, suggestedTitle, compa
       if (input.current) input.current.value = ''
     },
     onError: (e) => notify('error', getErrorMessage(e)),
+  })
+
+  const remove = useMutation({
+    mutationFn: (uuid: string) => attachmentsApi.detach(uuid, type, linkKey),
+    onSuccess: () => {
+      notify('success', 'Anexo removido.')
+      client.invalidateQueries({ queryKey: key })
+      client.invalidateQueries({ queryKey: type === 'purchase_request' ? ['purchase-requests'] : type === 'purchase_order' ? ['purchase-orders'] : type === 'goods_receipt' ? ['receipts'] : ['contract'] })
+    },
+    onError: (e) => notify('error', getErrorMessage(e)),
+    onSettled: () => setRemoving(null),
   })
 
   const open = (uuid: string, version: number) =>
@@ -92,6 +105,11 @@ export function AttachmentsPanel({ type, linkKey, canEdit, suggestedTitle, compa
                   <Download />
                 </Button>
               )}
+              {canEdit && can('documents.manage') && (
+                <Button variant="ghost" size="icon-sm" aria-label={`Excluir ${d.title}`} title="Excluir anexo" onClick={() => setRemoving({ uuid: d.uuid, title: d.title })}>
+                  <Trash2 />
+                </Button>
+              )}
             </li>
           ))}
         </ul>
@@ -114,6 +132,15 @@ export function AttachmentsPanel({ type, linkKey, canEdit, suggestedTitle, compa
           </Button>
         </div>
       )}
+      <ConfirmDialog
+        open={removing !== null}
+        title="Excluir anexo"
+        description={`Remover "${removing?.title ?? ''}" deste registro? O arquivo continua guardado em Documentos.`}
+        confirmLabel="Excluir"
+        destructive
+        onConfirm={() => removing && remove.mutate(removing.uuid)}
+        onCancel={() => setRemoving(null)}
+      />
       {viewing && (
         <FilePreview
           title={viewing.title}

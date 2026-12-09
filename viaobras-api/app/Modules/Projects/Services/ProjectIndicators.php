@@ -59,7 +59,7 @@ final class ProjectIndicators
         $query->selectSub($titles()->selectRaw("coalesce(sum($owed), 0)"), 'cost_total')
             ->selectSub($titles()->selectRaw('coalesce(sum(accounts_payable.amount_paid), 0)'), 'cost_paid')
             ->selectSub($titles()->whereIn('accounts_payable.status', ['open', 'partial'])->whereDate('accounts_payable.due_date', $today)
-                ->selectRaw("coalesce(sum($owed - accounts_payable.amount_paid), 0)"), 'due_today')
+                ->selectRaw("coalesce(sum($owed - accounts_payable.retention_total - accounts_payable.amount_paid), 0)"), 'due_today')
             ->selectSub(FinancialTransaction::query()->join('accounts_payable', fn ($join) => $join->on('accounts_payable.id', '=', 'financial_transactions.payable_id')
                 ->on('accounts_payable.tenant_id', '=', 'financial_transactions.tenant_id'))
                 ->whereColumn('accounts_payable.project_id', 'projects.id')->whereDate('financial_transactions.occurred_on', $today)
@@ -82,7 +82,7 @@ final class ProjectIndicators
         if ($user->can('finance.view')) {
             foreach (['expenses' => AccountPayable::class, 'revenues' => AccountReceivable::class] as $key => $model) {
                 $table = (new $model)->getTable();
-                $balance = "($table.amount + $table.interest + $table.penalty - $table.discount - $table.amount_paid)";
+                $balance = "($table.amount + $table.interest + $table.penalty - $table.discount - $table.retention_total - $table.amount_paid)";
                 $open = fn () => $model::query()->whereIn("$table.project_id", $ids)->whereIn("$table.status", ['open', 'partial']);
                 $out["{$key}_open"] = $this->money($open()->sum(DB::raw($balance)));
                 $out["{$key}_due_today"] = $this->money($open()->whereDate("$table.due_date", $today)->sum(DB::raw($balance)));

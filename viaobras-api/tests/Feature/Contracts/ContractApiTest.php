@@ -211,9 +211,17 @@ it('documentos do contrato e do aditivo (D-P55): vínculo conferido pelo acesso 
     $this->b->get("/api/v1/contracts/{$c}")->assertJsonPath('data.documents_count', 1);
     $this->b->get('/api/v1/contracts')->assertJsonPath('data.0.documents_count', 1);
 
+    // remover o anexo desfaz só o vínculo: o documento continua existindo em Documentos
+    $this->b->delete("/api/v1/documents/{$doc}/links", ['linkable_type' => 'contract', 'linkable_key' => $c])->assertNoContent();
+    $this->b->get("/api/v1/documents?linkable_type=contract&linkable_key={$c}")->assertOk()->assertJsonPath('meta.total', 0);
+    $this->b->get("/api/v1/documents/{$doc}")->assertOk();
+    $this->b->delete("/api/v1/documents/{$doc}/links", ['linkable_type' => 'contract', 'linkable_key' => $c])->assertNotFound();
+    $this->b->post("/api/v1/documents/{$doc}/links", ['linkable_type' => 'contract', 'linkable_key' => $c])->assertCreated();
+
     $member = Scenario::member($this->A, 'member');
     $mb = new Browser($this);
     $mb->login($member->email)->assertOk();
+    $mb->delete("/api/v1/documents/{$doc}/links", ['linkable_type' => 'contract', 'linkable_key' => $c])->assertForbidden();
     // vê documentos (documents.view), mas não o contrato (sem acesso à obra): a busca pelo contrato não revela nada
     $mb->get("/api/v1/documents?linkable_type=contract&linkable_key={$c}")->assertOk()->assertJsonPath('meta.total', 0);
 });

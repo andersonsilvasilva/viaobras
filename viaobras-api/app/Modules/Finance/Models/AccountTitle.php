@@ -31,15 +31,16 @@ abstract class AccountTitle extends Model
 
     protected $fillable = [
         'company_id', 'supplier_id', 'customer_id', 'project_id', 'contract_id', 'category_id', 'description', 'document_number',
-        'issue_date', 'due_date', 'amount', 'notes',
+        'issue_date', 'due_date', 'amount', 'notes', 'taxes', 'retention_total',
     ];
 
-    protected $attributes = ['status' => 'open', 'interest' => '0.00', 'penalty' => '0.00', 'discount' => '0.00', 'amount_paid' => '0.00'];
+    protected $attributes = ['status' => 'open', 'interest' => '0.00', 'penalty' => '0.00', 'discount' => '0.00', 'amount_paid' => '0.00', 'retention_total' => '0.00'];
 
     protected function casts(): array
     {
         return [
             'amount' => 'decimal:2', 'interest' => 'decimal:2', 'penalty' => 'decimal:2', 'discount' => 'decimal:2', 'amount_paid' => 'decimal:2',
+            'retention_total' => 'decimal:2', 'taxes' => 'array',
             'issue_date' => 'date', 'due_date' => 'date', 'canceled_at' => 'datetime',
             'installment_number' => 'integer', 'installments_total' => 'integer',
         ];
@@ -48,7 +49,7 @@ abstract class AccountTitle extends Model
     /** Coluna em financial_transactions que aponta para este tipo de título. */
     abstract public function transactionColumn(): string;
 
-    /** Quanto falta: valor + juros + multa − desconto − pago. Cancelado não deve nada. */
+    /** Quanto falta: valor + juros + multa − desconto − impostos retidos − pago. Cancelado não deve nada. */
     public function balance(): string
     {
         if ($this->status === 'canceled') {
@@ -56,7 +57,7 @@ abstract class AccountTitle extends Model
         }
 
         return Dec::round(Dec::sub(Dec::add((string) $this->amount, (string) $this->interest, (string) $this->penalty),
-            Dec::add((string) $this->discount, (string) $this->amount_paid)));
+            Dec::add((string) $this->discount, (string) $this->retention_total, (string) $this->amount_paid)));
     }
 
     public function isOverdue(): bool

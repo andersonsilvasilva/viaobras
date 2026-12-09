@@ -61,7 +61,7 @@ final class FinanceSummary
     private function titles(Builder $query, User $user, string $today): array
     {
         $open = $this->access->visible($query, $user)->unsettled()
-            ->get(['id', 'status', 'due_date', 'amount', 'interest', 'penalty', 'discount', 'amount_paid']);
+            ->get(['id', 'status', 'due_date', 'amount', 'interest', 'penalty', 'discount', 'retention_total', 'amount_paid']);
         $week = CarbonImmutable::parse($today)->addDays(7)->toDateString();
         $total = fn ($rows) => [
             'count' => $rows->count(),

@@ -133,6 +133,8 @@ export const attachmentsApi = {
     await http(`/documents/${doc.uuid}/links`, { method: 'POST', body: { linkable_type: type, linkable_key: key } })
     return doc
   },
+  /** Tira o arquivo deste dono; ele continua em Documentos. */
+  detach: (uuid: string, type: AttachmentOwner, key: string) => http<void>(`/documents/${uuid}/links`, { method: 'DELETE', query: { linkable_type: type, linkable_key: key } }),
   url: (uuid: string, version: number) => http<{ data: { url: string } }>(`/documents/${uuid}/versions/${version}/url`, { method: 'POST' }).then(data),
 }
 

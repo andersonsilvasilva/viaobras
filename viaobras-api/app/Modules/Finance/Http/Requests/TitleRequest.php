@@ -8,7 +8,9 @@ use App\Models\Customer;
 use App\Models\FinancialCategory;
 use App\Models\Project;
 use App\Models\Supplier;
+use App\Modules\Finance\Services\TaxRetention;
 use App\Modules\Teams\Http\Requests\TenantRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * POST /finance/{payables|receivables} e PUT .../{uuid}. A empresa é fixada na criação; `amount` na criação é o TOTAL,
@@ -46,6 +48,10 @@ class TitleRequest extends TenantRequest
             'amount' => [$required, 'numeric', 'gt:0', 'max:9999999999999.99', 'decimal:0,2'],
             'installments' => [$creating ? 'sometimes' : 'prohibited', 'integer', 'between:1,120'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'taxes' => ['sometimes', 'nullable', 'array', 'max:'.count(TaxRetention::LABELS)],
+            'taxes.*.key' => ['required', Rule::in(array_keys(TaxRetention::LABELS)), 'distinct'],
+            'taxes.*.percent' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'taxes.*.retain' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -54,7 +60,7 @@ class TitleRequest extends TenantRequest
         return [
             'company_uuid' => 'empresa', 'supplier_uuid' => 'fornecedor', 'customer_uuid' => 'cliente', 'project_uuid' => 'obra',
             'contract_uuid' => 'contrato', 'category_uuid' => 'categoria', 'description' => 'descrição', 'document_number' => 'documento',
-            'issue_date' => 'emissão', 'due_date' => 'vencimento', 'amount' => 'valor', 'installments' => 'parcelas', 'notes' => 'observações',
+            'issue_date' => 'emissão', 'due_date' => 'vencimento', 'amount' => 'valor', 'installments' => 'parcelas', 'notes' => 'observações', 'taxes' => 'impostos', 'taxes.*.percent' => 'percentual do imposto',
         ];
     }
 }

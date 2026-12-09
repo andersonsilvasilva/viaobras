@@ -8,8 +8,8 @@ import { Modal } from '@/components/feedback/Modal'
 import { FormField, SelectInput, TextArea, TextInput } from '@/components/forms/fields'
 import { Button } from '@/components/ui/button'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
-import { directionMeta, financeApi, type Direction, type Title } from './api'
-import { titleSchema, toBody, toForm, type TitleForm } from './form'
+import { directionMeta, financeApi, TAX_LABELS, type Direction, type Title } from './api'
+import { money, retentionPreview, TAX_KEYS, titleSchema, toBody, toForm, type TitleForm } from './form'
 
 interface Props {
   direction: Direction
@@ -28,7 +28,8 @@ export function TitleFormModal({ direction, title, onClose, onSaved }: Props) {
   const categories = useQuery({ queryKey: ['finance', 'categories'], queryFn: financeApi.categories })
   const form = useForm<TitleForm>({ resolver: zodResolver(titleSchema), defaultValues: toForm(title) })
   const errors = form.formState.errors
-  const [company, party, project] = useWatch({ control: form.control, name: ['company_uuid', 'party_uuid', 'project_uuid'] })
+  const [company, party, project, amount, taxes] = useWatch({ control: form.control, name: ['company_uuid', 'party_uuid', 'project_uuid', 'amount', 'taxes'] })
+  const preview = retentionPreview(amount, taxes)
 
   const parties = ((payable ? options.data?.suppliers : options.data?.customers) ?? []).filter((p) => p.company_uuid === company)
   const projects = (options.data?.projects ?? []).filter((p) => p.company_uuid === company)
@@ -132,6 +133,30 @@ export function TitleFormModal({ direction, title, onClose, onSaved }: Props) {
                 <TextInput {...form.register('document_number')} maxLength={60} />
               </FormField>
             </div>
+
+            {(!moved || title?.taxes) && (
+              <details className="rounded-lg border" open={!!title?.taxes}>
+                <summary className="cursor-pointer px-3 py-2 text-sm font-medium">Impostos e taxas</summary>
+                <div className="grid gap-3 border-t p-3 sm:grid-cols-3">
+                  {TAX_KEYS.map((k) => (
+                    <div key={k} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <label htmlFor={`tax-${k}`} className="text-sm">{TAX_LABELS[k]} (%)</label>
+                        <label className="flex items-center gap-1 text-sm">
+                          <input type="checkbox" disabled={moved} {...form.register(`taxes.${k}.retain`)} /> Reter
+                        </label>
+                      </div>
+                      <TextInput id={`tax-${k}`} inputMode="decimal" className="text-right" disabled={moved} {...form.register(`taxes.${k}.percent`)} />
+                      {errors.taxes?.[k]?.percent && <p className="text-destructive text-xs">{errors.taxes[k]?.percent?.message}</p>}
+                    </div>
+                  ))}
+                  <p className="text-muted-foreground text-xs sm:col-span-3">
+                    O percentual incide sobre o valor bruto. Os impostos marcados em "Reter" são descontados do valor a {payable ? 'pagar' : 'receber'}; os demais ficam só como informação.
+                    {preview && preview.retained > 0 && <strong className="text-foreground"> Retido: {money(String(preview.retained))} · Líquido: {money(String(preview.net))}</strong>}
+                  </p>
+                </div>
+              </details>
+            )}
 
             <FormField label="Observações">
               <TextArea {...form.register('notes')} />

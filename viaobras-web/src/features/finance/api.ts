@@ -29,6 +29,23 @@ export interface Transaction {
   title?: { uuid: string; direction: Direction; description: string }
 }
 
+export const TAX_LABELS = {
+  inss: 'INSS',
+  iss: 'ISS',
+  irrf: 'IRRF',
+  retencao_tecnica: 'Retenção técnica',
+  pis: 'PIS',
+  cofins: 'COFINS',
+  csll: 'CSLL',
+} as const
+export type TaxKey = keyof typeof TAX_LABELS
+export interface TitleTax {
+  key: TaxKey
+  percent: string
+  retain: boolean
+  value: string
+}
+
 export interface Title {
   uuid: string
   direction: Direction
@@ -43,6 +60,9 @@ export interface Title {
   penalty: string
   discount: string
   amount_paid: string
+  taxes: TitleTax[] | null
+  /** Soma dos impostos marcados para reter; já descontada de `balance`. */
+  retention_total: string
   balance: string
   status: TitleStatus
   overdue: boolean

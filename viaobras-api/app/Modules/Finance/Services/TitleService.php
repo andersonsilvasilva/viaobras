@@ -34,6 +34,7 @@ final class TitleService
         private readonly RegistryService $registry,
         private readonly AuditLogger $audit,
         private readonly TenantContext $context,
+        private readonly TaxRetention $retention,
     ) {}
 
     /**
@@ -58,6 +59,7 @@ final class TitleService
             $group = (string) Str::uuid();
             $titles = [];
             for ($number = 1; $number <= $installments; $number++) {
+                $amount = $number === $installments ? $last : $share;
                 $title = new $model;
                 $title->forceFill([
                     'installment_group' => $group, 'installment_number' => $number,
@@ -66,7 +68,8 @@ final class TitleService
                 $titles[] = $this->registry->create($title, [
                     ...$data,
                     'issue_date' => $data['issue_date'] ?? LocalDay::today(),
-                    'amount' => $number === $installments ? $last : $share,
+                    'amount' => $amount,
+                    ...$this->retention->calculate($data['taxes'] ?? null, $amount),
                     'due_date' => $firstDue->addMonthsNoOverflow($number - 1)->toDateString(),
                 ], $actor);
             }
@@ -82,6 +85,9 @@ final class TitleService
             $title = $this->lock($title);
             if ($title->status === 'canceled') {
                 throw new DomainRuleException('Título cancelado não pode ser alterado.');
+            }
+            if (array_key_exists('taxes', $data) || array_key_exists('amount', $data)) {
+                $data = [...$data, ...$this->retention->calculate(array_key_exists('taxes', $data) ? $data['taxes'] : $title->taxes, (string) ($data['amount'] ?? $title->amount))];
             }
             if ($title->transactions()->exists()) {
                 $title->fill($data);

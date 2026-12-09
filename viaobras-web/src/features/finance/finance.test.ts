@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { filterNavigation, navigation } from '@/app/navigation'
 import type { Title } from './api'
-import { parseMoney, settlementBody, toBody, toForm } from './form'
+import { parseMoney, parsePercent, retentionPreview, settlementBody, toBody, toForm } from './form'
 
 describe('Financeiro — valores digitados', () => {
   it.each([
@@ -51,5 +51,23 @@ describe('Financeiro — menu', () => {
   it('só aparece para quem tem finance.view', () => {
     expect(paths(['finance.view'])).toContain('/financeiro')
     expect(paths(['projects.view'])).not.toContain('/financeiro')
+  })
+})
+
+describe('impostos do lançamento', () => {
+  it('lê percentuais em português; vazio vale zero e acima de 100 é inválido', () => {
+    expect(parsePercent('4,5')).toBe('4.5')
+    expect(parsePercent('')).toBe('0')
+    expect(parsePercent('101')).toBeNull()
+    expect(parsePercent('abc')).toBeNull()
+  })
+
+  it('mostra o retido e o líquido só com os impostos marcados para reter', () => {
+    const taxes = {
+      inss: { percent: '11', retain: false }, iss: { percent: '4', retain: true }, irrf: { percent: '', retain: false },
+      retencao_tecnica: { percent: '', retain: false }, pis: { percent: '1,5', retain: true }, cofins: { percent: '', retain: false }, csll: { percent: '', retain: false },
+    }
+    expect(retentionPreview('1.000,00', taxes)).toEqual({ retained: 55, net: 945 })
+    expect(retentionPreview('', taxes)).toBeNull()
   })
 })
