@@ -1,6 +1,6 @@
 # FASE7C_MODELO.md — Recebimento e estoque (Suprimentos, parte 7C)
 
-> **Situação:** proposta APROVADA em 2026-12-09; **desenvolvida, aguardando aprovação do módulo** (migrations 2026_12_11_*, módulos `Stock` e `Supplies`, telas Estoque e Recebimento; testes em `GoodsReceiptApiTest`). Continua a [FASE7B_MODELO.md](FASE7B_MODELO.md) (cotações e pedidos, homologada).
+> **Situação:** proposta APROVADA em 2026-12-09; **desenvolvida, publicada (1cb745e) e HOMOLOGADA em 2026-12-09** (migrations 2026_12_11_*, módulos `Stock` e `Supplies`, telas Estoque e Recebimento; testes em `GoodsReceiptApiTest`). Continua a [FASE7B_MODELO.md](FASE7B_MODELO.md) (cotações e pedidos, homologada).
 
 ## 1. Objetivo
 

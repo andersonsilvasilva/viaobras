@@ -185,7 +185,7 @@ Todas em `tenant.required` + `supplies.view`; o que cada pessoa pode fazer depen
 
 Anexos do pedido: `linkable_type = purchase_order` em `/documents`. Detalhe da solicitação passa a trazer `purchasing` (cotações, pedidos e o que a pessoa pode iniciar).
 
-## Fase 7C — Recebimento e estoque (desenvolvido, aguardando aprovação)
+## Fase 7C — Recebimento e estoque (homologado)
 
 Recebimentos: `tenant.required` + `supplies.view`. Estoque: `tenant.required` + `stock.view`. O que cada pessoa pode fazer depende da permissão e do acesso à obra do pedido ou do depósito (`abilities`). Quantidades e custos em texto exato. Saldo nunca fica negativo (422 `domain_rule`).
 
