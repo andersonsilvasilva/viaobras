@@ -54,6 +54,11 @@ class ProjectResource extends JsonResource
             // 6C: RDOs criados (exige diary.view) e atividades atrasadas (exige schedules.view)
             'diaries_count' => $this->when($this->diaries_count !== null, fn () => (int) $this->diaries_count),
             'late_tasks' => $this->when($this->late_tasks !== null, fn () => (int) $this->late_tasks),
+            // custos da obra (exige finance.view): total, pago, vencendo hoje e pago hoje, em texto exato
+            'cost_total' => $this->when($this->cost_total !== null, fn () => number_format((float) $this->cost_total, 2, '.', '')),
+            'cost_paid' => $this->when($this->cost_paid !== null, fn () => number_format((float) $this->cost_paid, 2, '.', '')),
+            'due_today' => $this->when($this->due_today !== null, fn () => number_format((float) $this->due_today, 2, '.', '')),
+            'paid_today' => $this->when($this->paid_today !== null, fn () => number_format((float) $this->paid_today, 2, '.', '')),
             'addresses' => AddressResource::collection($this->whenLoaded('addresses')),
             'phases' => $this->whenLoaded('phases', fn () => $this->phases->sortBy(['sort_order', 'id'])->values()->map(fn ($p) => [
                 'id' => $p->id, 'parent_id' => $p->parent_id, 'name' => $p->name, 'sort_order' => $p->sort_order,

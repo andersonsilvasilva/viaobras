@@ -14,24 +14,15 @@ import { EntityFormModal } from '@/features/registry/components/EntityFormModal'
 import { getErrorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
 import { formatDateOrDash } from '@/utils/format'
-import { atLeast, canChangeStatus, projectsApi, statusName, statusTone, type Project } from './api'
+import { atLeast, canChangeStatus, costPercent, healthOf, projectsApi, statusName, statusTone, type Project, type ProjectTotals } from './api'
 import { newProjectDefaults, projectBody, projectFields, projectToForm, useProjectLookups } from './form'
 
 type Situation = '' | 'active' | 'inactive'
 type View = 'grid' | 'list'
 
 const VIEW_KEY = 'viaobras.projects.view'
-const SOON = 'em breve'
-
-/** Indicadores do topo que dependem de fases futuras (A-46: aparecem com "—", nunca com valor inventado). */
-const FUTURE_KPIS = [
-  { label: 'Despesas do dia', phase: 'Financeiro' },
-  { label: 'Receitas do dia', phase: 'Financeiro' },
-  { label: 'Despesas em aberto', phase: 'Financeiro' },
-  { label: 'Receitas em aberto', phase: 'Financeiro' },
-  { label: 'Saúde financeira', phase: 'Financeiro' },
-  { label: 'Pedidos em aberto', phase: 'Compras' },
-]
+const brl = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const NO_PERMISSION = 'Sem permissão para ver este módulo'
 
 function readView(): View {
   try {
@@ -148,9 +139,7 @@ export function ProjectsListPage() {
 
       <div className="mb-4 flex gap-3 overflow-x-auto pb-1" aria-label="Indicadores">
         <Kpi label="Obras" value={meta ? String(meta.total) : '…'} />
-        {FUTURE_KPIS.map((k) => (
-          <Kpi key={k.label} label={k.label} value="—" hint={`Disponível com o módulo ${k.phase}`} />
-        ))}
+        <TotalsKpis totals={query.data?.totals} />
       </div>
 
       <div className="mb-3 flex justify-end gap-1">
@@ -275,13 +264,29 @@ function FilterSelect({ label, value, options, onChange }: { label: string; valu
   )
 }
 
-function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Kpi({ label, value, hint, muted }: { label: string; value: string; hint?: string; muted?: boolean }) {
   return (
-    <div className="bg-card min-w-40 shrink-0 rounded-lg border px-4 py-3 shadow-(--shadow-card)" title={hint}>
+    <div className="bg-card min-w-40 shrink-0 rounded-lg border px-4 py-3 shadow-(--shadow-card)" title={muted ? NO_PERMISSION : undefined}>
       <p className="text-muted-foreground text-xs">{label}</p>
-      <p className={cn('mt-1 text-lg font-semibold tabular-nums', hint && 'text-muted-foreground')}>{value}</p>
-      {hint && <p className="text-muted-foreground text-[0.7rem]">{SOON}</p>}
+      <p className={cn('mt-1 text-lg font-semibold tabular-nums', muted && 'text-muted-foreground')}>{value}</p>
+      {hint && <p className="text-muted-foreground text-[0.7rem]">{hint}</p>}
     </div>
+  )
+}
+
+/** Números do topo, das obras que a pessoa vê. Sem a permissão do módulo, "—". */
+function TotalsKpis({ totals }: { totals: ProjectTotals | undefined }) {
+  const money = (v: string | null | undefined) => (v == null ? '—' : brl(v))
+  const health = totals?.health ? { ...healthOf(totals.health.percent), percent: totals.health.percent } : null
+  return (
+    <>
+      <Kpi label="Despesas a vencer hoje" value={money(totals?.expenses_due_today)} muted={totals?.expenses_due_today == null} />
+      <Kpi label="Receitas a vencer hoje" value={money(totals?.revenues_due_today)} muted={totals?.revenues_due_today == null} />
+      <Kpi label="Despesas em aberto" value={money(totals?.expenses_open)} muted={totals?.expenses_open == null} />
+      <Kpi label="Receitas em aberto" value={money(totals?.revenues_open)} muted={totals?.revenues_open == null} />
+      <Kpi label="Saúde financeira" value={health ? `${health.percent}% do contrato` : '—'} hint={health?.label ?? (totals?.expenses_open == null ? undefined : 'Sem obra com contrato')} muted={!health} />
+      <Kpi label="Pedidos em aberto" value={totals?.orders_open == null ? '—' : String(totals.orders_open)} muted={totals?.orders_open == null} />
+    </>
   )
 }
 
@@ -299,12 +304,29 @@ function Person({ label, name }: { label: string; name?: string | null }) {
   )
 }
 
-function Line({ label, value, soon }: { label: string; value?: string; soon?: boolean }) {
+function Line({ label, value, muted, title }: { label: string; value: string; muted?: boolean; title?: string }) {
   return (
     <div className="flex items-center justify-between gap-2 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className={cn('tabular-nums', soon && 'text-muted-foreground')} title={soon ? 'Disponível em uma próxima fase' : undefined}>
-        {soon ? '—' : value}
+      <dd className={cn('tabular-nums', muted && 'text-muted-foreground')} title={title}>
+        {value}
+      </dd>
+    </div>
+  )
+}
+
+/** Saúde financeira da obra: custo (contas a pagar) ÷ valor do contrato. */
+function HealthLine({ project: p }: { project: Project }) {
+  const percent = p.cost_total == null ? null : costPercent(p.cost_total, p.contract_value)
+  if (percent === null) {
+    return <Line label="Saúde financeira" value="—" muted title={p.cost_total == null ? NO_PERMISSION : 'Informe o valor do contrato da obra'} />
+  }
+  const h = healthOf(percent)
+  return (
+    <div className="flex items-center justify-between gap-2 text-sm">
+      <dt className="text-muted-foreground">Saúde financeira</dt>
+      <dd className="tabular-nums">
+        <StatusBadge tone={h.tone}>{h.label} · {percent}%</StatusBadge>
       </dd>
     </div>
   )
@@ -332,8 +354,8 @@ function ProjectCard({ project: p, onOpen, menu }: { project: Project; onOpen: (
         <span>{p.elapsed_days ?? 0} dias decorridos</span>
       </div>
       <dl className="mb-4 space-y-1.5 border-t pt-3">
-        <Line label="Saúde financeira" soon />
-        <Line label="Valor apropriado" soon />
+        <HealthLine project={p} />
+        <Line label="Valor apropriado" value={p.cost_paid == null ? '—' : brl(p.cost_paid)} muted={p.cost_paid == null} title={p.cost_paid == null ? NO_PERMISSION : 'Contas a pagar da obra já pagas'} />
         <Line label="Previsão de entrega" value={formatDateOrDash(p.expected_end_date)} />
         <Line label="Atividades atrasadas" value={String(p.late_tasks ?? '—')} />
         <Line label="Efetivos na obra" value={String(p.active_members ?? 0)} />

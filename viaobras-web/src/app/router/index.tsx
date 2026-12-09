@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppLayout } from '@/app/layouts/AppLayout'
 import { ErrorState } from '@/components/feedback/states'
 import { AcceptInvitationPage } from '@/features/auth/AcceptInvitationPage'
@@ -20,7 +20,6 @@ import { DiaryPrintPage } from '@/features/diary/DiaryPrintPage'
 import { InvitationsPage } from '@/features/members/InvitationsPage'
 import { MembersPage } from '@/features/members/MembersPage'
 import { FinancePage } from '@/features/finance/FinancePage'
-import { ModulePage } from '@/features/modules/ModulePage'
 import { EmailSettingsPage } from '@/features/platform/EmailSettingsPage'
 import { OrganizationsPage } from '@/features/platform/OrganizationsPage'
 import { registryRoutes } from '@/features/registry/routes'
@@ -31,7 +30,6 @@ import { ReceiptPage } from '@/features/supplies/ReceiptPage'
 import { QuotationPage } from '@/features/supplies/QuotationPage'
 import { SuppliesPage } from '@/features/supplies/SuppliesPage'
 
-const m = (title: string, description: string) => <ModulePage title={title} description={description} />
 
 export const router = createBrowserRouter([
   {
@@ -90,8 +88,8 @@ export const router = createBrowserRouter([
                   { path: 'suprimentos/recebimentos/:uuid', element: <ReceiptPage /> },
                 ],
               },
-              { path: 'contratos', element: m('Contratos', 'Contratos com clientes e fornecedores.') },
-              { path: 'planejamento', element: m('Planejamento', 'Cronogramas, dependências e linha de base.') },
+              { path: 'contratos', element: <Navigate to="/obras" replace /> },
+              { path: 'planejamento', element: <Navigate to="/obras" replace /> },
               {
                 element: <RequirePermission permission="diary.view" />,
                 children: [
@@ -99,8 +97,8 @@ export const router = createBrowserRouter([
                   { path: 'diario-de-obras/:uuid', element: <DiaryDetailPage /> },
                 ],
               },
-              { path: 'medicoes', element: m('Medições', 'Medições físicas e contratuais.') },
-              { path: 'compras', element: m('Compras', 'Cotações, pedidos de compra e recebimentos.') },
+              { path: 'medicoes', element: <Navigate to="/obras" replace /> },
+              { path: 'compras', element: <Navigate to="/suprimentos" replace /> },
               {
                 element: <RequirePermission permission="stock.view" />,
                 children: [{ path: 'estoque', element: <StockPage /> }],
@@ -109,8 +107,8 @@ export const router = createBrowserRouter([
                 element: <RequirePermission permission="finance.view" />,
                 children: [{ path: 'financeiro', element: <FinancePage /> }],
               },
-              { path: 'documentos', element: m('Documentos', 'Documentos versionados por obra e contrato.') },
-              { path: 'relatorios', element: m('Relatórios', 'Relatórios gerenciais e operacionais.') },
+              { path: 'documentos', element: <Navigate to="/" replace /> },
+              { path: 'relatorios', element: <Navigate to="/" replace /> },
               { path: 'sem-permissao', element: <NoPermissionPage /> },
               { path: '*', element: <ErrorState error={new Error('Página não encontrada.')} /> },
             ],

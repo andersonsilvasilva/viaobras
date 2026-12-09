@@ -82,6 +82,7 @@ class ProjectController extends Controller
 
         $response = $this->paginated($query, $request, ProjectResource::class);
         $payload = $response->getData(true);
+        $payload['totals'] = $this->indicators->totals($request->user(), $this->access->visible(Project::query(), $request->user()));
         $levels = $this->levels($request->user(), array_column($payload['data'], 'uuid'));
         foreach ($payload['data'] as &$row) {
             $row['access_level'] = $levels[$row['uuid']] ?? null;

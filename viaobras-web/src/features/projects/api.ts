@@ -33,6 +33,28 @@ export interface Member {
   ended_on: string | null
 }
 
+/** Totais do topo da lista de obras; cada bloco vem nulo sem a permissão do módulo. */
+export interface ProjectTotals {
+  expenses_open: string | null
+  expenses_due_today: string | null
+  revenues_open: string | null
+  revenues_due_today: string | null
+  health: { cost: string; contract: string; percent: number } | null
+  orders_open: number | null
+}
+
+export type HealthTone = 'success' | 'warning' | 'danger'
+
+/** Saúde financeira: custo ÷ valor do contrato. Até 80% saudável, até 100% atenção, acima disso, acima do contrato. */
+export function healthOf(percent: number): { label: string; tone: HealthTone } {
+  if (percent <= 80) return { label: 'Saudável', tone: 'success' }
+  if (percent <= 100) return { label: 'Atenção', tone: 'warning' }
+  return { label: 'Acima do contrato', tone: 'danger' }
+}
+
+export const costPercent = (cost: string, contract: string | null) =>
+  contract !== null && Number(contract) > 0 ? Math.round((Number(cost) / Number(contract)) * 100) : null
+
 export interface Project {
   uuid: string
   code: string
@@ -62,6 +84,11 @@ export interface Project {
   /** Só vêm para quem pode ver o diário (diary.view) e o planejamento (schedules.view). */
   diaries_count?: number
   late_tasks?: number
+  /** Custos da obra (contas a pagar não canceladas). Só vêm para quem pode ver o Financeiro (finance.view). */
+  cost_total?: string
+  cost_paid?: string
+  due_today?: string
+  paid_today?: string
   addresses?: Address[]
   phases?: Phase[]
   members?: Member[]
@@ -85,7 +112,7 @@ const p = (uuid: string) => `${base}/${uuid}`
 const data = <T,>(r: { data: T }) => r.data
 
 export const projectsApi = {
-  list: (query?: Query) => http<Page<Project>>(base, { query }),
+  list: (query?: Query) => http<Page<Project> & { totals?: ProjectTotals }>(base, { query }),
   get: (uuid: string) => http<{ data: Project }>(p(uuid)).then(data),
   create: (body: Record<string, unknown>) => http<{ data: Project }>(base, { method: 'POST', body }).then(data),
   update: (uuid: string, body: Record<string, unknown>) => http<{ data: Project }>(p(uuid), { method: 'PUT', body }).then(data),

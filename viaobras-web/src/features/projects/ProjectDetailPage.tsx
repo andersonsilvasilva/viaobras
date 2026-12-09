@@ -29,6 +29,8 @@ import { projectBody, projectFields, projectToForm, regimeOptions, useProjectLoo
 import { maskCno } from '@/utils/masks'
 import {
   atLeast,
+  costPercent,
+  healthOf,
   levelOptions,
   projectsApi,
   statusName,
@@ -300,13 +302,26 @@ export function ProjectDetailPage() {
  * aparecem com "—" e "em breve", nunca com valor inventado. RDOs e atrasadas só vêm da API para quem pode vê-los.
  */
 function OverviewTab({ project }: { project: Project }) {
-  const soon = (phase: string) => ({ value: '—', hint: `em breve: ${phase}` })
+  const noFinance = { value: '—', hint: 'sem permissão para ver o Financeiro' }
+  const cost = project.cost_total
+  const percent = cost == null ? null : costPercent(cost, project.contract_value)
+  const health = percent === null ? null : healthOf(percent)
+  const brl = (v: string) => formatCurrency(Number(v))
   const groups: [string, { label: string; value: string; hint?: string; bar?: boolean }[]][] = [
     [
       'Financeiro',
       [
-        { label: 'Saúde financeira', ...soon('Financeiro') },
-        { label: 'Custo total da obra', ...soon('Financeiro') },
+        cost == null
+          ? { label: 'Saúde financeira', ...noFinance }
+          : health === null
+            ? { label: 'Saúde financeira', value: '—', hint: 'informe o valor do contrato' }
+            : { label: 'Saúde financeira', value: `${health.label} · ${percent}%`, hint: 'custo ÷ valor do contrato' },
+        cost == null
+          ? { label: 'Custo total da obra', ...noFinance }
+          : { label: 'Custo total da obra', value: brl(cost), hint: `${brl(project.cost_paid ?? '0')} pago · ${brl(String(Number(cost) - Number(project.cost_paid ?? 0)))} a pagar` },
+        project.due_today == null
+          ? { label: 'Despesas do dia', ...noFinance }
+          : { label: 'Despesas do dia', value: brl(project.due_today), hint: `a vencer hoje · ${brl(project.paid_today ?? '0')} pago hoje` },
         { label: 'Valor do contrato', value: project.contract_value ? formatCurrency(Number(project.contract_value)) : '—' },
       ],
     ],
