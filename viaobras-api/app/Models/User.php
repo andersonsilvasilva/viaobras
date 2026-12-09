@@ -51,6 +51,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'status' => UserStatus::class,
+            'menu_order' => 'array',
         ];
     }
 

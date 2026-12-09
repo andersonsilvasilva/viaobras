@@ -6,6 +6,7 @@ use App\Models\Budget;
 use App\Models\BudgetVersion;
 use App\Models\ConstructionDiary;
 use App\Models\Contract;
+use App\Models\Employee;
 use App\Models\Measurement;
 use App\Models\Project;
 use App\Models\PurchaseRequest;
@@ -45,6 +46,7 @@ final class OverviewService
         private readonly PurchasingAccess $purchasing,
         private readonly DiaryAccess $diaries,
         private readonly FinanceSummary $finance,
+        private readonly OverviewCharts $charts,
     ) {}
 
     /** @return array<string, mixed> */
@@ -61,7 +63,9 @@ final class OverviewService
             'measurements' => $user->can('measurements.view') ? $this->measurements($user) : null,
             'supplies' => $user->can('supplies.view') ? $this->supplies($user) : null,
             'diaries' => $user->can('diary.view') ? $this->diaries($user, $today) : null,
-            'finance' => $user->can('finance.view') ? Arr::only($this->finance->for($user, withCashFlow: false), ['payables', 'receivables', 'balance']) : null,
+            'finance' => $user->can('finance.view') ? Arr::only($this->finance->for($user), ['payables', 'receivables', 'balance', 'cash_flow']) : null,
+            'employees' => $user->can('employees.view') ? ['active' => Employee::query()->where('status', 'active')->count()] : null,
+            'charts' => $this->charts->for($user, $today),
         ];
     }
 

@@ -8,6 +8,9 @@ export interface AuthContextValue {
   login: (email: string, password: string) => Promise<Me>
   logout: () => Promise<void>
   selectTenant: (uuid: string) => Promise<Me>
+  /** Ordem do menu lateral escolhida pela pessoa (vazia = padrão). */
+  menuOrder: string[]
+  saveMenuOrder: (order: string[]) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

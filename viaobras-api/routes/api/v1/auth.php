@@ -17,6 +17,7 @@ Route::prefix('auth')->name('auth.')->group(function (): void {
     Route::middleware('authenticated')->group(function (): void {
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('me', [AuthController::class, 'me'])->name('me');
+        Route::put('preferences', [AuthController::class, 'updatePreferences'])->name('preferences');
         Route::get('tenants', [AuthController::class, 'tenants'])->name('tenants');
         Route::post('logout-others', [AuthController::class, 'logoutOthers'])->middleware('throttle:login')->name('logout-others');
     });

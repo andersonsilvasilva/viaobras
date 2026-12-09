@@ -24,6 +24,7 @@ import { EmailSettingsPage } from '@/features/platform/EmailSettingsPage'
 import { OrganizationsPage } from '@/features/platform/OrganizationsPage'
 import { registryRoutes } from '@/features/registry/routes'
 import { RequestDetailPage } from '@/features/supplies/RequestDetailPage'
+import { SettingsPage } from '@/features/settings/SettingsPage'
 import { StockPage } from '@/features/stock/StockPage'
 import { OrderDetailPage } from '@/features/supplies/OrderDetailPage'
 import { ReceiptPage } from '@/features/supplies/ReceiptPage'
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
               },
               { path: 'orcamento-inteligente', element: <SmartBudgetPage /> },
               { path: 'primeiros-passos', element: <GettingStartedPage /> },
+              { path: 'configuracoes', element: <SettingsPage /> },
               {
                 element: <RequirePermission permission="members.view" />,
                 children: [

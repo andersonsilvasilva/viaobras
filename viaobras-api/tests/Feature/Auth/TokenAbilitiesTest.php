@@ -219,7 +219,7 @@ it('a revogação é individual: revogar um token não afeta os outros', functio
 // ---------------------------------------------------------------- nenhum token contorna o SetTenantContext
 it('TODA rota de negócio passa pelo SetTenantContext (estrutural: rota nova sem o grupo quebra este teste)', function () {
     $publicas = ['api/v1/health', 'api/v1/health/ready', 'api/v1/auth/login', 'api/v1/auth/forgot-password', 'api/v1/auth/reset-password', 'api/v1/invitations/accept'];
-    $semTenant = ['api/v1/auth/logout', 'api/v1/auth/me', 'api/v1/auth/tenants', 'api/v1/auth/logout-others', 'api/v1/session/tenant'];
+    $semTenant = ['api/v1/auth/logout', 'api/v1/auth/me', 'api/v1/auth/tenants', 'api/v1/auth/logout-others', 'api/v1/auth/preferences', 'api/v1/session/tenant'];
 
     $naoProtegidas = [];
     $cobertas = 0;
@@ -248,7 +248,7 @@ it('TODA rota de negócio passa pelo SetTenantContext (estrutural: rota nova sem
 });
 
 it('as rotas sem tenant exigem autenticação e nunca devolvem dados de negócio', function () {
-    foreach (['api/v1/auth/logout', 'api/v1/auth/me', 'api/v1/auth/tenants', 'api/v1/auth/logout-others', 'api/v1/session/tenant'] as $uri) {
+    foreach (['api/v1/auth/logout', 'api/v1/auth/me', 'api/v1/auth/tenants', 'api/v1/auth/logout-others', 'api/v1/auth/preferences', 'api/v1/session/tenant'] as $uri) {
         $route = collect(Route::getRoutes())->first(fn ($r) => $r->uri() === $uri);
         $middleware = Route::resolveMiddleware($route->gatherMiddleware());
 

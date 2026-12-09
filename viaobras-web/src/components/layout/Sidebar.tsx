@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, LogOut, Loader2 } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, LogOut, Loader2, Settings } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ThemeButton, ThemeToggle } from '@/components/layout/ThemeToggle'
+import { applyMenuOrder } from '@/app/menu-order'
 import { filterNavigation, firstPath, navigation, type NavNode } from '@/app/navigation'
 import { useToast } from '@/app/providers/ToastProvider'
 import { useAuth } from '@/features/auth/auth-context'
@@ -36,9 +37,9 @@ function containsPath(node: NavNode, pathname: string): boolean {
 
 /** Menu lateral no padrão G2/G3: organização no topo, grupos em até 3 níveis, cartão do usuário no rodapé. */
 export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
-  const { can } = useAuth()
+  const { can, menuOrder } = useAuth()
   const { pathname } = useLocation()
-  const items = useMemo(() => filterNavigation(navigation, can), [can])
+  const items = useMemo(() => applyMenuOrder(filterNavigation(navigation, can), menuOrder), [can, menuOrder])
   const [toggled, setToggled] = useState<Record<string, boolean>>(readToggled)
 
   // grupos que contêm o item ativo abrem por padrão; a escolha manual do usuário prevalece
@@ -338,6 +339,9 @@ function UserCard({ collapsed }: { collapsed: boolean }) {
           <span className="text-sidebar-foreground/70 block truncate text-xs">{me.user.email}</span>
         </span>
       )}
+      <Link to="/configuracoes" aria-label="Configurações" title="Configurações" className={cn('hover:bg-sidebar-accent rounded-lg p-1.5', collapsed && 'hidden')}>
+        <Settings className="size-4" />
+      </Link>
       <button type="button" onClick={exit} aria-label="Sair" title="Sair" className={cn('hover:bg-sidebar-accent rounded-lg p-1.5', collapsed && 'hidden')}>
         <LogOut className="size-4" />
       </button>

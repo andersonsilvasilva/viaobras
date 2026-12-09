@@ -99,6 +99,7 @@ export function firstPath(node: NavNode): string | undefined {
 /** Nome amigável por segmento de rota, usado pelo Breadcrumb. */
 export const routeLabels: Record<string, string> = {
   'primeiros-passos': 'Primeiros passos',
+  configuracoes: 'Configurações',
   cadastros: 'Cadastros',
   empresas: 'Empresas',
   clientes: 'Clientes',

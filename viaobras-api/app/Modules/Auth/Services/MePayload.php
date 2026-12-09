@@ -50,6 +50,7 @@ final class MePayload
             'tenants' => $memberships->map(fn (TenantUser $m) => $this->tenantArray($m->tenant))->values()->all(),
             'active_tenant' => $active,
             'permissions' => $permissions,
+            'preferences' => ['menu_order' => $user->menu_order ?? []],
             'is_platform_admin' => ! $this->resolver->isTokenRequest($user) && PlatformAdmin::is($user),
         ];
     }

@@ -1,17 +1,33 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, BookOpenCheck, Calculator, CheckCircle2, Clock, HandCoins, HardHat, Hourglass, Landmark, ReceiptText } from 'lucide-react'
+import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, BookOpenCheck, Calculator, CheckCircle2, PiggyBank, Users, Wallet, Clock, HandCoins, HardHat, Hourglass, Landmark, ReceiptText } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Panel } from '@/components/data-display/DataTable'
 import { ProgressIndicator, StatCard, StatusBadge } from '@/components/data-display/indicators'
 import { QueryBoundary } from '@/components/feedback/QueryBoundary'
 import { buttonVariants } from '@/components/ui/button'
-import { formatCompactCurrency, formatDateOrDash } from '@/utils/format'
+import { formatCompactCurrency, formatCurrency, formatDateOrDash } from '@/utils/format'
 import { attentionItems, overviewApi, statusInfo, type Overview } from './api'
 import { DashboardHero } from './DashboardHero'
 
 const axis = { fontSize: 12, fill: 'var(--muted-foreground)' }
 const money = (value: string) => formatCompactCurrency(Number(value))
+const pieColors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--warning)']
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const monthLabel = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] ?? ym
+const tip = (v: unknown) => formatCurrency(Number(v))
+const mi = (v: unknown) => String(Math.round((Number(v) / 1_000_000) * 10) / 10).replace('.', ',')
+const accumulate = (values: number[]) => values.reduce<number[]>((acc, v) => [...acc, (acc.at(-1) ?? 0) + v], [])
+
+function ChartBox({ label, empty, children }: { label: string; empty: boolean; children: React.ReactElement }) {
+  return empty ? (
+    <p className="text-muted-foreground p-4 text-sm">Sem dados ainda.</p>
+  ) : (
+    <div className="h-64 p-3" role="img" aria-label={label}>
+      <ResponsiveContainer>{children}</ResponsiveContainer>
+    </div>
+  )
+}
 
 export function DashboardPage() {
   const query = useQuery({ queryKey: ['overview'], queryFn: overviewApi.get })
@@ -25,7 +41,11 @@ export function DashboardPage() {
 }
 
 function OverviewContent({ data }: { data: Overview }) {
-  const { projects, schedule, budgets, contracts, supplies, diaries, finance } = data
+  const { projects, schedule, budgets, contracts, supplies, diaries, finance, charts, employees } = data
+  const cash = finance?.cash_flow ?? null
+  const totals = charts.budget_totals
+  const spent = totals ? Number(totals.actual) : 0
+  const planned = totals ? Number(totals.budget) : 0
   const attention = attentionItems(data)
 
   return (
@@ -37,96 +57,203 @@ function OverviewContent({ data }: { data: Overview }) {
         </Panel>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {projects && (
           <>
-            <StatCard label="Total de obras" value={String(projects.total)} icon={HardHat} />
-            <StatCard label="Em andamento" value={String(projects.in_progress)} icon={Clock} />
-            <StatCard label="Em atraso" value={String(projects.late)} icon={AlertTriangle} hint={schedule ? `${schedule.late_tasks} atividade(s) vencida(s)` : undefined} />
-            <StatCard label="Concluídas" value={String(projects.completed)} icon={CheckCircle2} />
+            <StatCard label="Total de obras" to="/obras" value={String(projects.total)} icon={HardHat} />
+            <StatCard label="Em andamento" to="/obras" value={String(projects.in_progress)} icon={Clock} />
+            <StatCard label="Concluídas" to="/obras" value={String(projects.completed)} icon={CheckCircle2} />
+            <StatCard label="Em atraso" to="/obras" value={String(projects.late)} icon={AlertTriangle} hint={schedule ? `${schedule.late_tasks} atividade(s) vencida(s)` : undefined} />
           </>
         )}
-        {budgets && (
-          <StatCard label="Orçamentos aprovados" value={money(budgets.approved_value)} icon={Calculator} hint={`${budgets.approved} de ${budgets.total} orçamento(s)`} />
+        {supplies && <StatCard label="Solicitações pendentes" to="/suprimentos" value={String(supplies.pending)} icon={Hourglass} hint={`${supplies.urgent} urgente(s)`} />}
+        {totals && (
+          <>
+            <StatCard label="Orçamento total" to="/orcamentos" value={money(totals.budget)} icon={Calculator} hint={budgets ? `${budgets.approved} aprovado(s)` : undefined} />
+            <StatCard label="Custo realizado" to="/financeiro?aba=pagar" value={money(totals.actual)} icon={Wallet} hint={planned > 0 ? `${Math.round((spent / planned) * 100)}% do orçado` : undefined} />
+            <StatCard label="Saldo orçamentário" to="/orcamentos" value={formatCompactCurrency(planned - spent)} icon={PiggyBank} />
+          </>
         )}
         {finance && (
           <>
-            {finance.balance !== null && <StatCard label="Saldo em contas" value={money(finance.balance)} icon={Landmark} />}
-            <StatCard label="A pagar" value={money(finance.payables.open.value)} icon={ArrowUpCircle} hint={`vencido: ${money(finance.payables.overdue.value)}`} />
-            <StatCard label="A receber" value={money(finance.receivables.open.value)} icon={ArrowDownCircle} hint={`vencido: ${money(finance.receivables.overdue.value)}`} />
+            <StatCard label="Contas a pagar" to="/financeiro?aba=pagar" value={money(finance.payables.open.value)} icon={ArrowUpCircle} hint={`vencido: ${money(finance.payables.overdue.value)}`} />
+            <StatCard label="Contas a receber" to="/financeiro?aba=receber" value={money(finance.receivables.open.value)} icon={ArrowDownCircle} hint={`vencido: ${money(finance.receivables.overdue.value)}`} />
+            {finance.balance !== null && <StatCard label="Saldo em contas" to="/financeiro" value={money(finance.balance)} icon={Landmark} />}
           </>
         )}
         {contracts && (
           <>
-            <StatCard label="Contratos com clientes" value={money(contracts.customer.value)} icon={HandCoins} hint={`${contracts.customer.active} ativo(s)`} />
-            <StatCard label="Contratos com fornecedores" value={money(contracts.supplier.value)} icon={ReceiptText} hint={`${contracts.supplier.active} ativo(s)`} />
+            <StatCard label="Contratos com clientes" to="/contratos" value={money(contracts.customer.value)} icon={HandCoins} hint={`${contracts.customer.active} ativo(s)`} />
+            <StatCard label="Contratos com fornecedores" to="/contratos" value={money(contracts.supplier.value)} icon={ReceiptText} hint={`${contracts.supplier.active} ativo(s)`} />
           </>
         )}
-        {supplies && <StatCard label="Solicitações pendentes" value={String(supplies.pending)} icon={Hourglass} hint={`${supplies.urgent} urgente(s)`} />}
-        {diaries && <StatCard label="RDOs enviados" value={String(diaries.submitted)} icon={BookOpenCheck} hint={`${diaries.drafts} rascunho(s)`} />}
+        {employees && <StatCard label="Funcionários ativos" to="/cadastros/funcionarios" value={String(employees.active)} icon={Users} />}
+        {diaries && <StatCard label="RDOs enviados" to="/diario-de-obras" value={String(diaries.submitted)} icon={BookOpenCheck} hint={`${diaries.drafts} rascunho(s)`} />}
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
-        {projects && (
-          <Panel title="Obras em aberto" className="lg:col-span-2">
-            {projects.open.length === 0 ? (
-              <p className="text-muted-foreground p-4 text-sm">Nenhuma obra em aberto.</p>
-            ) : (
-              <ul className="divide-y">
-                {projects.open.map((p) => (
-                  <li key={p.uuid} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                    <div className="min-w-0">
-                      <Link to={`/obras/${p.uuid}`} className="link-text block text-sm font-medium break-words">{p.name}</Link>
-                      <p className="text-muted-foreground text-xs">
-                        {p.code} · término previsto {formatDateOrDash(p.expected_end_date)}
-                        {p.late_tasks ? ` · ${p.late_tasks} atividade(s) vencida(s)` : ''}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <ProgressIndicator value={p.progress} label={`Progresso de ${p.name}`} />
-                      <StatusBadge tone={p.late ? 'danger' : statusInfo(p.status).tone}>{p.late ? 'Em atraso' : statusInfo(p.status).label}</StatusBadge>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        )}
-
-        <div className="flex flex-col gap-4">
-          <Panel title="Precisa de atenção">
-            {attention.length === 0 ? (
-              <p className="text-muted-foreground p-4 text-sm">Nada pendente.</p>
-            ) : (
-              <ul className="divide-y">
-                {attention.map((a) => (
-                  <li key={a.key}>
-                    <Link to={a.to} className="hover:bg-muted flex items-start gap-3 px-4 py-3 text-sm">
-                      <StatusBadge tone={a.tone}>{a.tone === 'danger' ? 'Crítico' : a.tone === 'warning' ? 'Atenção' : 'Info'}</StatusBadge>
-                      <span>{a.text}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-
-          {projects && projects.total > 0 && (
-            <Panel title="Obras por situação">
-              <div className="h-56 p-3" role="img" aria-label={`Obras por situação: ${projects.by_status.map((s) => `${statusInfo(s.status).label} ${s.total}`).join(', ')}`}>
-                <ResponsiveContainer>
-                  <BarChart data={projects.by_status.map((s) => ({ name: statusInfo(s.status).label, total: s.total }))} layout="vertical" margin={{ left: 12 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
-                    <XAxis type="number" allowDecimals={false} tick={axis} />
-                    <YAxis type="category" dataKey="name" width={108} tick={axis} />
-                    <Tooltip />
-                    <Bar dataKey="total" name="Obras" fill="var(--chart-1)" radius={[0, 4, 4, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+      {(cash || charts.budget_vs_actual) && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {cash && (
+            <Panel title="Evolução financeira (R$ milhões)">
+              <ChartBox label="Resultado financeiro por mês, previsto e realizado" empty={cash.length === 0}>
+                <LineChart data={(() => {
+                  const prev = accumulate(cash.map((m) => Number(m.forecast_in) - Number(m.forecast_out)))
+                  const real = accumulate(cash.map((m) => Number(m.realized_in) - Number(m.realized_out)))
+                  return cash.map((m, i) => ({ name: monthLabel(m.month), Previsto: prev[i], Realizado: real[i] }))
+                })()}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis dataKey="name" tick={axis} />
+                  <YAxis tick={axis} tickFormatter={mi} width={48} />
+                  <Tooltip formatter={tip} />
+                  <Legend />
+                  <Line type="monotone" dataKey="Previsto" stroke="var(--chart-3)" strokeWidth={2} dot={{ r: 3 }} />
+                  <Line type="monotone" dataKey="Realizado" stroke="var(--chart-1)" strokeWidth={2.5} dot={{ r: 3 }} />
+                </LineChart>
+              </ChartBox>
+            </Panel>
+          )}
+          {charts.budget_vs_actual && (
+            <Panel title="Orçamento × realizado por obra (R$ milhões)">
+              <ChartBox label="Orçamento aprovado e custo realizado por obra" empty={charts.budget_vs_actual.length === 0}>
+                <BarChart data={charts.budget_vs_actual.map((r) => ({ name: r.project, Orçado: Number(r.budget), Realizado: Number(r.actual) }))}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis dataKey="name" tick={axis} />
+                  <YAxis tick={axis} tickFormatter={mi} width={48} />
+                  <Tooltip formatter={tip} />
+                  <Legend />
+                  <Bar dataKey="Orçado" fill="var(--chart-4)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Realizado" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ChartBox>
             </Panel>
           )}
         </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        {projects && (
+          <Panel title="Obras por situação">
+            <ChartBox label={`Obras por situação: ${projects.by_status.map((s) => `${statusInfo(s.status).label} ${s.total}`).join(', ')}`} empty={projects.total === 0}>
+              <PieChart>
+                <Pie data={projects.by_status.map((s) => ({ name: statusInfo(s.status).label, value: s.total }))} dataKey="value" nameKey="name" innerRadius={50} outerRadius={85} paddingAngle={2}>
+                  {projects.by_status.map((s, i) => <Cell key={s.status} fill={pieColors[i % pieColors.length]} />)}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ChartBox>
+          </Panel>
+        )}
+        {charts.monthly_performance && (
+          <Panel title="Desempenho mensal (atividades concluídas)">
+            <ChartBox label="Atividades do cronograma concluídas por mês" empty={charts.monthly_performance.every((m) => m.completed === 0)}>
+              <BarChart data={charts.monthly_performance.map((m) => ({ name: monthLabel(m.month), Concluídas: m.completed }))}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="name" tick={axis} />
+                <YAxis allowDecimals={false} tick={axis} width={32} />
+                <Tooltip />
+                <Bar dataKey="Concluídas" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ChartBox>
+          </Panel>
+        )}
+        {charts.cost_distribution && (
+          <Panel title="Distribuição de custos">
+            <ChartBox label="Custos por categoria" empty={charts.cost_distribution.length === 0}>
+              <PieChart>
+                <Pie data={charts.cost_distribution.map((c) => ({ name: c.name, value: Number(c.value) }))} dataKey="value" nameKey="name" innerRadius={50} outerRadius={85} paddingAngle={2}>
+                  {charts.cost_distribution.map((c, i) => <Cell key={c.name} fill={pieColors[i % pieColors.length]} />)}
+                </Pie>
+                <Tooltip formatter={tip} />
+                <Legend />
+              </PieChart>
+            </ChartBox>
+          </Panel>
+        )}
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {charts.recent_projects && (
+          <Panel title="Obras recentes">
+            {charts.recent_projects.length === 0 ? (
+              <p className="text-muted-foreground p-4 text-sm">Nenhuma obra cadastrada.</p>
+            ) : (
+              <ul className="divide-y">
+                {charts.recent_projects.map((p) => (
+                  <li key={p.uuid} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <Link to={`/obras/${p.uuid}`} className="link-text block text-sm font-medium break-words">{p.name}</Link>
+                      <p className="text-muted-foreground text-xs">{p.code}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <ProgressIndicator value={p.progress} label={`Progresso de ${p.name}`} />
+                      <StatusBadge tone={statusInfo(p.status).tone}>{statusInfo(p.status).label}</StatusBadge>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
+
+        <Panel title="Alertas — precisa de atenção">
+          {attention.length === 0 ? (
+            <p className="text-muted-foreground p-4 text-sm">Nada pendente.</p>
+          ) : (
+            <ul className="divide-y">
+              {attention.map((a) => (
+                <li key={a.key}>
+                  <Link to={a.to} className="hover:bg-muted flex items-start gap-3 px-4 py-3 text-sm">
+                    <StatusBadge tone={a.tone}>{a.tone === 'danger' ? 'Crítico' : a.tone === 'warning' ? 'Atenção' : 'Info'}</StatusBadge>
+                    <span>{a.text}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        {charts.pending_tasks && (
+          <Panel title="Atividades pendentes">
+            {charts.pending_tasks.length === 0 ? (
+              <p className="text-muted-foreground p-4 text-sm">Nenhuma atividade vencida.</p>
+            ) : (
+              <ul className="divide-y">
+                {charts.pending_tasks.map((t, i) => (
+                  <li key={i} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium break-words">{t.name}</p>
+                      <Link to={`/obras/${t.project.uuid}`} className="link-text text-xs">{t.project.name}</Link>
+                    </div>
+                    <StatusBadge tone="danger">venceu em {formatDateOrDash(t.planned_end)}</StatusBadge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
+
+        {charts.recent_transactions && (
+          <Panel title="Últimas movimentações">
+            {charts.recent_transactions.length === 0 ? (
+              <p className="text-muted-foreground p-4 text-sm">Nenhuma movimentação.</p>
+            ) : (
+              <ul className="divide-y">
+                {charts.recent_transactions.map((t, i) => (
+                  <li key={i} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="font-medium break-words">{t.description ?? '—'}</p>
+                      <p className="text-muted-foreground text-xs">{formatDateOrDash(t.occurred_on)}</p>
+                    </div>
+                    <span className={t.direction === 'in' ? 'text-success-strong font-medium' : 'text-destructive font-medium'}>
+                      {t.direction === 'in' ? '+' : '−'} {formatCurrency(Number(t.amount))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
       </div>
     </div>
   )

@@ -16,6 +16,8 @@ export interface Me {
   permissions: string[] | null
   /** Administrador da plataforma (lista do servidor): independe da organização. */
   is_platform_admin?: boolean
+  /** Preferências pessoais, valem em qualquer organização. */
+  preferences?: { menu_order: string[] }
 }
 
 export interface AcceptedInvitation {
@@ -26,6 +28,7 @@ export interface AcceptedInvitation {
 export const authService = {
   me: () => http<Me>('/auth/me'),
   login: (email: string, password: string) => http<Me>('/auth/login', { method: 'POST', body: { email, password } }),
+  savePreferences: (menu_order: string[]) => http<Me>('/auth/preferences', { method: 'PUT', body: { menu_order } }),
   logout: () => http<void>('/auth/logout', { method: 'POST' }),
   selectTenant: (tenantUuid: string) => http<Me>('/session/tenant', { method: 'POST', body: { tenant_uuid: tenantUuid } }),
   forgotPassword: (email: string) => http<{ message: string }>('/auth/forgot-password', { method: 'POST', body: { email } }),

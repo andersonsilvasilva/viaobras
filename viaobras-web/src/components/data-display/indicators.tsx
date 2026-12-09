@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 
 export type StatusTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger'
@@ -26,11 +27,13 @@ interface StatCardProps {
   icon?: LucideIcon
   hint?: string
   trend?: { value: string; positive: boolean }
+  /** Atalho: o cartão inteiro vira link. */
+  to?: string
 }
 
-export function StatCard({ label, value, icon: Icon, hint, trend }: StatCardProps) {
-  return (
-    <div className="bg-card shadow-card rounded-xl border p-4">
+export function StatCard({ label, value, icon: Icon, hint, trend, to }: StatCardProps) {
+  const card = (
+    <div className={cn('bg-card shadow-card h-full rounded-xl border p-4', to && 'hover:border-primary transition-colors')}>
       <div className="flex items-start justify-between gap-2">
         <p className="text-muted-foreground text-sm">{label}</p>
         {Icon && (
@@ -47,6 +50,13 @@ export function StatCard({ label, value, icon: Icon, hint, trend }: StatCardProp
         {hint && <span className="text-muted-foreground">{hint}</span>}
       </div>
     </div>
+  )
+  return to ? (
+    <Link to={to} aria-label={`${label}: ${value}`} className="focus-visible:ring-ring block rounded-xl focus-visible:ring-2 focus-visible:outline-none">
+      {card}
+    </Link>
+  ) : (
+    card
   )
 }
 

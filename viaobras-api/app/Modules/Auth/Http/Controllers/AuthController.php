@@ -13,6 +13,7 @@ use App\Modules\Auth\Http\Requests\ForgotPasswordRequest;
 use App\Modules\Auth\Http\Requests\LoginRequest;
 use App\Modules\Auth\Http\Requests\LogoutOthersRequest;
 use App\Modules\Auth\Http\Requests\ResetPasswordRequest;
+use App\Modules\Auth\Http\Requests\UpdatePreferencesRequest;
 use App\Modules\Auth\Services\MePayload;
 use App\Modules\Shared\Exceptions\ApiException;
 use App\Modules\Tenancy\ActiveTenantResolver;
@@ -116,6 +117,16 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json($this->mePayload->build($request, $request->user()));
+    }
+
+    /** Preferências pessoais (hoje: ordem do menu lateral). Vale para o usuário em qualquer organização. */
+    public function updatePreferences(UpdatePreferencesRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $user->menu_order = array_values($request->validated('menu_order'));
+        $user->save();
+
+        return response()->json($this->mePayload->build($request, $user));
     }
 
     /** Vínculos ATIVOS do usuário (para a tela de seleção de tenant). */

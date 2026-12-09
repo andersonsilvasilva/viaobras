@@ -8,6 +8,7 @@ import { authService, type Me } from './auth-service'
 import { permissionsOf } from './permissions'
 
 const ME_KEY = ['auth', 'me'] as const
+const NO_ORDER: string[] = []
 
 /**
  * Sessão do usuário (T-02). A organização ativa e as permissões vêm SEMPRE do servidor (/auth/me);
@@ -63,6 +64,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // e descarta só os dados das demais telas.
           apply(null)
           client.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' })
+        }
+      },
+      menuOrder: query.data?.preferences?.menu_order ?? NO_ORDER,
+      saveMenuOrder: async (order) => {
+        const previous = client.getQueryData<Me | null>(ME_KEY)
+        // aparece na hora; se o servidor recusar, volta ao que era
+        if (previous) client.setQueryData(ME_KEY, { ...previous, preferences: { menu_order: order } })
+        try {
+          apply(await authService.savePreferences(order))
+        } catch (e) {
+          client.setQueryData(ME_KEY, previous)
+          throw e
         }
       },
       selectTenant: async (uuid) => {

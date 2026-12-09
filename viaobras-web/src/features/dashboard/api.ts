@@ -1,5 +1,5 @@
 import type { StatusTone } from '@/components/data-display/indicators'
-import type { Summary } from '@/features/finance/api'
+import type { CashMonth, Summary } from '@/features/finance/api'
 import { projectStatusMeta } from '@/features/shared'
 import { http } from '@/lib/http'
 
@@ -16,6 +16,16 @@ export interface OverviewProject {
   expected_end_date: string | null
   late: boolean
   late_tasks: number | null
+}
+
+export interface OverviewCharts {
+  budget_vs_actual: { project: string; budget: string; actual: string }[] | null
+  budget_totals: { budget: string; actual: string } | null
+  monthly_performance: { month: string; completed: number }[] | null
+  cost_distribution: { name: string; value: string }[] | null
+  recent_projects: { uuid: string; code: string; name: string; status: OverviewStatus; progress: number }[] | null
+  pending_tasks: { name: string; planned_end: string; percent: number; project: { uuid: string; name: string } }[] | null
+  recent_transactions: { kind: string; direction: 'in' | 'out'; amount: string; occurred_on: string; description: string | null }[] | null
 }
 
 type Contracts = { active: number; value: string }
@@ -36,7 +46,9 @@ export interface Overview {
   supplies: { pending: number; late: number; urgent: number; awaiting_my_approval: number } | null
   measurements: { submitted: number; awaiting_my_approval: number; to_bill: number | null } | null
   diaries: { drafts: number; submitted: number; awaiting_my_approval: number; projects_without_today: number } | null
-  finance: Pick<Summary, 'payables' | 'receivables' | 'balance'> | null
+  finance: (Pick<Summary, 'payables' | 'receivables' | 'balance'> & { cash_flow?: CashMonth[] | null }) | null
+  employees: { active: number } | null
+  charts: OverviewCharts
 }
 
 export const overviewApi = { get: () => http<{ data: Overview }>('/overview').then((r) => r.data) }

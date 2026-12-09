@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { filterNavigation, navigation } from '@/app/navigation'
 import { attentionItems, type Overview } from './api'
 
-const empty: Overview = { date: '2026-12-03', projects: null, schedule: null, budgets: null, contracts: null, supplies: null, diaries: null, finance: null, measurements: null }
+const empty: Overview = { date: '2026-12-03', projects: null, schedule: null, budgets: null, contracts: null, supplies: null, diaries: null, finance: null, measurements: null, employees: null, charts: { budget_vs_actual: null, budget_totals: null, monthly_performance: null, cost_distribution: null, recent_projects: null, pending_tasks: null, recent_transactions: null } }
 
 describe('Visão geral — o que precisa de atenção', () => {
   it('sem permissões ou sem pendências, a lista é vazia', () => {

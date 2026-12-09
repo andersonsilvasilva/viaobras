@@ -187,3 +187,17 @@ it('o login registra auth.login e last_login_at', function () {
     expect(AuditLog::query()->where('event', AuditEvent::AUTH_LOGIN)->where('user_id', $user->id)->exists())->toBeTrue()
         ->and(User::find($user->id)->last_login_at)->not->toBeNull();
 });
+
+// ---------------------------------------------------------------- preferências pessoais
+it('guarda a ordem do menu do usuário e devolve no /me', function () {
+    $user = Scenario::member($this->tenantA, 'admin');
+    $this->browser->login($user->email)->assertOk()->assertJsonPath('preferences.menu_order', []);
+
+    $this->browser->put('/api/v1/auth/preferences', ['menu_order' => ['Obras', 'Visão geral']])->assertOk()
+        ->assertJsonPath('preferences.menu_order', ['Obras', 'Visão geral']);
+    $this->browser->get('/api/v1/auth/me')->assertJsonPath('preferences.menu_order', ['Obras', 'Visão geral']);
+
+    $this->browser->put('/api/v1/auth/preferences', ['menu_order' => []])->assertOk()->assertJsonPath('preferences.menu_order', []);
+    $this->browser->put('/api/v1/auth/preferences', ['menu_order' => ['Obras', 'Obras']])->assertUnprocessable();
+    $this->browser->put('/api/v1/auth/preferences', [])->assertUnprocessable();
+});
