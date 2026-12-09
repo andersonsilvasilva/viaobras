@@ -15,7 +15,7 @@ import { getErrorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
 import { formatDateOrDash } from '@/utils/format'
 import { atLeast, canChangeStatus, projectsApi, statusName, statusTone, type Project } from './api'
-import { projectBody, projectFields, projectToForm, useProjectLookups } from './form'
+import { newProjectDefaults, projectBody, projectFields, projectToForm, useProjectLookups } from './form'
 
 type Situation = '' | 'active' | 'inactive'
 type View = 'grid' | 'list'
@@ -229,7 +229,7 @@ export function ProjectsListPage() {
           mode={form.row ? 'edit' : 'create'}
           fields={projectFields}
           lookups={lookups}
-          initial={form.row ? projectToForm(form.row) : {}}
+          initial={form.row ? projectToForm(form.row) : newProjectDefaults}
           onClose={() => setForm(null)}
           onSubmit={async (b) => {
             if (form.row) return projectsApi.update(form.row.uuid, projectBody(b))

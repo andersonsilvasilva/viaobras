@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { geocodeAddress } from '@/utils/geocode'
 import { applyMask, validateMask } from '@/utils/masks'
-import { projectBody } from './form'
+import { newProjectDefaults, projectBody } from './form'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -16,6 +16,10 @@ describe('cadastro da obra (A-47)', () => {
     const body = projectBody({ name: 'DEMO', postal_code: '78068-727', street: 'Rua DEMO', number: '10', complement: null, district: 'Centro', city: 'Cuiabá', state: 'MT' })
     expect(body).toEqual({ name: 'DEMO', site_address: { postal_code: '78068-727', street: 'Rua DEMO', number: '10', complement: null, district: 'Centro', city: 'Cuiabá', state: 'MT' } })
     expect(projectBody({ name: 'DEMO', street: null, city: 'Cuiabá' })).toEqual({ name: 'DEMO' })
+  })
+
+  it('obra nova já vem com progresso 0 e encargo sem desoneração (aceitos pela API)', () => {
+    expect(newProjectDefaults).toEqual({ progress: '0', social_charges_regime: 'without_relief' })
   })
 
   it('localização: endereço completo; se não achar, cai para a cidade; chamada sem cookies', async () => {

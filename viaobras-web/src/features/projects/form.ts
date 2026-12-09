@@ -46,6 +46,9 @@ export const projectFields: FieldDef[] = [
   { name: 'description', label: 'Descrição', type: 'textarea', full: true, more: true },
 ]
 
+/** Obra nova já vem com o caso mais comum: progresso zero e encargo social sem desoneração (editáveis em "Mais informações"). */
+export const newProjectDefaults: Record<string, string> = { progress: '0', social_charges_regime: 'without_relief' }
+
 export const useProjectLookups = () => ({ companies: useCompanyOptions(), customers: useCustomerOptions(), employees: useEmployeeOptions() })
 
 export function projectToForm(r: Project): Record<string, string> {
