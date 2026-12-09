@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatDate } from '@/utils/format'
-import { dayMinutes, hm, repeatText } from './api'
+import { commercialSchedule, dayMinutes, hm, repeatText } from './api'
 
 describe('calendário da obra', () => {
   it('descreve a repetição da exceção', () => {
@@ -18,5 +18,14 @@ describe('calendário da obra', () => {
     expect(dayMinutes({ start_1: null, end_1: null, start_2: null, end_2: null })).toBe(0)
     expect(hm(41 * 60)).toBe('41:00')
     expect(hm(270)).toBe('4:30')
+  })
+})
+
+describe('horário comercial pré-preenchido', () => {
+  it('segunda a sexta 8 h, sábado 5 h, domingo sem trabalho: 45 h na semana', () => {
+    const days = commercialSchedule()
+    expect(days).toHaveLength(7)
+    expect(days.map((d) => dayMinutes(d) / 60)).toEqual([0, 8, 8, 8, 8, 8, 5])
+    expect(days.reduce((s, d) => s + dayMinutes(d), 0)).toBe(45 * 60)
   })
 })

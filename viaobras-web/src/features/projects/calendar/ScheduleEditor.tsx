@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { RotateCcw, Save } from 'lucide-react'
+import { Clock, RotateCcw, Save } from 'lucide-react'
 import { useState } from 'react'
 import { useToast } from '@/app/providers/ToastProvider'
 import { Alert } from '@/components/feedback/Alert'
@@ -7,7 +7,7 @@ import { ErrorState, LoadingState } from '@/components/feedback/states'
 import { TextInput } from '@/components/forms/fields'
 import { Button } from '@/components/ui/button'
 import { getErrorMessage } from '@/lib/api-error'
-import { dayMinutes, hm, WEEKDAYS, type Schedule, type ScheduleInput } from './api'
+import { commercialSchedule, dayMinutes, hm, WEEKDAYS, type Schedule, type ScheduleInput } from './api'
 
 interface Props {
   queryKey: unknown[]
@@ -135,6 +135,9 @@ function ScheduleGrid({ queryKey, save, reset, canEdit, scope, data }: Props & {
               <RotateCcw className="size-4" /> Voltar ao padrão da empresa
             </Button>
           )}
+          <Button variant="outline" size="lg" onClick={() => setDays(commercialSchedule())} title="Segunda a sexta das 7h às 12h e das 13h às 16h; sábado das 7h às 12h. Só preenche: confira e clique em Salvar horário.">
+            <Clock className="size-4" /> Preencher horário comercial
+          </Button>
           <Button variant="outline" size="lg" onClick={() => setDays(empty())}>
             Limpar
           </Button>

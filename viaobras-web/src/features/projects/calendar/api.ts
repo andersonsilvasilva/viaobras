@@ -63,6 +63,14 @@ export const calendarApi = {
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 
+/** Horário comercial de obra: segunda a sexta das 7h às 12h e das 13h às 16h (8 h); sábado das 7h às 12h; domingo sem trabalho. */
+export function commercialSchedule(): ScheduleInput {
+  const weekday = { start_1: '07:00', end_1: '12:00', start_2: '13:00', end_2: '16:00' }
+  const saturday = { start_1: '07:00', end_1: '12:00', start_2: null, end_2: null }
+  const off = { start_1: null, end_1: null, start_2: null, end_2: null }
+  return [off, weekday, weekday, weekday, weekday, weekday, saturday].map((d) => ({ ...d }))
+}
+
 export const unitLabel: Record<RepeatUnit, [string, string]> = {
   day: ['dia', 'dias'],
   week: ['semana', 'semanas'],
