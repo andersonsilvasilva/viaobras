@@ -70,6 +70,11 @@ final class PermissionCatalog
         'supplies.quote' => 'supplies',
         'supplies.order' => 'supplies',
         'supplies.order_approve' => 'supplies',
+        // Fase 7C — recebimento e estoque (com o acesso por obra — D-P170)
+        'supplies.receive' => 'supplies',
+        'stock.view' => 'stock',
+        'stock.manage' => 'stock',
+        'stock.adjust' => 'stock',
         // Fase 6C — RDO (com o acesso por obra — D-P24)
         'diary.view' => 'diary',
         'diary.manage' => 'diary',
@@ -112,8 +117,8 @@ final class PermissionCatalog
                 'contracts.view', 'measurements.view',
                 // Fase 6: planejamento (consulta)
                 'schedules.view',
-                // Fase 7A: suprimentos (consulta)
-                'supplies.view',
+                // Fase 7A: suprimentos (consulta); 7C: estoque (consulta)
+                'supplies.view', 'stock.view',
                 // Fase 6C: RDO (consulta)
                 'diary.view'],
             'viewer' => ['tenant.view'],

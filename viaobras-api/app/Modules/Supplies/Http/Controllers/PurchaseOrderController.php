@@ -5,6 +5,7 @@ namespace App\Modules\Supplies\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\DocumentLink;
 use App\Models\FinancialCategory;
+use App\Models\GoodsReceipt;
 use App\Models\Project;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
@@ -189,7 +190,7 @@ class PurchaseOrderController extends Controller
 
     private function respond(Request $request, PurchaseOrder $order, int $status = 200): JsonResponse
     {
-        $order->load(['project', 'supplier', 'request', 'quotation', 'creator', 'items', 'history.changer', 'approvals.decider', 'payable']);
+        $order->load(['project', 'supplier', 'request', 'quotation', 'creator', 'items.requestItem', 'history.changer', 'approvals.decider', 'payable']);
         $user = $request->user();
         $title = $order->payable !== null && $order->payable->status !== 'canceled' ? $order->payable : null;
         $abilities = $this->access->abilities($user, $order);
@@ -202,6 +203,11 @@ class PurchaseOrderController extends Controller
             'items' => $order->items->map(fn ($i) => [
                 'id' => $i->id, 'description' => $i->description, 'unit_code' => $i->unit_code, 'quantity' => (string) $i->quantity,
                 'unit_price' => (string) $i->unit_price, 'total_value' => (string) $i->total_value,
+                'quantity_received' => (string) $i->quantity_received, 'in_catalog' => $i->requestItem?->resource_id !== null,
+            ])->values(),
+            'receipts' => GoodsReceipt::query()->with('warehouse')->where('order_id', $order->id)->orderBy('id')->get()->map(fn (GoodsReceipt $r) => [
+                'uuid' => $r->uuid, 'code' => $r->code, 'status' => $r->status, 'received_on' => $r->received_on?->toDateString(),
+                'invoice_number' => $r->invoice_number, 'warehouse' => $r->warehouse?->name,
             ])->values(),
             'approvals' => $order->approvals->map(fn ($a) => [
                 'cycle' => $a->cycle, 'level' => $a->level, 'note' => $a->note,

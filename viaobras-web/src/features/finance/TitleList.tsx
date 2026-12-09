@@ -17,7 +17,7 @@ import { TitleFormModal } from './TitleFormModal'
 const PER_PAGE = 25
 
 /** Contas a pagar ou a receber, por vencimento. */
-export function TitleList({ direction }: { direction: Direction }) {
+export function TitleList({ direction, projectUuid, onClearProject }: { direction: Direction; projectUuid?: string; onClearProject?: () => void }) {
   const meta = directionMeta[direction]
   const { can } = useAuth()
   const client = useQueryClient()
@@ -26,8 +26,8 @@ export function TitleList({ direction }: { direction: Direction }) {
   const [creating, setCreating] = useState(false)
   const [opened, setOpened] = useState<string | null>(null)
   const query = useQuery({
-    queryKey: ['finance', 'titles', direction, filters, page],
-    queryFn: () => financeApi.list(direction, { ...filters, page, per_page: PER_PAGE }),
+    queryKey: ['finance', 'titles', direction, filters, page, projectUuid ?? null],
+    queryFn: () => financeApi.list(direction, { ...filters, project_uuid: projectUuid || undefined, page, per_page: PER_PAGE }),
     placeholderData: keepPreviousData,
   })
   const set = (key: keyof typeof filters) => (e: { target: { value: string } }) => {
@@ -48,6 +48,9 @@ export function TitleList({ direction }: { direction: Direction }) {
         </SelectInput>
         <TextInput type="date" aria-label="Vencimento de" value={filters.from} onChange={set('from')} className="w-[calc(50%-0.4rem)] sm:w-40" />
         <TextInput type="date" aria-label="Vencimento até" value={filters.to} onChange={set('to')} className="w-[calc(50%-0.4rem)] sm:w-40" />
+        {projectUuid && onClearProject && (
+          <Button variant="outline" onClick={onClearProject}>Só desta obra · ver todas</Button>
+        )}
         {can('finance.manage') && (
           <Button className="sm:ml-auto" onClick={() => setCreating(true)}><Plus className="size-4" /> Nova {meta.title}</Button>
         )}

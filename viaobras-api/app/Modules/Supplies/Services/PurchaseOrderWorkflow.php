@@ -115,6 +115,30 @@ final class PurchaseOrderWorkflow
     }
 
     /**
+     * Passo automático do recebimento (Fase 7C): emitido ⇄ recebido em parte ⇄ recebido. Só o GoodsReceiptService chama,
+     * dentro da própria transação, com o pedido já travado; grava histórico e auditoria como qualquer passo.
+     */
+    public function markReceiving(PurchaseOrder $order, string $to, string $action, User $actor, ?string $reason = null): PurchaseOrder
+    {
+        $old = $order->status;
+        if ($old === $to) {
+            return $order;
+        }
+
+        $order->forceFill(['status' => $to])->save();
+
+        $history = new PurchaseOrderHistory;
+        $history->forceFill(['order_id' => $order->id, 'action' => $action, 'from_status' => $old, 'to_status' => $to,
+            'changed_by' => $actor->getKey(), 'reason' => $reason])->save();
+
+        $this->audit->record(AuditEvent::PURCHASE_ORDER_STATUS_CHANGED, tenantId: $this->context->idOrFail(), userId: $actor->getKey(),
+            entityType: 'purchase_order', entityId: $order->id, old: ['status' => $old], new: ['status' => $to],
+            metadata: array_filter(['code' => $order->code, 'action' => $action, 'reason' => $reason]));
+
+        return $order;
+    }
+
+    /**
      * Quando o pedido deixa de existir (excluído, recusado, cancelado) e não resta outro ativo, a solicitação volta a
      * "aprovada" para poder ser cotada ou pedida de novo.
      */

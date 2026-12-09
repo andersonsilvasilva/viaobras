@@ -185,6 +185,25 @@ Todas em `tenant.required` + `supplies.view`; o que cada pessoa pode fazer depen
 
 Anexos do pedido: `linkable_type = purchase_order` em `/documents`. Detalhe da solicitação passa a trazer `purchasing` (cotações, pedidos e o que a pessoa pode iniciar).
 
+## Fase 7C — Recebimento e estoque (desenvolvido, aguardando aprovação)
+
+Recebimentos: `tenant.required` + `supplies.view`. Estoque: `tenant.required` + `stock.view`. O que cada pessoa pode fazer depende da permissão e do acesso à obra do pedido ou do depósito (`abilities`). Quantidades e custos em texto exato. Saldo nunca fica negativo (422 `domain_rule`).
+
+| Método e rota | O que faz | Permissão da ação |
+|---|---|---|
+| `POST /purchase-orders/{uuid}/receipts` (`received_on`, `invoice_number`, `warehouse_uuid`, `lines[]` com `order_item_id`, `quantity`, `condition` = `ok`/`damaged`/`rejected`, `resource_uuid`) | registra recebimento (total ou em partes) de pedido emitido; entra no estoque o material do catálogo; recusado não entra nem conta; acima do pedido → 422 | `supplies.receive` + obra |
+| `GET /receipts`, `GET /receipts/{uuid}` | lista e detalhe do recebimento | `supplies.view` |
+| `POST /receipts/{uuid}/cancel` (`reason`) | estorna o recebimento (só se o material ainda estiver no saldo); pedido e solicitação voltam | `supplies.receive` + obra |
+| `GET /warehouses`, `POST /warehouses`, `PUT /warehouses/{uuid}` | depósitos (o da obra nasce no primeiro recebimento; extras são da empresa; inativa em vez de excluir) | `stock.view` / `stock.manage` |
+| `GET /stock/balances`, `GET /stock/movements`, `GET /stock/summary` | saldos (filtros `warehouse_uuid`, `project_uuid`, `q`, `below_minimum`), movimentações e números do menu | `stock.view` |
+| `PUT /stock/items/{uuid}` (`min_stock`) | estoque mínimo | `stock.manage` |
+| `POST /stock/issues` | saída para a obra (`withdrawn_by` obrigatório) | `stock.manage` |
+| `POST /stock/transfers` | transferência entre depósitos da mesma empresa | `stock.manage` |
+| `GET /stock/adjustments`, `POST /stock/adjustments` | ajuste por diferença (`delta`) ou contagem (`counted_quantity`), sempre com `notes`; perda, avaria ou diferença negativa ficam *pending* | `stock.manage` |
+| `POST /stock/adjustments/{uuid}/decide` (`approve`, `note`) | aprova (movimenta) ou recusa; quem pediu pode aprovar (sinalizado) | `stock.adjust` |
+
+Pedido ganha `partially_received` e `received`, `items[].quantity_received` e `receipts[]`. Quando todos os pedidos vivos da solicitação são recebidos por inteiro, ela vira *Atendida*; estorno a devolve a *Com pedido*. Anexos do recebimento: `linkable_type = goods_receipt` em `/documents`.
+
 ## Visão geral (implementado)
 
 `GET /api/v1/overview` (sessão + organização ativa). Só números do que o sistema registra. Cada bloco segue a permissão e o acesso por obra do próprio módulo; sem a permissão, o bloco vem `null`.

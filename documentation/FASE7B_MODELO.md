@@ -1,6 +1,6 @@
 # FASE7B_MODELO.md — Cotações e pedidos de compra (Suprimentos, parte 7B)
 
-> **Situação:** DESENVOLVIDA em 2026-12-09 (decisões D-P151…D-P160 aprovadas), aguardando aprovação final do responsável. Nada foi publicado nem migrado no banco local; ver o andamento no fim do documento. Continua a [FASE7A_MODELO.md](FASE7A_MODELO.md) (solicitações e aprovação, homologada).
+> **Situação:** **HOMOLOGADA em 2026-12-09** (decisões D-P151…D-P160 aprovadas; publicada em produção e testada pelo responsável). Ver o andamento no fim do documento. Continua a [FASE7A_MODELO.md](FASE7A_MODELO.md) (solicitações e aprovação, homologada).
 
 ## 1. Objetivo
 

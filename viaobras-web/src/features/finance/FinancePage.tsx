@@ -19,15 +19,16 @@ const TABS = [
 export function FinancePage() {
   const [params, setParams] = useSearchParams()
   const active = TABS.some((t) => t.id === params.get('aba')) ? params.get('aba')! : 'resumo'
+  const project = params.get('obra') ?? ''
   const summary = useQuery({ queryKey: ['finance', 'summary'], queryFn: financeApi.summary })
 
   return (
     <>
       <PageHeader title="Financeiro" description="Contas a pagar, contas a receber, saldos e fluxo de caixa." />
-      <Tabs tabs={TABS} active={active} onChange={(id) => setParams({ aba: id }, { replace: true })} label="Seções do Financeiro">
+      <Tabs tabs={TABS} active={active} onChange={(id) => setParams(id === 'pagar' || id === 'receber' ? { aba: id, ...(project ? { obra: project } : {}) } : { aba: id }, { replace: true })} label="Seções do Financeiro">
         {active === 'resumo' && <QueryBoundary query={summary}>{(data) => <SummaryTab summary={data} />}</QueryBoundary>}
-        {active === 'pagar' && <TitleList key="payables" direction="payables" />}
-        {active === 'receber' && <TitleList key="receivables" direction="receivables" />}
+        {active === 'pagar' && <TitleList key={`payables-${project}`} direction="payables" projectUuid={project} onClearProject={() => setParams({ aba: 'pagar' }, { replace: true })} />}
+        {active === 'receber' && <TitleList key={`receivables-${project}`} direction="receivables" projectUuid={project} onClearProject={() => setParams({ aba: 'receber' }, { replace: true })} />}
         {active === 'contas' && <RegistersTab seesOrganization={summary.data?.balance != null} />}
       </Tabs>
     </>

@@ -25,7 +25,9 @@ import { EmailSettingsPage } from '@/features/platform/EmailSettingsPage'
 import { OrganizationsPage } from '@/features/platform/OrganizationsPage'
 import { registryRoutes } from '@/features/registry/routes'
 import { RequestDetailPage } from '@/features/supplies/RequestDetailPage'
+import { StockPage } from '@/features/stock/StockPage'
 import { OrderDetailPage } from '@/features/supplies/OrderDetailPage'
+import { ReceiptPage } from '@/features/supplies/ReceiptPage'
 import { QuotationPage } from '@/features/supplies/QuotationPage'
 import { SuppliesPage } from '@/features/supplies/SuppliesPage'
 
@@ -85,6 +87,7 @@ export const router = createBrowserRouter([
                   { path: 'suprimentos/:uuid', element: <RequestDetailPage /> },
                   { path: 'suprimentos/cotacoes/:uuid', element: <QuotationPage /> },
                   { path: 'suprimentos/pedidos/:uuid', element: <OrderDetailPage /> },
+                  { path: 'suprimentos/recebimentos/:uuid', element: <ReceiptPage /> },
                 ],
               },
               { path: 'contratos', element: m('Contratos', 'Contratos com clientes e fornecedores.') },
@@ -98,7 +101,10 @@ export const router = createBrowserRouter([
               },
               { path: 'medicoes', element: m('Medições', 'Medições físicas e contratuais.') },
               { path: 'compras', element: m('Compras', 'Cotações, pedidos de compra e recebimentos.') },
-              { path: 'estoque', element: m('Estoque', 'Saldos, movimentações e reservas por depósito.') },
+              {
+                element: <RequirePermission permission="stock.view" />,
+                children: [{ path: 'estoque', element: <StockPage /> }],
+              },
               {
                 element: <RequirePermission permission="finance.view" />,
                 children: [{ path: 'financeiro', element: <FinancePage /> }],

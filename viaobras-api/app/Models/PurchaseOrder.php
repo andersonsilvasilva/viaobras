@@ -19,10 +19,13 @@ class PurchaseOrder extends Model
 {
     use BelongsToTenant, HasPublicUuid, SoftDeletes;
 
-    public const STATUSES = ['draft', 'pending', 'approved', 'issued', 'rejected', 'canceled'];
+    public const STATUSES = ['draft', 'pending', 'approved', 'issued', 'partially_received', 'received', 'rejected', 'canceled'];
 
     /** Situações que ainda contam como pedido da solicitação (o resto não segura a solicitação em "com pedido"). */
-    public const LIVE = ['draft', 'pending', 'approved', 'issued'];
+    public const LIVE = ['draft', 'pending', 'approved', 'issued', 'partially_received', 'received'];
+
+    /** Pedidos em que o material pode chegar (Fase 7C). */
+    public const RECEIVABLE = ['issued', 'partially_received'];
 
     protected $fillable = ['code', 'delivery_days', 'payment_terms', 'notes', 'total_value'];
 

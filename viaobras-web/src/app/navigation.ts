@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Settings,
   UserPlus,
+  Warehouse,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -68,6 +69,7 @@ export const navigation: NavNode[] = [
   },
   { label: 'Orçamentos', path: '/orcamentos', icon: Calculator, permission: 'budgets.view' },
   { label: 'Suprimentos', path: '/suprimentos', icon: ClipboardList, permission: 'supplies.view' },
+  { label: 'Estoque', path: '/estoque', icon: Warehouse, permission: 'stock.view' },
   { label: 'Diário de Obras', path: '/diario-de-obras', icon: BookOpenCheck, permission: 'diary.view' },
   { label: 'Financeiro', path: '/financeiro', icon: BadgeDollarSign, permission: 'finance.view' },
   { label: 'Membros', path: '/membros', icon: Users, permission: 'members.view' },

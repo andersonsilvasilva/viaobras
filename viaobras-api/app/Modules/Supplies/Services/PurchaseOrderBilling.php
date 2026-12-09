@@ -37,8 +37,8 @@ final class PurchaseOrderBilling
         return DB::transaction(function () use ($order, $dueDate, $categoryId, $actor) {
             $order = PurchaseOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-            if (! in_array($order->status, ['approved', 'issued'], true)) {
-                throw new DomainRuleException('Só pedido aprovado ou emitido vai para o Financeiro.');
+            if (! in_array($order->status, ['approved', 'issued', 'partially_received', 'received'], true)) {
+                throw new DomainRuleException('Só pedido aprovado, emitido ou recebido vai para o Financeiro.');
             }
             if (Dec::cmp((string) $order->total_value, '0') <= 0) {
                 throw new DomainRuleException('Pedido sem valor positivo não gera título.');

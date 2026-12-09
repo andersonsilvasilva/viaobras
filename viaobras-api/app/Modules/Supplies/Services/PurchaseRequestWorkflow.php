@@ -34,6 +34,8 @@ final class PurchaseRequestWorkflow
         'cancel_quotation' => [['quoting'], 'approved'],
         'order' => [['approved', 'quoting'], 'ordered'],
         'cancel_order' => [['ordered'], 'approved'],
+        // 7C: o recebimento atende a solicitação sozinho; o estorno do recebimento a devolve a "com pedido"
+        'unreceive' => [['received'], 'ordered'],
     ];
 
     public const ACTIONS = ['submit', 'approve', 'send_back', 'reject', 'revoke_approval', 'fulfill', 'revert_fulfillment', 'cancel'];
@@ -51,7 +53,7 @@ final class PurchaseRequestWorkflow
         'revoke_approval' => 'desfazer a aprovação de', 'fulfill' => 'marcar como atendida',
         'revert_fulfillment' => 'desfazer o atendimento de', 'cancel' => 'cancelar',
         'open_quotation' => 'abrir cotação para', 'cancel_quotation' => 'cancelar a cotação de',
-        'order' => 'gerar pedido de', 'cancel_order' => 'cancelar o pedido de',
+        'order' => 'gerar pedido de', 'cancel_order' => 'cancelar o pedido de', 'unreceive' => 'desfazer o atendimento de',
     ];
 
     private const STATUS_LABELS = [
@@ -108,6 +110,7 @@ final class PurchaseRequestWorkflow
                     $changes['fulfilled_on'] = $this->fulfillmentDate($request, $fulfilledOn);
                     break;
                 case 'revert_fulfillment':
+                case 'unreceive':
                     $changes['fulfilled_on'] = null;
                     break;
             }

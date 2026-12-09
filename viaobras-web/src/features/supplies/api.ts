@@ -12,6 +12,7 @@ export const purchasingStepLabels: Record<string, string> = {
   cancel_quotation: 'Cotação cancelada',
   order: 'Pedido de compra feito',
   cancel_order: 'Pedido de compra desfeito',
+  unreceive: 'Recebimento estornado: solicitação volta a "com pedido"',
 }
 
 export type RequestAction = 'submit' | 'approve' | 'send_back' | 'reject' | 'revoke_approval' | 'fulfill' | 'revert_fulfillment' | 'cancel'
@@ -136,7 +137,7 @@ export const reasonRequired = (action: RequestAction, status: RequestStatus) => 
 // ---------------------------------------------------------------- Fase 7B: cotações e pedidos de compra
 
 export type QuotationStatus = 'open' | 'closed' | 'canceled'
-export type OrderStatus = 'draft' | 'pending' | 'approved' | 'issued' | 'rejected' | 'canceled'
+export type OrderStatus = 'draft' | 'pending' | 'approved' | 'issued' | 'partially_received' | 'received' | 'rejected' | 'canceled'
 export type OrderAction = 'submit' | 'approve' | 'send_back' | 'reject' | 'issue' | 'cancel'
 
 type Ref = { uuid: string; code: string; name?: string }
@@ -206,13 +207,14 @@ export interface OrderDetail extends OrderRow {
   two_levels_limit: string | null
   created_by: { uuid: string; name: string } | null
   documents_count: number
-  items: { id: number; description: string; unit_code: string; quantity: string; unit_price: string; total_value: string }[]
+  items: { id: number; description: string; unit_code: string; quantity: string; unit_price: string; total_value: string; quantity_received: string; in_catalog: boolean }[]
+  receipts: { uuid: string; code: string; status: 'posted' | 'canceled'; received_on: string; invoice_number: string | null; warehouse: string | null }[]
   approvals: { cycle: number; level: 1 | 2; note: string | null; at: string; by: { uuid: string; name: string } | null; by_creator: boolean }[]
   history: { action: string; from: OrderStatus | null; to: OrderStatus; reason: string | null; at: string; by: { uuid: string; name: string } | null }[]
   title: { uuid: string; direction: 'payables'; status: string } | null
   categories: { uuid: string; name: string }[]
   today: string
-  abilities: { edit: boolean; delete: boolean; attach: boolean; bill: boolean; actions: OrderAction[] }
+  abilities: { edit: boolean; delete: boolean; attach: boolean; bill: boolean; receive: boolean; actions: OrderAction[] }
 }
 
 export interface OrderSummary {
@@ -254,6 +256,8 @@ export const orderStatusMeta: Record<OrderStatus, { label: string; tone: StatusT
   pending: { label: 'Aguardando aprovação', tone: 'warning' },
   approved: { label: 'Aprovado', tone: 'success' },
   issued: { label: 'Emitido', tone: 'primary' },
+  partially_received: { label: 'Recebido em parte', tone: 'warning' },
+  received: { label: 'Recebido', tone: 'success' },
   rejected: { label: 'Recusado', tone: 'danger' },
   canceled: { label: 'Cancelado', tone: 'neutral' },
 }

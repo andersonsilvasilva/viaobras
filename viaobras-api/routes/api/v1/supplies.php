@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Supplies\Http\Controllers\GoodsReceiptController;
 use App\Modules\Supplies\Http\Controllers\PurchaseOrderController;
 use App\Modules\Supplies\Http\Controllers\PurchaseRequestController;
 use App\Modules\Supplies\Http\Controllers\QuotationController;
@@ -59,5 +60,20 @@ Route::middleware(['tenant.required', 'can:supplies.view'])->prefix('purchase-or
         Route::post('workflow/{action}', [PurchaseOrderController::class, 'workflow'])
             ->whereIn('action', PurchaseOrderWorkflow::ACTIONS)->name('purchase-orders.workflow');
         Route::post('title', [PurchaseOrderController::class, 'bill'])->name('purchase-orders.bill');
+        Route::post('receipts', [GoodsReceiptController::class, 'store'])->name('purchase-orders.receipts.store');
+    });
+});
+
+/*
+| Fase 7C — Recebimentos de material. `supplies.view` na rota; receber e estornar: `supplies.receive` + obra
+| (PurchasingAccess::canReceive).
+*/
+
+Route::middleware(['tenant.required', 'can:supplies.view'])->prefix('receipts')->group(function (): void {
+    Route::get('/', [GoodsReceiptController::class, 'index'])->name('receipts.index');
+
+    Route::prefix('{uuid}')->whereUuid('uuid')->group(function (): void {
+        Route::get('/', [GoodsReceiptController::class, 'show'])->name('receipts.show');
+        Route::post('cancel', [GoodsReceiptController::class, 'cancel'])->name('receipts.cancel');
     });
 });

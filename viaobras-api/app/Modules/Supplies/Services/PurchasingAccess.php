@@ -112,10 +112,16 @@ final class PurchasingAccess
         return $user->can('supplies.order') && $this->finance->canAct($user, 'finance.manage', $order->project_id);
     }
 
+    /** Receber material (Fase 7C): `supplies.receive` e nível `edit` na obra; a situação é conferida pelo serviço. */
+    public function canReceive(User $user, PurchaseOrder $order): bool
+    {
+        return $user->can('supplies.receive') && $this->onProject($user, $order->project_id, 'edit');
+    }
+
     /**
      * O que mostrar na tela: o que a situação permite E o usuário pode fazer (a API confere de novo).
      *
-     * @return array{edit: bool, delete: bool, attach: bool, bill: bool, actions: list<string>}
+     * @return array{edit: bool, delete: bool, attach: bool, bill: bool, receive: bool, actions: list<string>}
      */
     public function abilities(User $user, PurchaseOrder $order): array
     {
@@ -126,7 +132,8 @@ final class PurchasingAccess
             'edit' => $change && $order->isDraft(),
             'delete' => $change && $order->isDraft() && $order->submitted_at === null,
             'attach' => $change,
-            'bill' => in_array($order->status, ['approved', 'issued'], true) && ($title === null || $title->status === 'canceled') && $this->canBill($user, $order),
+            'receive' => in_array($order->status, PurchaseOrder::RECEIVABLE, true) && $this->canReceive($user, $order),
+            'bill' => in_array($order->status, ['approved', 'issued', 'partially_received', 'received'], true) && ($title === null || $title->status === 'canceled') && $this->canBill($user, $order),
             'actions' => array_values(array_filter(
                 PurchaseOrderWorkflow::actionsFrom($order->status),
                 fn (string $action) => $this->canRun($user, $order, $action) && ($action !== 'approve' || $this->mayApproveNow($user, $order)),

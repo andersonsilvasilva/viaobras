@@ -15,7 +15,7 @@ class PurchaseOrderItem extends Model
 
     protected function casts(): array
     {
-        return ['quantity' => 'decimal:4', 'unit_price' => 'decimal:4', 'total_value' => 'decimal:2', 'sort_order' => 'integer'];
+        return ['quantity' => 'decimal:4', 'quantity_received' => 'decimal:4', 'unit_price' => 'decimal:4', 'total_value' => 'decimal:2', 'sort_order' => 'integer'];
     }
 
     public function order(): BelongsTo

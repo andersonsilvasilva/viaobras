@@ -176,6 +176,15 @@ final class AuditEvent
 
     public const PURCHASE_ORDER_BILLED = 'purchase_order.billed';
 
+    // Fase 7C — recebimento e estoque (CRUD de depósitos em registry.*)
+    public const STOCK_RECEIPT_POSTED = 'stock.receipt_posted';
+
+    public const STOCK_RECEIPT_CANCELED = 'stock.receipt_canceled';
+
+    public const STOCK_MOVEMENT_POSTED = 'stock.movement_posted';
+
+    public const STOCK_ADJUSTMENT_DECIDED = 'stock.adjustment_decided';
+
     // Fase 8A — Financeiro (CRUD em registry.*, entity_type financial_*, account_payable e account_receivable)
     public const FINANCE_TITLE_CANCELED = 'finance.title_canceled';
 
@@ -267,6 +276,12 @@ final class AuditEvent
     public static function purchasing(): array
     {
         return [self::QUOTATION_STATUS_CHANGED, self::PURCHASE_ORDER_STATUS_CHANGED, self::PURCHASE_ORDER_BILLED];
+    }
+
+    /** Eventos de recebimento e estoque, Fase 7C (cobertura verificada pelos testes do módulo). @return list<string> */
+    public static function stock(): array
+    {
+        return [self::STOCK_RECEIPT_POSTED, self::STOCK_RECEIPT_CANCELED, self::STOCK_MOVEMENT_POSTED, self::STOCK_ADJUSTMENT_DECIDED];
     }
 
     /** Eventos do calendário e dos horários da obra (cobertura verificada pelos testes do calendário). @return list<string> */

@@ -66,6 +66,15 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { name: 'supplies.quote', label: 'Fazer cotações' },
       { name: 'supplies.order', label: 'Criar e emitir pedidos de compra' },
       { name: 'supplies.order_approve', label: 'Aprovar pedidos de compra' },
+      { name: 'supplies.receive', label: 'Receber material e estornar recebimento' },
+    ],
+  },
+  {
+    title: 'Estoque',
+    items: [
+      { name: 'stock.view', label: 'Consultar saldos e movimentações' },
+      { name: 'stock.manage', label: 'Dar saída, transferir e cadastrar depósitos' },
+      { name: 'stock.adjust', label: 'Ajustar o estoque e aprovar ajustes' },
     ],
   },
   { title: 'Insumos e composições próprias', items: pair('resources') },
@@ -138,7 +147,7 @@ export function describePermissions(permissions: readonly string[]): { title: st
 const CONSULTATION = [
   'tenant.view', 'members.view', 'roles.view', 'settings.view', 'units.view', 'companies.view', 'customers.view', 'suppliers.view',
   'documents.view', 'equipment.view', 'projects.view', 'references.view', 'budgets.view', 'resources.view', 'contracts.view',
-  'measurements.view', 'schedules.view', 'supplies.view', 'diary.view',
+  'measurements.view', 'schedules.view', 'supplies.view', 'stock.view', 'diary.view',
 ]
 
 /** Pontos de partida (D-P136): nada é criado sozinho; a lista é conferida na tela antes de salvar. */
@@ -150,5 +159,5 @@ export const ROLE_TEMPLATES: { id: string; name: string; description: string; pe
     description: 'Consulta, mais orçamentos, planejamento, diário de obra e solicitação de materiais.',
     permissions: [...CONSULTATION, 'budgets.manage', 'schedules.manage', 'diary.manage', 'supplies.request'],
   },
-  { id: 'purchasing', name: 'Compras', description: 'Consulta, mais aprovar solicitações, cotar e fazer pedidos de compra.', permissions: [...CONSULTATION, 'supplies.approve', 'supplies.quote', 'supplies.order'] },
+  { id: 'purchasing', name: 'Compras', description: 'Consulta, mais aprovar solicitações, cotar, fazer pedidos e receber material.', permissions: [...CONSULTATION, 'supplies.approve', 'supplies.quote', 'supplies.order', 'supplies.receive'] },
 ]

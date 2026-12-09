@@ -49,6 +49,9 @@ const PHASE5_TABLES = [
     // 7B — cotações e pedidos de compra
     'purchase_approvals', 'purchase_order_history', 'purchase_order_items', 'purchase_orders',
     'quotation_prices', 'quotation_suppliers', 'quotations',
+    // 7C — recebimento e estoque
+    'goods_receipt_items', 'goods_receipts', 'inventory_balances', 'inventory_items', 'inventory_movement_items', 'inventory_movements',
+    'stock_adjustments', 'warehouses',
     // 8A — financeiro
     'accounts_payable', 'accounts_receivable', 'financial_accounts', 'financial_categories', 'financial_transactions',
     // plataforma: caixa postal e mensagens padrão

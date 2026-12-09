@@ -46,6 +46,12 @@ use App\Models\Equipment;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
 use App\Models\FinancialTransaction;
+use App\Models\GoodsReceipt;
+use App\Models\GoodsReceiptItem;
+use App\Models\InventoryBalance;
+use App\Models\InventoryItem;
+use App\Models\InventoryMovement;
+use App\Models\InventoryMovementItem;
 use App\Models\JobTitle;
 use App\Models\Measurement;
 use App\Models\MeasurementItem;
@@ -77,6 +83,7 @@ use App\Models\Schedule;
 use App\Models\ScheduleDependency;
 use App\Models\ScheduleTask;
 use App\Models\ScheduleTaskItem;
+use App\Models\StockAdjustment;
 use App\Models\Supplier;
 use App\Models\SupplierAddress;
 use App\Models\SupplierContact;
@@ -89,6 +96,7 @@ use App\Models\User;
 use App\Models\UserCompany;
 use App\Models\UserInvitation;
 use App\Models\UserProjectAccess;
+use App\Models\Warehouse;
 use App\Models\WorkSchedule;
 use App\Modules\Access\Console\BlockUserCommand;
 use App\Modules\Access\Console\ExpireInvitationsCommand;
@@ -223,6 +231,14 @@ class AppServiceProvider extends ServiceProvider
             'purchase_order_item' => PurchaseOrderItem::class,
             'purchase_approval' => PurchaseApproval::class,
             'purchase_order_history' => PurchaseOrderHistory::class,
+            'warehouse' => Warehouse::class,
+            'inventory_item' => InventoryItem::class,
+            'inventory_balance' => InventoryBalance::class,
+            'inventory_movement' => InventoryMovement::class,
+            'inventory_movement_item' => InventoryMovementItem::class,
+            'goods_receipt' => GoodsReceipt::class,
+            'goods_receipt_item' => GoodsReceiptItem::class,
+            'stock_adjustment' => StockAdjustment::class,
             // Fase 8A — Financeiro
             'financial_category' => FinancialCategory::class,
             'financial_account' => FinancialAccount::class,

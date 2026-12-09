@@ -95,8 +95,8 @@ export function ProjectsListPage() {
       { label: 'Mudar status', icon: RefreshCw, disabled: !canChangeStatus(p), onClick: () => navigate(`/obras/${p.uuid}?acao=status`) },
       { label: 'Editar', icon: Pencil, disabled: !edit, onClick: () => setForm({ row: p }) },
       { label: 'Efetivos (equipe)', icon: Users, onClick: () => navigate(`/obras/${p.uuid}?aba=equipe`) },
-      { label: 'Acompanhamento financeiro', icon: Banknote, disabled: true, badge: SOON },
-      { label: 'Cotações', icon: ShoppingCart, disabled: true, badge: SOON },
+      { label: 'Acompanhamento financeiro', icon: Banknote, disabled: !can('finance.view'), onClick: () => navigate(`/financeiro?aba=pagar&obra=${p.uuid}`) },
+      { label: 'Cotações', icon: ShoppingCart, disabled: !can('supplies.view'), onClick: () => navigate(`/obras/${p.uuid}?aba=requisicoes`) },
       { label: 'RDO', icon: ClipboardList, disabled: !can('diary.view'), onClick: () => navigate(`/obras/${p.uuid}?aba=rdo`) },
       { label: 'Excluir', icon: Trash2, destructive: true, disabled: !can('projects.manage'), onClick: () => setRemoving(p) },
     ]

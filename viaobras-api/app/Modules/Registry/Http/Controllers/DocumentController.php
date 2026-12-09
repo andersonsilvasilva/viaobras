@@ -14,6 +14,7 @@ use App\Models\DocumentLink;
 use App\Models\DocumentVersion;
 use App\Models\Employee;
 use App\Models\Equipment;
+use App\Models\GoodsReceipt;
 use App\Models\Measurement;
 use App\Models\Project;
 use App\Models\PurchaseOrder;
@@ -65,6 +66,8 @@ class DocumentController extends Controller
         'purchase_request' => [PurchaseRequest::class, 'uuid'],
         // Fase 7B: anexos do pedido seguem o PurchasingAccess
         'purchase_order' => [PurchaseOrder::class, 'uuid'],
+        // Fase 7C: anexos do recebimento (NF, fotos) seguem o acesso ao pedido
+        'goods_receipt' => [GoodsReceipt::class, 'uuid'],
         // Fase 5B (D-P55): anexos da medição seguem `measurements.*` e o acesso à obra do contrato
         'measurement' => [Measurement::class, 'uuid'],
     ];
@@ -276,6 +279,9 @@ class DocumentController extends Controller
             $owner instanceof PurchaseOrder => $ability === 'view'
                 ? $this->purchasing->canView($user, $owner)
                 : $this->purchasing->canView($user, $owner) && $this->purchasing->canChange($user, $owner),
+            $owner instanceof GoodsReceipt => ($order = PurchaseOrder::query()->find($owner->order_id)) !== null
+                && $this->purchasing->canView($user, $order)
+                && ($ability === 'view' || ($owner->isPosted() && $this->purchasing->canReceive($user, $order))),
             default => true, // donos da Fase 2: regra original (permissão de documento)
         };
     }
