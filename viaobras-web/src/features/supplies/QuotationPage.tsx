@@ -24,6 +24,7 @@ export function QuotationPage() {
   const [proposal, setProposal] = useState<{ supplier?: QuotationSupplier } | null>(null)
   const [canceling, setCanceling] = useState(false)
   const [choices, setChoices] = useState<Record<number, string>>({})
+  const [tab, setTab] = useState('comparacao')
 
   const query = useQuery({ queryKey: ['quotations', 'detail', uuid], queryFn: () => purchasingApi.quotation(uuid) })
   const refresh = () => {
@@ -51,6 +52,8 @@ export function QuotationPage() {
 
   const q = query.data
   const meta = quotationStatusMeta[q.status]
+  const activeSupplier = q.suppliers.find((x) => x.uuid === tab) ?? null
+  const activeTab = activeSupplier ? tab : 'comparacao'
   const supplierName = new Map(q.suppliers.map((s) => [s.uuid, s.name]))
   const chosen = (itemId: number) => choices[itemId] ?? q.items.find((i) => i.id === itemId)?.lowest ?? ''
   const ready = q.items.length > 0 && q.items.every((i) => chosen(i.id) !== '' && i.prices[chosen(i.id)] !== undefined)
@@ -78,6 +81,31 @@ export function QuotationPage() {
       {q.status === 'canceled' && <Alert tone="warning" title="Cotação cancelada" className="mb-4">{q.cancel_reason}</Alert>}
       {q.notes && <Panel title="Observações" className="mb-4"><p className="p-4 text-sm whitespace-pre-line">{q.notes}</p></Panel>}
 
+      <div role="tablist" aria-label="Propostas" className="mb-4 flex gap-1 overflow-x-auto border-b">
+        {[{ id: 'comparacao', label: 'Comparação' }, ...q.suppliers.map((s) => ({ id: s.uuid, label: s.name }))].map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            type="button"
+            aria-selected={activeTab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap ${activeTab === t.id ? 'border-primary text-primary' : 'text-muted-foreground hover:text-foreground border-transparent'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {activeSupplier && (
+        <SupplierTab
+          quotation={q}
+          supplier={activeSupplier}
+          onEdit={() => setProposal({ supplier: activeSupplier })}
+          onRemove={() => { removeProposal.mutate(activeSupplier.uuid); setTab('comparacao') }}
+        />
+      )}
+
+      {!activeSupplier && (
       <Panel title="Comparação de preços" className="mb-4">
         {q.suppliers.length === 0 ? (
           <p className="text-muted-foreground p-4 text-sm">Nenhuma proposta ainda. Registre o preço que cada fornecedor passou para os itens aprovados.</p>
@@ -155,6 +183,7 @@ export function QuotationPage() {
           </div>
         )}
       </Panel>
+      )}
 
       {q.orders.length > 0 && (
         <Panel title="Pedidos gerados" className="mb-4">
@@ -184,6 +213,61 @@ export function QuotationPage() {
         <CancelQuotationModal quotation={q} onClose={() => setCanceling(false)} onDone={() => { setCanceling(false); notify('success', 'Cotação cancelada.'); refresh() }} />
       )}
     </div>
+  )
+}
+
+/** Proposta de um fornecedor numa aba própria: preço por item, total e condições. */
+function SupplierTab({ quotation, supplier, onEdit, onRemove }: { quotation: QuotationDetail; supplier: QuotationSupplier; onEdit: () => void; onRemove: () => void }) {
+  const lines = quotation.items.map((i) => {
+    const price = i.prices[supplier.uuid]
+    return { item: i, price, total: price === undefined ? null : Math.round(Number(price) * Number(i.quantity) * 100) / 100 }
+  })
+  return (
+    <Panel title={`Proposta de ${supplier.name}`} className="mb-4">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-max text-sm">
+          <caption className="sr-only">Itens da proposta de {supplier.name}</caption>
+          <thead>
+            <tr className="bg-muted/60 text-muted-foreground border-b text-left text-xs uppercase">
+              <th scope="col" className="px-3 py-2.5 font-medium">Item</th>
+              <th scope="col" className="px-3 py-2.5 text-right font-medium">Quantidade</th>
+              <th scope="col" className="px-3 py-2.5 text-right font-medium">Preço unitário</th>
+              <th scope="col" className="px-3 py-2.5 text-right font-medium">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map(({ item, price, total }) => (
+              <tr key={item.id} className="border-b">
+                <td className="max-w-80 px-3 py-2.5 whitespace-normal font-medium">{item.description}</td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{formatQuantity(item.quantity)} {item.unit_code}</td>
+                <td className={`px-3 py-2.5 text-right tabular-nums ${item.lowest === supplier.uuid ? 'text-success font-semibold' : ''}`}>
+                  {price === undefined ? 'não cotou' : money(price)}
+                  {item.lowest === supplier.uuid && <span className="block text-[10px] uppercase">menor preço</span>}
+                </td>
+                <td className="px-3 py-2.5 text-right tabular-nums">{total === null ? '—' : money(total)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={3} className="px-3 py-2.5 text-right font-semibold">Total da proposta</td>
+              <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{money(lines.reduce((sum, l) => sum + (l.total ?? 0), 0))}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <dl className="grid gap-3 border-t p-4 text-sm sm:grid-cols-3">
+        <div><dt className="text-muted-foreground text-xs">Prazo de entrega</dt><dd className="font-medium">{supplier.delivery_days === null ? '—' : `${supplier.delivery_days} dia(s)`}</dd></div>
+        <div><dt className="text-muted-foreground text-xs">Condição de pagamento</dt><dd className="font-medium">{supplier.payment_terms ?? '—'}</dd></div>
+        <div><dt className="text-muted-foreground text-xs">Observações</dt><dd className="font-medium whitespace-pre-line">{supplier.notes ?? '—'}</dd></div>
+      </dl>
+      {quotation.abilities.manage && (
+        <div className="flex justify-end gap-2 border-t p-3 print:hidden">
+          <Button variant="ghost" onClick={onRemove}><Trash2 className="size-4" /> Remover proposta</Button>
+          <Button variant="outline" onClick={onEdit}><Pencil className="size-4" /> Editar proposta</Button>
+        </div>
+      )}
+    </Panel>
   )
 }
 
