@@ -37,6 +37,17 @@ export interface Party {
   email: string | null
   phone: string | null
   status: Status
+  bank_accounts?: BankAccount[]
+}
+
+export interface BankAccount {
+  bank?: string | null
+  agency?: string | null
+  account?: string | null
+  account_type?: 'checking' | 'savings' | null
+  pix_type?: 'document' | 'email' | 'phone' | 'random' | null
+  pix_key?: string | null
+  holder?: string | null
 }
 
 export interface Unit {

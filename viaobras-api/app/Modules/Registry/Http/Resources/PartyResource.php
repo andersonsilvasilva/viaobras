@@ -24,6 +24,7 @@ class PartyResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'status' => $this->status,
+            'bank_accounts' => $this->bank_accounts ?? [],
             'addresses' => AddressResource::collection($this->whenLoaded('addresses')),
             'contacts' => ContactResource::collection($this->whenLoaded('contacts')),
             'created_at' => $this->created_at?->toIso8601String(),

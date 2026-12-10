@@ -3,6 +3,7 @@ import { CompanyScheduleButton } from '@/features/projects/calendar/CompanySched
 import { formatDocument } from '@/utils/format'
 import { formatPhone } from '@/utils/masks'
 import { api, statusLabel, statusOptions, type CatalogItem, type Company, type Employee, type Equipment, type Option, type Party, type ResourceGroup, type Unit } from './api'
+import { BankAccountsButton } from './BankAccountsModal'
 import { CertificationsButton } from './CertificationsModal'
 import type { FieldDef } from './components/EntityFormModal'
 import { ResourcePage, type ResourceConfig } from './components/ResourcePage'
@@ -104,6 +105,7 @@ function partyConfig(kind: 'customers' | 'suppliers'): ResourceConfig<Party> {
       { name: 'phone', label: 'Telefone', mask: 'phone' },
       statusField,
     ],
+    rowActions: (r) => <BankAccountsButton party={r} kind={kind} />,
     toForm: (r) => mapStrings(r),
     create: (b) => svc.create(b),
     update: (r, b) => svc.update(r.uuid, b),

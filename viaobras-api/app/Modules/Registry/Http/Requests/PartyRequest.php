@@ -49,6 +49,14 @@ class PartyRequest extends FormRequest
             'email' => ['nullable', 'email:rfc', 'max:190'],
             'phone' => ['nullable', 'string', 'max:30'],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
+            'bank_accounts' => ['sometimes', 'nullable', 'array', 'max:10'],
+            'bank_accounts.*.bank' => ['nullable', 'string', 'max:80'],
+            'bank_accounts.*.agency' => ['nullable', 'string', 'max:20'],
+            'bank_accounts.*.account' => ['nullable', 'string', 'max:30'],
+            'bank_accounts.*.account_type' => ['nullable', Rule::in(['checking', 'savings'])],
+            'bank_accounts.*.pix_type' => ['nullable', Rule::in(['document', 'email', 'phone', 'random'])],
+            'bank_accounts.*.pix_key' => ['nullable', 'string', 'max:140'],
+            'bank_accounts.*.holder' => ['nullable', 'string', 'max:200'],
         ];
 
         if ($this->isSupplier()) {
@@ -85,6 +93,24 @@ class PartyRequest extends FormRequest
         return $this->filled('company_uuid')
             ? Company::query()->where('uuid', $this->input('company_uuid'))->value('id')
             : null;
+    }
+
+    /** Cada conta precisa de banco com agência e conta, ou de uma chave PIX. */
+    public function after(): array
+    {
+        return [function ($validator): void {
+            foreach ((array) $this->input('bank_accounts', []) as $i => $account) {
+                $account = (array) $account;
+                $hasBank = filled($account['bank'] ?? null) && filled($account['agency'] ?? null) && filled($account['account'] ?? null);
+                $hasPix = filled($account['pix_key'] ?? null);
+                if (! $hasBank && ! $hasPix) {
+                    $validator->errors()->add("bank_accounts.{$i}", 'Informe banco, agência e conta, ou uma chave PIX.');
+                }
+                if ($hasPix && ! filled($account['pix_type'] ?? null)) {
+                    $validator->errors()->add("bank_accounts.{$i}.pix_type", 'Informe o tipo da chave PIX.');
+                }
+            }
+        }];
     }
 
     protected function prepareForValidation(): void

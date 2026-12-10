@@ -68,7 +68,7 @@ export interface Title {
   overdue: boolean
   notes: string | null
   cancel_reason: string | null
-  party: Ref | null
+  party: (Ref & { bank_accounts?: { bank?: string | null; agency?: string | null; account?: string | null; pix_type?: string | null; pix_key?: string | null }[] }) | null
   company?: Ref
   project?: { uuid: string; code: string; name: string } | null
   contract?: { uuid: string; code: string } | null

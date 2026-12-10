@@ -246,3 +246,22 @@ it('os eventos de cadastro (registry.*) são emitidos com entity_type do morph m
         ->and($log->new_values)->toHaveKeys(['name', 'email'])
         ->and($log->new_values)->not->toHaveKeys(['tenant_id', 'primary_marker', 'id']);
 });
+
+it('fornecedor e cliente guardam contas bancárias e chaves PIX de recebimento', function () {
+    $co = regCompany($this->browser);
+    $accounts = [
+        ['bank' => 'Banco do Brasil', 'agency' => '1234', 'account' => '56789-0', 'account_type' => 'checking', 'holder' => 'Fornecedor DEMO'],
+        ['pix_type' => 'email', 'pix_key' => 'pagamentos@demo.com'],
+    ];
+    $uuid = $this->browser->post('/api/v1/suppliers', ['company_uuid' => $co, 'legal_name' => 'Fornecedor DEMO', 'type' => 'person', 'document_number' => CPF_OK, 'bank_accounts' => $accounts])
+        ->assertCreated()->assertJsonCount(2, 'data.bank_accounts')->json('data.uuid');
+    $this->browser->get("/api/v1/suppliers/{$uuid}")->assertJsonPath('data.bank_accounts.1.pix_key', 'pagamentos@demo.com')->assertJsonPath('data.bank_accounts.0.bank', 'Banco do Brasil');
+
+    // conta incompleta e chave sem tipo são recusadas; lista vazia limpa
+    $this->browser->put("/api/v1/suppliers/{$uuid}", ['bank_accounts' => [['bank' => 'Banco do Brasil']]])->assertUnprocessable();
+    $this->browser->put("/api/v1/suppliers/{$uuid}", ['bank_accounts' => [['pix_key' => '123']]])->assertUnprocessable()->assertJsonValidationErrors('bank_accounts.0.pix_type', 'error.details');
+    $this->browser->put("/api/v1/suppliers/{$uuid}", ['bank_accounts' => []])->assertOk()->assertJsonPath('data.bank_accounts', []);
+
+    $this->browser->post('/api/v1/customers', ['company_uuid' => $co, 'name' => 'Cliente DEMO', 'type' => 'person', 'document_number' => CPF_OK, 'bank_accounts' => [['pix_type' => 'random', 'pix_key' => 'abc-123']]])
+        ->assertCreated()->assertJsonPath('data.bank_accounts.0.pix_key', 'abc-123');
+});

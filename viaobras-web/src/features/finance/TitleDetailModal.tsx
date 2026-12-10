@@ -72,6 +72,18 @@ export function TitleDetailModal({ direction, uuid, onClose }: { direction: Dire
               <Info label="Obra" value={title.project ? `${title.project.code} — ${title.project.name}` : undefined} />
               <Info label="Contrato / documento" value={[title.contract?.code, title.document_number].filter(Boolean).join(' · ')} />
             </dl>
+            {title.party?.bank_accounts && title.party.bank_accounts.length > 0 && (
+              <div className="rounded-lg border p-3 text-sm">
+                <p className="font-medium">{title.direction === 'payables' ? 'Dados para pagamento' : 'Dados do cliente'}</p>
+                <ul className="text-muted-foreground mt-1 space-y-0.5">
+                  {title.party.bank_accounts.map((a, i) => (
+                    <li key={i}>
+                      {[a.bank ? `${a.bank} · ag. ${a.agency} · conta ${a.account}` : '', a.pix_key ? `PIX (${a.pix_type}): ${a.pix_key}` : ''].filter(Boolean).join(' · ')}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {title.taxes && (
               <p className="text-muted-foreground text-sm">
                 Impostos: {title.taxes.map((t) => `${TAX_LABELS[t.key]} ${t.percent.replace('.', ',')}% = ${money(t.value)}${t.retain ? ' (retido)' : ''}`).join(' · ')}

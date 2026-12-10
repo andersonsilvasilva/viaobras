@@ -14,9 +14,14 @@ class Customer extends Model
 
     public const TYPES = ['person', 'company'];
 
-    protected $fillable = ['company_id', 'type', 'document_number', 'name', 'email', 'phone', 'status'];
+    protected $fillable = ['company_id', 'type', 'document_number', 'name', 'email', 'phone', 'status', 'bank_accounts'];
 
     protected $attributes = ['status' => 'active'];
+
+    protected function casts(): array
+    {
+        return ['bank_accounts' => 'array'];
+    }
 
     public function addresses(): HasMany
     {

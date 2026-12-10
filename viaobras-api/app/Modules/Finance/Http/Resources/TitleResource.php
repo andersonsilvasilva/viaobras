@@ -51,7 +51,7 @@ class TitleResource extends JsonResource
             'overdue' => $this->resource->isOverdue(),
             'notes' => $this->notes,
             'cancel_reason' => $this->cancel_reason,
-            'party' => $party === null ? null : ['uuid' => $party->uuid, 'name' => $party->name ?? $party->trade_name ?? $party->legal_name],
+            'party' => $party === null ? null : ['uuid' => $party->uuid, 'name' => $party->name ?? $party->trade_name ?? $party->legal_name, 'bank_accounts' => $party->bank_accounts ?? []],
             'company' => $this->whenLoaded('company', fn () => ['uuid' => $this->company->uuid, 'name' => $this->company->trade_name ?: $this->company->legal_name]),
             'project' => $this->whenLoaded('project', fn () => $this->project?->only(['uuid', 'code', 'name'])),
             'contract' => $this->whenLoaded('contract', fn () => $this->contract?->only(['uuid', 'code'])),
