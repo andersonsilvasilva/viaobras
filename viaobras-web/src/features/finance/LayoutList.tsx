@@ -51,7 +51,7 @@ export function LayoutList({ selected, onSelect }: { selected: string; onSelect:
                   {manage && (
                     <>
                       <Button variant="ghost" size="icon-sm" aria-label={`Editar ${l.name}`} title="Editar" onClick={() => setEditing(l)}><Pencil /></Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Excluir ${l.name}`} title="Excluir" onClick={() => setRemoving(l)}><Trash2 /></Button>
+                      {!l.standard && <Button variant="ghost" size="icon-sm" aria-label={`Excluir ${l.name}`} title="Excluir" onClick={() => setRemoving(l)}><Trash2 /></Button>}
                     </>
                   )}
                 </li>

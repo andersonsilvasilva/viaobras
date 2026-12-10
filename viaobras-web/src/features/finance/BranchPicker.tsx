@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { FormField, SelectInput } from '@/components/forms/fields'
-import { financeApi } from './api'
+import { financeApi, type BankBranch } from './api'
 
 const STATES = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO']
 
@@ -15,7 +15,7 @@ export interface BranchChoice {
 const plain = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase().trim()
 
 /** Agência em passos: UF → município → banco → agência. UF e município começam pelos da empresa. */
-export function BranchPicker({ value, onChange }: { value: BranchChoice; onChange: (next: BranchChoice) => void }) {
+export function BranchPicker({ value, onChange, onPick }: { value: BranchChoice; onChange: (next: BranchChoice) => void; onPick?: (branch: BankBranch) => void }) {
   const { state, bank_code: bankCode, cnpj } = value
   const cities = useQuery({ queryKey: ['finance', 'bank-cities', state], queryFn: () => financeApi.bankCities(state), enabled: state !== '' })
   const city = cities.data?.find((c) => plain(c) === plain(value.city)) ?? ''
@@ -48,7 +48,11 @@ export function BranchPicker({ value, onChange }: { value: BranchChoice; onChang
         </SelectInput>
       </FormField>
       <FormField label="Agência" hint={chosen?.address}>
-        <SelectInput value={cnpj} disabled={!branches.data} onChange={(e) => onChange({ ...value, city, cnpj: e.target.value })}>
+        <SelectInput value={cnpj} disabled={!branches.data} onChange={(e) => {
+          onChange({ ...value, city, cnpj: e.target.value })
+          const picked = branches.data?.find((x) => x.cnpj === e.target.value)
+          if (picked) onPick?.(picked)
+        }}>
           <option value="">Selecione…</option>
           {branches.data?.map((b) => <option key={b.cnpj} value={b.cnpj}>{[b.code !== '0000' ? b.code : null, b.name, b.address].filter(Boolean).join(' · ')}</option>)}
         </SelectInput>

@@ -58,6 +58,8 @@ const PHASE5_TABLES = [
     'platform_mail_settings', 'platform_mail_templates',
     // bancos e agências (globais)
     'bank_branches', 'banks',
+    // conciliação
+    'bank_statement_lines', 'bank_statements',
 ];
 
 function dbName(): string

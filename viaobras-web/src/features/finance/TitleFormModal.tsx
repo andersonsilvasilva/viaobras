@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useToast } from '@/app/providers/ToastProvider'
 import { Alert } from '@/components/feedback/Alert'
@@ -16,21 +17,26 @@ interface Props {
   direction: Direction
   /** Ausente = novo lançamento. */
   title?: Title
+  /** Preenchimento inicial de um lançamento novo (ex.: a partir do extrato). */
+  defaults?: Partial<TitleForm>
   onClose: () => void
   onSaved: (saved: Title) => void
 }
 
-export function TitleFormModal({ direction, title, onClose, onSaved }: Props) {
+export function TitleFormModal({ direction, title, defaults, onClose, onSaved }: Props) {
   const meta = directionMeta[direction]
   const payable = direction === 'payables'
   const moved = !!title?.transactions?.length
   const { notify } = useToast()
   const options = useQuery({ queryKey: ['finance', 'options'], queryFn: financeApi.options })
   const categories = useQuery({ queryKey: ['finance', 'categories'], queryFn: financeApi.categories })
-  const form = useForm<TitleForm>({ resolver: zodResolver(titleSchema), defaultValues: toForm(title) })
+  const form = useForm<TitleForm>({ resolver: zodResolver(titleSchema), defaultValues: { ...toForm(title), ...defaults } })
+  const [planning, setPlanning] = useState(title?.stage?.startsWith('plan:') ?? false)
   const errors = form.formState.errors
   const [company, party, project, amount, taxes] = useWatch({ control: form.control, name: ['company_uuid', 'party_uuid', 'project_uuid', 'amount', 'taxes'] })
   const preview = retentionPreview(amount, taxes)
+  const stages = useQuery({ queryKey: ['finance', 'stages', project], queryFn: () => financeApi.stages(project), enabled: project !== '' })
+  const stageList = (planning ? stages.data?.planning : stages.data?.base) ?? []
 
   const parties = ((payable ? options.data?.suppliers : options.data?.customers) ?? []).filter((p) => p.company_uuid === company)
   const projects = (options.data?.projects ?? []).filter((p) => p.company_uuid === company)
@@ -94,11 +100,25 @@ export function TitleFormModal({ direction, title, onClose, onSaved }: Props) {
                   <TextInput {...form.register('description')} maxLength={200} />
                 </FormField>
                 <FormField label="Obra" hint="Opcional">
-                  <SelectInput {...form.register('project_uuid')}>
+                  <SelectInput {...form.register('project_uuid', { onChange: () => form.setValue('stage', '') })}>
                     <option value="">Sem obra</option>
                     {projects.map((p) => <option key={p.uuid} value={p.uuid}>{p.code} — {p.name}</option>)}
                   </SelectInput>
                 </FormField>
+                {project && (
+                  <div className="flex flex-col gap-1 sm:col-span-2">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" role="switch" className="accent-(--primary) size-4" checked={planning} onChange={(e) => { setPlanning(e.target.checked); form.setValue('stage', '') }} />
+                      Etapas do planejamento (desmarcado: etapas da obra)
+                    </label>
+                    <FormField label={planning ? 'Etapa do planejamento' : 'Etapa da obra'} hint={stages.isSuccess && stageList.length === 0 ? (planning ? 'Esta obra ainda não tem planejamento.' : 'Esta obra ainda não tem orçamento com etapas.') : 'Opcional'}>
+                      <SelectInput {...form.register('stage')} disabled={stageList.length === 0}>
+                        <option value="">Sem etapa</option>
+                        {stageList.map((s) => <option key={s.value} value={s.value}>{'\u00a0\u00a0'.repeat(s.depth) + s.name}</option>)}
+                      </SelectInput>
+                    </FormField>
+                  </div>
+                )}
                 <FormField label="Contrato" hint={contracts.length === 0 ? 'Escolha a obra e a parte para ver os contratos.' : 'Opcional'}>
                   <SelectInput {...form.register('contract_uuid')} disabled={contracts.length === 0}>
                     <option value="">Sem contrato</option>
@@ -112,6 +132,11 @@ export function TitleFormModal({ direction, title, onClose, onSaved }: Props) {
               {!moved && (
                 <FormField label={title ? 'Valor (R$)' : 'Valor total (R$)'} required error={errors.amount?.message}>
                   <TextInput inputMode="decimal" className="text-right" {...form.register('amount')} />
+                </FormField>
+              )}
+              {!moved && (
+                <FormField label="Competência" hint="Vazio: hoje">
+                  <TextInput type="date" {...form.register('issue_date')} />
                 </FormField>
               )}
               <FormField label={title ? 'Vencimento' : '1º vencimento'} required error={errors.due_date?.message}>

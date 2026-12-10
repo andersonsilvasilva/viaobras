@@ -5,7 +5,10 @@ use App\Modules\Finance\Http\Controllers\EntryController;
 use App\Modules\Finance\Http\Controllers\ManagementReportController;
 use App\Modules\Finance\Http\Controllers\RegisterController;
 use App\Modules\Finance\Http\Controllers\ReportController;
+use App\Modules\Finance\Http\Controllers\ReportExportController;
 use App\Modules\Finance\Http\Controllers\ReportLayoutController;
+use App\Modules\Finance\Http\Controllers\StageController;
+use App\Modules\Finance\Http\Controllers\StatementController;
 use App\Modules\Finance\Http\Controllers\TitleController;
 use App\Modules\Finance\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
@@ -31,7 +34,21 @@ Route::middleware(['tenant.required', 'can:finance.view'])->prefix('finance')->n
         Route::put('categories/{uuid}', [RegisterController::class, 'updateCategory'])->whereUuid('uuid')->name('categories.update');
     });
 
+    Route::get('stages', [StageController::class, 'index'])->name('stages.index');
+    Route::get('statements', [StatementController::class, 'index'])->name('statements.index');
+    Route::get('statements/{uuid}', [StatementController::class, 'show'])->whereUuid('uuid')->name('statements.show');
+    Route::middleware('can:finance.manage')->prefix('statements')->name('statements.')->group(function (): void {
+        Route::post('/', [StatementController::class, 'store'])->name('store');
+        Route::delete('{uuid}', [StatementController::class, 'destroy'])->whereUuid('uuid')->name('destroy');
+        Route::post('{uuid}/lines/{line}/reconcile', [StatementController::class, 'reconcile'])->whereUuid(['uuid', 'line'])->name('reconcile');
+        Route::delete('{uuid}/lines/{line}/reconcile', [StatementController::class, 'unreconcile'])->whereUuid(['uuid', 'line'])->name('unreconcile');
+        Route::post('{uuid}/reconcile-all', [StatementController::class, 'reconcileAll'])->whereUuid('uuid')->name('reconcile-all');
+        Route::post('{uuid}/finish', [StatementController::class, 'finish'])->whereUuid('uuid')->name('finish');
+        Route::post('{uuid}/reopen', [StatementController::class, 'reopen'])->whereUuid('uuid')->name('reopen');
+    });
     Route::get('entries', [EntryController::class, 'index'])->name('entries.index');
+    Route::get('reports/header', [ReportExportController::class, 'header'])->name('reports.header');
+    Route::post('reports/xlsx', [ReportExportController::class, 'xlsx'])->name('reports.xlsx');
     Route::get('reports/result', [ReportController::class, 'result'])->name('reports.result');
     Route::get('reports/cash-flow', [ManagementReportController::class, 'cashFlow'])->name('reports.cash-flow');
     Route::get('reports/overdue', [ManagementReportController::class, 'overdue'])->name('reports.overdue');

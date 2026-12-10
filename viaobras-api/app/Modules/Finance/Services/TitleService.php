@@ -35,6 +35,7 @@ final class TitleService
         private readonly AuditLogger $audit,
         private readonly TenantContext $context,
         private readonly TaxRetention $retention,
+        private readonly Stages $stages,
     ) {}
 
     /**
@@ -98,7 +99,7 @@ final class TitleService
                 $title->discardChanges();
             }
             $this->assertCoherent($title::class, [...$title->only([
-                'company_id', 'project_id', 'contract_id', 'category_id', 'supplier_id', 'customer_id',
+                'company_id', 'project_id', 'contract_id', 'category_id', 'supplier_id', 'customer_id', 'budget_group_id', 'schedule_task_id',
             ]), ...$data]);
 
             $this->registry->update($title, $data, $actor);
@@ -151,6 +152,12 @@ final class TitleService
 
         if ($projectId !== null && (int) Project::query()->whereKey($projectId)->value('company_id') !== (int) $data['company_id']) {
             throw new DomainRuleException('A obra escolhida não é desta empresa.');
+        }
+
+        foreach (['budget_group_id', 'schedule_task_id'] as $column) {
+            if (($data[$column] ?? null) !== null && ($projectId === null || ! $this->stages->belongs($column, (int) $data[$column], (int) $projectId))) {
+                throw new DomainRuleException('A etapa escolhida não é desta obra.');
+            }
         }
 
         if (($data['contract_id'] ?? null) !== null) {

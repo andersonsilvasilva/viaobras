@@ -30,7 +30,7 @@ abstract class AccountTitle extends Model
     public const OPEN_STATUSES = ['open', 'partial'];
 
     protected $fillable = [
-        'company_id', 'supplier_id', 'employee_id', 'hr_payment_id', 'customer_id', 'project_id', 'contract_id', 'category_id', 'description', 'document_number',
+        'company_id', 'supplier_id', 'employee_id', 'hr_payment_id', 'customer_id', 'project_id', 'contract_id', 'category_id', 'budget_group_id', 'schedule_task_id', 'description', 'document_number',
         'issue_date', 'due_date', 'amount', 'notes', 'taxes', 'retention_total',
     ];
 
@@ -100,5 +100,15 @@ abstract class AccountTitle extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(FinancialTransaction::class, $this->transactionColumn())->orderBy('created_at')->orderBy('id');
+    }
+
+    /** "base:{id}" ou "plan:{id}", como o formulário envia. */
+    public function stage(): ?string
+    {
+        return match (true) {
+            $this->budget_group_id !== null => "base:{$this->budget_group_id}",
+            $this->schedule_task_id !== null => "plan:{$this->schedule_task_id}",
+            default => null,
+        };
     }
 }

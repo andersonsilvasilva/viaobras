@@ -1,20 +1,22 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { Download, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useToast } from '@/app/providers/ToastProvider'
 import { Panel } from '@/components/data-display/DataTable'
 import { QueryBoundary } from '@/components/feedback/QueryBoundary'
 import { Modal } from '@/components/feedback/Modal'
 import { FormField, SelectInput, TextInput } from '@/components/forms/fields'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { toCsv } from '@/features/hr/api'
-import { download } from '@/features/hr/download'
+import { getErrorMessage } from '@/lib/api-error'
+import { saveBlob } from '@/lib/http'
 import { financeApi, type ReportData } from './api'
 import { LayoutList } from './LayoutList'
-import { hasPeriod, reportCsvRows, reportDefaults, reportKinds, reportQuery, ReportView } from './report'
+import { hasPeriod, reportTables, reportDefaults, reportDetails, reportKinds, reportQuery, ReportView } from './report'
 
 /** Relatórios gerenciais (geral, por empresa e por obra) e, com `custom`, os montados pela organização. */
 export function ReportsTab({ custom = false }: { custom?: boolean }) {
+  const { notify } = useToast()
   const [filters, setFilters] = useState(() => (custom ? { ...reportDefaults, kind: 'custom' } : reportDefaults))
   const options = useQuery({ queryKey: ['finance', 'options'], queryFn: financeApi.options })
   const accounts = useQuery({ queryKey: ['finance', 'accounts'], queryFn: financeApi.accounts })
@@ -25,7 +27,18 @@ export function ReportsTab({ custom = false }: { custom?: boolean }) {
   const pending = useQuery({ queryKey: ['finance', 'entries', 'pending'], queryFn: () => financeApi.entries({ status: 'unsettled', per_page: 1 }) })
   const waiting = pending.data?.meta.total ?? 0
   const set = (key: keyof typeof filters) => (e: { target: { value: string } }) => setFilters((f) => ({ ...f, [key]: e.target.value }))
-  const exportCsv = (data: ReportData) => download(`${filters.kind}.csv`, toCsv(...reportCsvRows(data, filters.view)))
+  const layouts = useQuery({ queryKey: ['finance', 'layouts'], queryFn: financeApi.layouts, enabled: custom })
+  const excel = useMutation({
+    mutationFn: (data: ReportData) => {
+      const title = custom ? (layouts.data?.find((l) => l.uuid === filters.layout)?.name ?? reportKinds.custom) : reportKinds[filters.kind as keyof typeof reportKinds]
+      const project = options.data?.projects.find((p) => p.uuid === filters.project_uuid)
+      const account = filters.kind === 'custom' ? accounts.data?.find((a) => a.uuid === filters.account_uuid)?.name : undefined
+      const details = reportDetails(filters, project && `${project.code} · ${project.name}`, account)
+      return financeApi.reportXlsx({ title, details, company_uuid: filters.company_uuid || null, tables: reportTables(data, filters.view) })
+    },
+    onSuccess: ({ blob, filename }) => saveBlob(blob, filename ?? 'relatorio.xlsx'),
+    onError: (error) => notify('error', getErrorMessage(error)),
+  })
 
   return (
     <div className="flex flex-col gap-4">
@@ -130,8 +143,8 @@ export function ReportsTab({ custom = false }: { custom?: boolean }) {
         {(data) => (
           <>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" onClick={() => exportCsv(data)}><Download className="size-4" /> Planilha</Button>
-              <Link to={`/financeiro/relatorios/impressao?${new URLSearchParams(filters)}`} className={buttonVariants({ variant: 'outline' })}>
+              <Button variant="outline" disabled={excel.isPending} onClick={() => excel.mutate(data)}><Download className="size-4" /> Excel</Button>
+              <Link to={`/financeiro/relatorios/impressao?${new URLSearchParams({ ...filters, title: custom ? (layouts.data?.find((l) => l.uuid === filters.layout)?.name ?? '') : '' })}`} className={buttonVariants({ variant: 'outline' })}>
                 <Printer className="size-4" aria-hidden /> PDF / imprimir
               </Link>
             </div>

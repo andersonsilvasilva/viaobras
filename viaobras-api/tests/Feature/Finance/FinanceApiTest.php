@@ -4,7 +4,9 @@ use App\Models\AuditLog;
 use App\Models\FinancialTransaction;
 use App\Models\UserProjectAccess;
 use App\Modules\Audit\AuditEvent;
+use App\Modules\Finance\Services\OfxParser;
 use App\Modules\Tenancy\TenantContext;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Support\Browser;
@@ -442,4 +444,91 @@ it('escolhe a agência por UF, município e banco e guarda na conta', function (
     $this->b->put("/api/v1/finance/accounts/{$this->account}", ['bank_branch_cnpj' => $branch['cnpj'], 'account_number' => '1234-5'])
         ->assertOk()->assertJsonPath('data.branch.cnpj', $branch['cnpj'])->assertJsonPath('data.account_number', '1234-5');
     $this->b->put("/api/v1/finance/accounts/{$this->account}", ['bank_branch_cnpj' => '00000000000000'])->assertUnprocessable();
+});
+
+function ofx(): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent('extrato.ofx', implode("\n", [
+        'OFXHEADER:100', '<OFX><BANKTRANLIST><DTSTART>20261101120000[-3:BRT]<DTEND>20261202',
+        '<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261202<TRNAMT>-100,00<FITID>A1<MEMO>DEMO Boleto', '</STMTTRN>',
+        '<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261201<TRNAMT>500.00<FITID>A2<MEMO>DEMO Transferencia',
+        '<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261130<TRNAMT>-7.50<FITID>A3<MEMO>DEMO Tarifa', '</BANKTRANLIST></OFX>',
+    ]));
+}
+
+it('concilia o extrato OFX com baixas e títulos em aberto, sem repetir a importação', function () {
+    $paid = payable($this, ['amount' => '100.00', 'due_date' => '2026-12-02'])['uuid'];
+    $this->b->post("/api/v1/finance/payables/{$paid}/settlements", ['account_uuid' => $this->account, 'amount' => '100.00', 'occurred_on' => '2026-12-02'])->assertCreated();
+    $this->b->post('/api/v1/finance/receivables', ['company_uuid' => $this->co, 'customer_uuid' => $this->customer,
+        'description' => 'DEMO Medição', 'amount' => '500.00', 'issue_date' => '2026-11-20', 'due_date' => '2026-12-01'])->assertCreated();
+
+    $statement = $this->b->post('/api/v1/finance/statements', ['account_uuid' => $this->account, 'file' => ofx()])->assertCreated()
+        ->assertJsonPath('data.period_start', '2026-11-01')->assertJsonPath('data.period_end', '2026-12-02')
+        ->assertJsonPath('data.pending', 3)->json('data.uuid');
+    $this->b->post('/api/v1/finance/statements', ['account_uuid' => $this->account, 'file' => ofx()])->assertUnprocessable();
+
+    $url = "/api/v1/finance/statements/{$statement}";
+    $this->b->get("{$url}?same_date=1")->assertOk()->assertJsonCount(1, 'data.lines.0.candidates')
+        ->assertJsonPath('data.lines.1.candidates.0.transaction_uuid', null)->assertJsonCount(0, 'data.lines.2.candidates');
+    $this->b->post("{$url}/reconcile-all")->assertOk()->assertJsonPath('data.reconciled', 2);
+    $this->b->get($url)->assertJsonPath('data.pending', 1)->assertJsonPath('data.lines.1.reconciled.description', 'DEMO Medição');
+    // o título em aberto foi confirmado pela data do extrato
+    $this->b->get('/api/v1/finance/receivables')->assertJsonPath('data.0.status', 'paid');
+
+    $line = $this->b->get($url)->json('data.lines.0.uuid');
+    $this->b->delete("{$url}/lines/{$line}/reconcile")->assertNoContent();
+    $this->b->delete($url)->assertUnprocessable();
+    $transaction = $this->b->get($url)->json('data.lines.0.candidates.0.transaction_uuid');
+    $this->b->post("{$url}/lines/{$line}/reconcile", ['transaction_uuid' => $transaction])->assertNoContent();
+
+    $this->b->post("{$url}/finish")->assertNoContent();
+    $this->b->delete("{$url}/lines/{$line}/reconcile")->assertUnprocessable();
+});
+
+it('guarda a etapa só quando é da obra do lançamento', function () {
+    $this->b->post('/api/v1/finance/payables', ['company_uuid' => $this->co, 'supplier_uuid' => $this->supplier,
+        'description' => 'DEMO', 'amount' => '10.00', 'due_date' => '2026-12-10', 'stage' => 'plan:999999'])->assertUnprocessable();
+});
+
+it('traz o modelo padrão pronto, completo com as categorias novas e sem exclusão', function () {
+    $standard = fn () => collect($this->b->get('/api/v1/finance/report-layouts')->assertOk()->json('data'))->firstWhere('standard', true);
+    expect($standard()['structure'])->toHaveCount(11);
+
+    $category = $this->b->post('/api/v1/finance/categories', ['name' => 'DEMO Diversos', 'kind' => 'expense'])->assertCreated()->json('data.uuid');
+    expect($standard()['structure'][5]['categories'])->toBe([$category]);
+
+    $this->b->delete("/api/v1/finance/report-layouts/{$standard()['uuid']}")->assertUnprocessable();
+});
+
+it('lê o OFX no formato do Money, com cabeçalho, acentos antigos e o período do extrato', function () {
+    $ofx = implode("\r\n", [
+        'OFXHEADER:100', 'DATA:OFXSGML', 'VERSION:102', 'ENCODING:USASCII', 'CHARSET:1252', '', '<OFX>', '<BANKMSGSRSV1><STMTTRNRS><STMTRS>',
+        '<CURDEF>BRL</CURDEF>', '<BANKTRANLIST>', '    <DTSTART>20220601</DTSTART>', '    <DTEND>20221231</DTEND>',
+        '    <STMTTRN>', '        <TRNTYPE>CREDIT</TRNTYPE>', '        <DTPOSTED>20220703</DTPOSTED>', '        <TRNAMT>5.00</TRNAMT>',
+        '        <FITID>202207030771</FITID>', '        <MEMO>'.mb_convert_encoding('DEMO Fabrício', 'Windows-1252', 'UTF-8').'</MEMO>', '    </STMTTRN>',
+        '</BANKTRANLIST>', '<LEDGERBAL><BALAMT>0</BALAMT></LEDGERBAL>', '</STMTRS></STMTTRNRS></BANKMSGSRSV1>', '</OFX>',
+    ]);
+
+    expect(app(OfxParser::class)->parse($ofx))->toBe(['account' => '', 'start' => '2022-06-01', 'end' => '2022-12-31', 'lines' => [
+        ['fitid' => '202207030771', 'posted_on' => '2022-07-03', 'amount' => '5.00', 'description' => 'DEMO Fabrício'],
+    ]]);
+});
+
+it('reconhece a conta do extrato e avisa quando é outra', function (string $registered, bool $same) {
+    expect(app(OfxParser::class)->sameAccount($registered, '0009/83145562'))->toBe($same);
+})->with([['8314556-2', true], ['83145562', true], ['83145562-0', true], ['', true], ['12345-6', false]]);
+
+it('gera o Excel do relatório com valores numéricos e sem virar fórmula', function () {
+    $this->b->get('/api/v1/finance/reports/header')->assertOk()->assertJsonPath('data.name', 'DEMO Construtora')
+        ->assertJsonPath('data.lines.0', 'CNPJ 11.222.333/0001-81')
+        ->assertJsonPath('data.issued', "Gerado por {$this->admin->name} em 03/12/2026 às 09:00");
+
+    $response = $this->b->post('/api/v1/finance/reports/xlsx', ['title' => 'DEMO DRE', 'details' => ['Período: 12/2026'], 'tables' => [
+        ['title' => 'Geral', 'columns' => ['12/2026'], 'rows' => [['label' => '=1+1', 'cells' => ['-100.50'], 'strong' => true]]],
+    ]])->assertOk()->assertDownload('relatorio-viaobras.xlsx');
+
+    $zip = new ZipArchive;
+    $zip->open($response->baseResponse->getFile()->getPathname());
+    $xml = $zip->getFromName('xl/worksheets/sheet1.xml');
+    expect($xml)->toContain('<v>-100.5</v>')->not->toContain('<f>');
 });

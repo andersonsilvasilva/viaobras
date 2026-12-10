@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Tabs } from '@/components/layout/Tabs'
 import { financeApi } from './api'
 import { EntriesTab } from './EntriesTab'
+import { ReconciliationTab } from './ReconciliationTab'
 import { RegistersTab } from './RegistersTab'
 import { ReportsTab } from './ReportsTab'
 import { SummaryTab } from './SummaryTab'
@@ -16,6 +17,7 @@ const TABS = [
   { id: 'pagar', label: 'A pagar' },
   { id: 'receber', label: 'A receber' },
   { id: 'personalizados', label: 'Relatórios personalizados' },
+  { id: 'conciliacao', label: 'Conciliação' },
   { id: 'relatorios', label: 'Relatórios gerenciais' },
   { id: 'contas', label: 'Contas e categorias' },
 ]
@@ -39,6 +41,7 @@ export function FinancePage() {
         {active === 'pagar' && <TitleList key={`payables-${project}`} direction="payables" projectUuid={project} onClearProject={() => navigate(`/financeiro/${active}`, { replace: true })} />}
         {active === 'receber' && <TitleList key={`receivables-${project}`} direction="receivables" projectUuid={project} onClearProject={() => navigate(`/financeiro/${active}`, { replace: true })} />}
         {active === 'personalizados' && <ReportsTab key="personalizados" custom />}
+        {active === 'conciliacao' && <ReconciliationTab />}
         {active === 'relatorios' && <ReportsTab key="gerenciais" />}
         {active === 'contas' && <RegistersTab seesOrganization={summary.data?.balance != null} />}
       </Tabs>

@@ -1,6 +1,6 @@
 import type { StatusTone } from '@/components/data-display/indicators'
 import type { Page } from '@/features/registry/api'
-import { http, type Query } from '@/lib/http'
+import { http, httpDownload, type Query } from '@/lib/http'
 
 /** Financeiro (Fase 8A). Valores chegam como TEXTO exato; a API decide o que cada um pode fazer. */
 
@@ -49,6 +49,7 @@ export interface TitleTax {
 }
 
 export interface Title {
+  stage?: string | null
   uuid: string
   direction: Direction
   description: string
@@ -104,6 +105,37 @@ export interface Category {
   parent_uuid?: string | null
 }
 
+export interface Statement {
+  uuid: string
+  file_name: string
+  status: 'open' | 'finished'
+  period_start: string
+  period_end: string
+  account: Ref
+  total: number
+  pending: number
+  /** só na resposta do envio: o arquivo parece ser de outra conta */
+  warning?: string | null
+}
+export interface StatementCandidate {
+  direction: Direction
+  title_uuid: string
+  transaction_uuid: string | null
+  description: string
+  date: string
+  amount: string
+}
+export interface StatementLine {
+  uuid: string
+  posted_on: string
+  amount: string
+  description: string
+  reconciled: { direction: Direction; title_uuid: string; description: string; date: string } | null
+  candidates: StatementCandidate[]
+}
+export type StatementDetail = Statement & { lines: StatementLine[] }
+export type Stage = { value: string; name: string; depth: number }
+
 export interface BankBranch {
   cnpj: string
   code: string | null
@@ -157,6 +189,8 @@ export interface LayoutNode {
 export type LayoutGroup = LayoutNode & { kind: 'sum' | 'result'; children: LayoutNode[] }
 export interface ReportLayout {
   uuid: string
+  /** o modelo padrão do sistema: editável, sem exclusão */
+  standard?: boolean
   name: string
   structure: LayoutGroup[]
   income_tax: 'detail' | 'net'
@@ -185,6 +219,21 @@ export const financeApi = {
   options: () => get<Options>('/options'),
   accounts: () => get<Account[]>('/accounts'),
   categories: () => get<Category[]>('/categories'),
+  stages: (project_uuid: string) => http<{ data: { base: Stage[]; planning: Stage[] } }>('/finance/stages', { query: { project_uuid } }).then(data),
+  statements: () => get<Statement[]>('/statements'),
+  statement: (uuid: string, query: Query) => http<{ data: StatementDetail }>(`/finance/statements/${uuid}`, { query }).then(data),
+  uploadStatement: (account: string, file: File) => {
+    const body = new FormData()
+    body.append('account_uuid', account)
+    body.append('file', file)
+    return http<{ data: Statement }>('/finance/statements', { method: 'POST', body }).then(data)
+  },
+  reconcile: (statement: string, line: string, body: Body) => http<void>(`/finance/statements/${statement}/lines/${line}/reconcile`, { method: 'POST', body }),
+  unreconcile: (statement: string, line: string) => http<void>(`/finance/statements/${statement}/lines/${line}/reconcile`, { method: 'DELETE' }),
+  reconcileAll: (statement: string, body: Body) => http<{ data: { reconciled: number } }>(`/finance/statements/${statement}/reconcile-all`, { method: 'POST', body }).then(data),
+  finishStatement: (uuid: string) => http<void>(`/finance/statements/${uuid}/finish`, { method: 'POST' }),
+  reopenStatement: (uuid: string) => http<void>(`/finance/statements/${uuid}/reopen`, { method: 'POST' }),
+  removeStatement: (uuid: string) => http<void>(`/finance/statements/${uuid}`, { method: 'DELETE' }),
   bankCities: (state: string) => http<{ data: string[] }>('/finance/banks/cities', { query: { state } }).then(data),
   banks: (state: string, city: string) => http<{ data: { code: string; name: string }[] }>('/finance/banks', { query: { state, city } }).then(data),
   bankBranches: (state: string, city: string, bank_code: string) => http<{ data: BankBranch[] }>('/finance/bank-branches', { query: { state, city, bank_code } }).then(data),
@@ -192,8 +241,10 @@ export const financeApi = {
   saveCategory: (body: Body, uuid?: string) => send<Category>(uuid ? `/categories/${uuid}` : '/categories', body, uuid ? 'PUT' : 'POST'),
   list: (direction: Direction, query?: Query) => http<Page<Title>>(`/finance/${direction}`, { query }),
   layouts: () => get<ReportLayout[]>('/report-layouts'),
-  saveLayout: ({ uuid, ...body }: Omit<ReportLayout, 'uuid'> & { uuid?: string }) => send<ReportLayout>(uuid ? `/report-layouts/${uuid}` : '/report-layouts', body, uuid ? 'PUT' : 'POST'),
+  saveLayout: ({ uuid, ...body }: Omit<ReportLayout, 'uuid' | 'standard'> & { uuid?: string }) => send<ReportLayout>(uuid ? `/report-layouts/${uuid}` : '/report-layouts', body, uuid ? 'PUT' : 'POST'),
   removeLayout: (uuid: string) => http<void>(`/finance/report-layouts/${uuid}`, { method: 'DELETE' }),
+  reportHeader: (company_uuid: string) => http<{ data: { name: string; lines: string[]; issued: string } }>('/finance/reports/header', { query: { company_uuid } }).then(data),
+  reportXlsx: (body: Body) => httpDownload('/finance/reports/xlsx', { method: 'POST', body }),
   report: (kind: string, query: Query) => http<{ data: ReportData }>(`/finance/reports/${kind}`, { query }).then(data),
   entries: (query?: Query) => http<Entries>('/finance/entries', { query }),
   get: (direction: Direction, uuid: string) => get<Title>(`/${direction}/${uuid}`),

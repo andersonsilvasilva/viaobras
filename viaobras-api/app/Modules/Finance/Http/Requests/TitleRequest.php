@@ -41,6 +41,7 @@ class TitleRequest extends TenantRequest
             'project_uuid' => ['sometimes', 'nullable', 'uuid', $this->existsInTenant('projects')],
             'contract_uuid' => ['sometimes', 'nullable', 'uuid', $this->existsInTenant('contracts', softDeletes: false)],
             'category_uuid' => ['sometimes', 'nullable', 'uuid', $this->existsInTenant('financial_categories', softDeletes: false)],
+            'stage' => ['sometimes', 'nullable', 'string', 'regex:/^(base|plan):\d+$/'],
             'description' => [$required, 'string', 'max:200'],
             'document_number' => ['sometimes', 'nullable', 'string', 'max:60'],
             'issue_date' => ['sometimes', 'date_format:Y-m-d'],
@@ -55,12 +56,25 @@ class TitleRequest extends TenantRequest
         ];
     }
 
+    public function payload(): array
+    {
+        $data = parent::payload();
+        if (array_key_exists('stage', $data)) {
+            [$kind, $id] = $data['stage'] === null ? [null, null] : explode(':', $data['stage']);
+            $data['budget_group_id'] = $kind === 'base' ? (int) $id : null;
+            $data['schedule_task_id'] = $kind === 'plan' ? (int) $id : null;
+            unset($data['stage']);
+        }
+
+        return $data;
+    }
+
     public function attributes(): array
     {
         return [
             'company_uuid' => 'empresa', 'supplier_uuid' => 'fornecedor', 'customer_uuid' => 'cliente', 'project_uuid' => 'obra',
             'contract_uuid' => 'contrato', 'category_uuid' => 'categoria', 'description' => 'descrição', 'document_number' => 'documento',
-            'issue_date' => 'emissão', 'due_date' => 'vencimento', 'amount' => 'valor', 'installments' => 'parcelas', 'notes' => 'observações', 'taxes' => 'impostos', 'taxes.*.percent' => 'percentual do imposto',
+            'issue_date' => 'emissão', 'due_date' => 'vencimento', 'amount' => 'valor', 'installments' => 'parcelas', 'notes' => 'observações', 'stage' => 'etapa', 'taxes' => 'impostos', 'taxes.*.percent' => 'percentual do imposto',
         ];
     }
 }

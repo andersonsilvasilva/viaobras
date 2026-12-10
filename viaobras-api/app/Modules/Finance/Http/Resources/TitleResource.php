@@ -52,6 +52,7 @@ class TitleResource extends JsonResource
             'status' => $this->status,
             'overdue' => $this->resource->isOverdue(),
             'notes' => $this->notes,
+            'stage' => $this->resource->stage(),
             'cancel_reason' => $this->cancel_reason,
             'party' => $party === null ? null : ['uuid' => $party->uuid, 'name' => $party->name ?? $party->trade_name ?? $party->legal_name, 'bank_accounts' => $party->bank_accounts ?? []],
             'from_hr' => $this->resource->getAttribute('hr_payment_id') !== null,

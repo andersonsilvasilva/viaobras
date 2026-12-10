@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Landmark, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Alert } from '@/components/feedback/Alert'
@@ -6,7 +6,9 @@ import { Modal } from '@/components/feedback/Modal'
 import { FormField, SelectInput, TextInput } from '@/components/forms/fields'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
+import { BranchPicker, type BranchChoice } from '@/features/finance/BranchPicker'
 import { getErrorMessage } from '@/lib/api-error'
+import { http } from '@/lib/http'
 import { api, type BankAccount, type Party } from './api'
 
 type Kind = 'customers' | 'suppliers'
@@ -43,6 +45,16 @@ function BankAccountsModal({ party, kind, name, onClose }: { party: Party; kind:
   const [accounts, setAccounts] = useState<BankAccount[]>(party.bank_accounts ?? [])
   const [form, setForm] = useState(empty)
   const [error, setError] = useState<string | null>(null)
+  // a lista de agências é do Financeiro; sem acesso a ele, o banco e a agência são digitados
+  const canSearch = can('finance.view')
+  const addresses = useQuery({
+    queryKey: [kind, party.uuid, 'addresses'],
+    queryFn: () => http<{ data: { kind: string; city: string; state: string }[] }>(`/${kind}/${party.uuid}/addresses`),
+    enabled: canSearch && canManage,
+  })
+  const address = addresses.data?.data.find((a) => a.kind === 'main') ?? addresses.data?.data[0]
+  const [chosen, setChosen] = useState<BranchChoice | null>(null)
+  const branch = chosen ?? { state: address?.state ?? '', city: address?.city ?? '', bank_code: '', cnpj: '' }
   const set = (k: keyof typeof empty) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
 
   const save = useMutation({
@@ -50,6 +62,7 @@ function BankAccountsModal({ party, kind, name, onClose }: { party: Party; kind:
     onSuccess: (saved) => {
       setAccounts(saved.bank_accounts ?? [])
       setForm(empty)
+      setChosen(null)
       setError(null)
       client.invalidateQueries({ queryKey: [kind] })
     },
@@ -92,6 +105,20 @@ function BankAccountsModal({ party, kind, name, onClose }: { party: Party; kind:
         </ul>
       )}
       {canManage && (
+        <>
+        {canSearch && (
+          <fieldset className="mb-4 rounded-lg border p-3">
+            <legend className="px-1 text-sm font-medium">Buscar agência</legend>
+            <BranchPicker
+              value={branch}
+              onChange={setChosen}
+              onPick={(b) => setForm((f) => ({ ...f, bank: b.bank.slice(0, 80), agency: (b.code && b.code !== '0000' ? b.code : (b.name ?? '')).slice(0, 20) }))}
+            />
+            <p className="text-muted-foreground mt-2 text-xs">
+              {addresses.isSuccess && !address ? 'Este cadastro não tem endereço: escolha a UF e o município.' : 'A UF e o município vêm do endereço do cadastro. A escolha preenche o banco e a agência abaixo.'}
+            </p>
+          </fieldset>
+        )}
         <form className="grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); if (valid) add() }}>
           <FormField label="Banco"><TextInput value={form.bank} onChange={set('bank')} maxLength={80} placeholder="Ex.: Banco do Brasil" /></FormField>
           <FormField label="Agência"><TextInput value={form.agency} onChange={set('agency')} maxLength={20} /></FormField>
@@ -115,6 +142,7 @@ function BankAccountsModal({ party, kind, name, onClose }: { party: Party; kind:
           </div>
           <p className="text-muted-foreground text-xs sm:col-span-3">Informe banco, agência e conta, ou uma chave PIX (com o tipo). Dá para cadastrar mais de uma.</p>
         </form>
+        </>
       )}
     </Modal>
   )
