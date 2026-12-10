@@ -111,7 +111,15 @@ export interface SettlementForm {
   discount: string
   occurred_on: string
   method: string
+  /** Texto da conta/PIX do fornecedor escolhida (só pagamentos). */
+  destination: string
 }
+
+type PartyAccount = { bank?: string | null; agency?: string | null; account?: string | null; pix_type?: string | null; pix_key?: string | null }
+
+/** "Banco · ag. 001 · conta 123 · PIX (phone): 4799…" — como a conta do fornecedor aparece e é gravada na baixa. */
+export const describePartyAccount = (a: PartyAccount) =>
+  [a.bank ? `${a.bank} · ag. ${a.agency} · conta ${a.account}` : '', a.pix_key ? `PIX (${a.pix_type}): ${a.pix_key}` : ''].filter(Boolean).join(' · ')
 
 /** Valida a baixa; devolve o corpo ou a mensagem do que falta. */
 export function settlementBody(form: SettlementForm): { body: Record<string, unknown> } | { error: string } {
@@ -125,5 +133,5 @@ export function settlementBody(form: SettlementForm): { body: Record<string, unk
     if (value === null) return { error: 'Juros, multa e desconto precisam ser valores com até 2 casas.' }
     extras[key] = value
   }
-  return { body: { account_uuid: form.account_uuid, amount, ...extras, ...(form.occurred_on ? { occurred_on: form.occurred_on } : {}), method: form.method || null } }
+  return { body: { account_uuid: form.account_uuid, amount, ...extras, ...(form.occurred_on ? { occurred_on: form.occurred_on } : {}), method: form.method || null, ...(form.destination ? { destination: form.destination } : {}) } }
 }

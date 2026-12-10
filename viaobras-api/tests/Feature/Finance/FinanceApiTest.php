@@ -259,3 +259,16 @@ it('imposto retido também vale nas contas a receber', function () {
         'amount' => '10000.00', 'due_date' => '2026-12-17', 'taxes' => [['key' => 'iss', 'percent' => '4', 'retain' => true]]])->assertCreated()->json('data');
     expect($r['retention_total'])->toBe('400.00')->and($r['balance'])->toBe('9600.00');
 });
+
+it('grava para onde o pagamento foi (conta ou PIX do fornecedor) e mantém o texto no estorno', function () {
+    $t = payable($this);
+    $url = "/api/v1/finance/payables/{$t['uuid']}/settlements";
+    $destination = 'Banco do Brasil · ag. 001 · conta 10391-3 · PIX (phone): 47992073875';
+
+    $res = $this->b->post($url, ['account_uuid' => $this->account, 'amount' => '100.00', 'destination' => $destination])->assertCreated()
+        ->assertJsonPath('data.transactions.0.destination', $destination);
+    $tx = $res->json('data.transactions.0.uuid');
+
+    $this->b->post("/api/v1/finance/transactions/{$tx}/reversal", ['reason' => 'DEMO'])->assertCreated();
+    $this->b->get("/api/v1/finance/payables/{$t['uuid']}")->assertJsonPath('data.transactions.1.destination', $destination);
+});

@@ -24,7 +24,7 @@ final class SettlementService
     public function __construct(private readonly AuditLogger $audit, private readonly TenantContext $context) {}
 
     /**
-     * @param  array{account_id: int, amount: string, interest?: ?string, penalty?: ?string, discount?: ?string, occurred_on?: ?string, method?: ?string}  $data
+     * @param  array{account_id: int, amount: string, interest?: ?string, penalty?: ?string, discount?: ?string, occurred_on?: ?string, method?: ?string, destination?: ?string}  $data
      */
     public function settle(AccountTitle $title, array $data, User $actor): FinancialTransaction
     {
@@ -64,6 +64,7 @@ final class SettlementService
                 'direction' => $payable ? 'out' : 'in',
                 $title->transactionColumn() => $title->id,
                 'method' => $data['method'] ?? null,
+                'destination' => $data['destination'] ?? null,
                 'occurred_on' => $on,
                 ...$values,
             ], $actor);
@@ -97,6 +98,7 @@ final class SettlementService
                 'direction' => $transaction->direction === 'in' ? 'out' : 'in',
                 $title->transactionColumn() => $title->id,
                 'method' => $transaction->method,
+                'destination' => $transaction->destination,
                 'occurred_on' => LocalDay::today(),
                 'reverses_id' => $transaction->id,
                 'reason' => $reason,

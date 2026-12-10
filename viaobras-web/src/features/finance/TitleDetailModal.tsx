@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { formatDateOrDash } from '@/utils/format'
 import { directionMeta, financeApi, methodLabels, statusMeta, TAX_LABELS, transactionLabels, type Direction, type Title } from './api'
-import { money, moneyInput, settlementBody, type SettlementForm } from './form'
+import { describePartyAccount, money, moneyInput, settlementBody, type SettlementForm } from './form'
 import { TitleFormModal } from './TitleFormModal'
 
 type Mode = { kind: 'settle' } | { kind: 'cancel' } | { kind: 'reverse'; transaction: string } | null
@@ -78,7 +78,7 @@ export function TitleDetailModal({ direction, uuid, onClose }: { direction: Dire
                 <ul className="text-muted-foreground mt-1 space-y-0.5">
                   {title.party.bank_accounts.map((a, i) => (
                     <li key={i}>
-                      {[a.bank ? `${a.bank} · ag. ${a.agency} · conta ${a.account}` : '', a.pix_key ? `PIX (${a.pix_type}): ${a.pix_key}` : ''].filter(Boolean).join(' · ')}
+                      {describePartyAccount(a)}
                     </li>
                   ))}
                 </ul>
@@ -133,7 +133,7 @@ export function TitleDetailModal({ direction, uuid, onClose }: { direction: Dire
                           {t.reversed && <span className="text-muted-foreground"> · estornado</span>}
                         </p>
                         <p className="text-muted-foreground text-xs">
-                          {[formatDateOrDash(t.occurred_on), t.account?.name, t.method && methodLabels[t.method], t.created_by?.name].filter(Boolean).join(' · ')}
+                          {[formatDateOrDash(t.occurred_on), t.account?.name, t.method && methodLabels[t.method], t.destination && `para ${t.destination}`, t.created_by?.name].filter(Boolean).join(' · ')}
                           {t.reason && ` · ${t.reason}`}
                         </p>
                       </div>
@@ -165,7 +165,7 @@ function SettleBox({ title, label, onCancel, onDone }: { title: Title; label: st
   const { notify } = useToast()
   const accounts = useQuery({ queryKey: ['finance', 'accounts'], queryFn: financeApi.accounts })
   const usable = (accounts.data ?? []).filter((a) => a.status === 'active' && a.company.uuid === title.company?.uuid)
-  const [form, setForm] = useState<SettlementForm>({ account_uuid: '', amount: moneyInput(title.balance), interest: '', penalty: '', discount: '', occurred_on: '', method: '' })
+  const [form, setForm] = useState<SettlementForm>({ account_uuid: '', amount: moneyInput(title.balance), interest: '', penalty: '', discount: '', occurred_on: '', method: '', destination: title.direction === 'payables' && title.party?.bank_accounts?.[0] ? describePartyAccount(title.party.bank_accounts[0]) : '' })
   const [invalid, setInvalid] = useState<string | null>(null)
   const set = (key: keyof SettlementForm) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
   const save = useMutation({
@@ -184,7 +184,7 @@ function SettleBox({ title, label, onCancel, onDone }: { title: Title; label: st
       <legend className="px-1 text-sm font-semibold">{label}</legend>
       {(invalid || save.isError) && <Alert tone="danger">{invalid ?? errorText(save.error)}</Alert>}
       <div className="grid gap-3 sm:grid-cols-3">
-        <FormField label="Conta" required hint={accounts.isSuccess && usable.length === 0 ? 'Cadastre uma conta desta empresa na aba Contas.' : undefined}>
+        <FormField label={title.direction === 'payables' ? 'Sai da conta' : 'Entra na conta'} required hint={accounts.isSuccess && usable.length === 0 ? 'Cadastre uma conta desta empresa na aba Contas.' : undefined}>
           <SelectInput value={form.account_uuid} onChange={set('account_uuid')}>
             <option value="">Selecione…</option>
             {usable.map((a) => <option key={a.uuid} value={a.uuid}>{a.name}</option>)}
@@ -199,6 +199,14 @@ function SettleBox({ title, label, onCancel, onDone }: { title: Title; label: st
         <FormField label="Juros (R$)"><TextInput inputMode="decimal" value={form.interest} onChange={set('interest')} /></FormField>
         <FormField label="Multa (R$)"><TextInput inputMode="decimal" value={form.penalty} onChange={set('penalty')} /></FormField>
         <FormField label="Desconto (R$)"><TextInput inputMode="decimal" value={form.discount} onChange={set('discount')} /></FormField>
+        {title.direction === 'payables' && (
+          <FormField label="Pagar para" className="sm:col-span-2" hint={title.party?.bank_accounts?.length ? 'Contas e PIX do cadastro do fornecedor' : 'Cadastre a conta do fornecedor em Cadastros → Fornecedores'}>
+            <SelectInput value={form.destination} onChange={set('destination')}>
+              <option value="">Não informar</option>
+              {(title.party?.bank_accounts ?? []).map((a, i) => <option key={i} value={describePartyAccount(a)}>{describePartyAccount(a)}</option>)}
+            </SelectInput>
+          </FormField>
+        )}
         <FormField label="Forma">
           <SelectInput value={form.method} onChange={set('method')}>
             <option value="">Não informar</option>

@@ -24,12 +24,13 @@ class SettlementRequest extends TenantRequest
             'discount' => $extra,
             'occurred_on' => ['sometimes', 'date_format:Y-m-d'],
             'method' => ['sometimes', 'nullable', Rule::in(FinancialTransaction::METHODS)],
+            'destination' => ['sometimes', 'nullable', 'string', 'max:300'],
         ];
     }
 
     public function attributes(): array
     {
         return ['account_uuid' => 'conta', 'amount' => 'valor', 'interest' => 'juros', 'penalty' => 'multa', 'discount' => 'desconto',
-            'occurred_on' => 'data', 'method' => 'forma de pagamento'];
+            'occurred_on' => 'data', 'method' => 'forma de pagamento', 'destination' => 'destino'];
     }
 }

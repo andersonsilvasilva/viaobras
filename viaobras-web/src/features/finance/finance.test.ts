@@ -37,9 +37,10 @@ describe('Financeiro — corpo enviado à API', () => {
   })
 
   it('a baixa exige conta e valor e ignora os campos em branco', () => {
-    const settlement = { account_uuid: 'a', amount: '50,00', interest: '', penalty: '', discount: '1,00', occurred_on: '', method: '' }
+    const settlement = { account_uuid: 'a', amount: '50,00', interest: '', penalty: '', discount: '1,00', occurred_on: '', method: '', destination: '' }
 
     expect(settlementBody(settlement)).toEqual({ body: { account_uuid: 'a', amount: '50.00', discount: '1.00', method: null } })
+    expect(settlementBody({ ...settlement, destination: 'Banco · ag. 1 · conta 2' })).toEqual({ body: { account_uuid: 'a', amount: '50.00', discount: '1.00', method: null, destination: 'Banco · ag. 1 · conta 2' } })
     expect(settlementBody({ ...settlement, account_uuid: '' })).toHaveProperty('error')
     expect(settlementBody({ ...settlement, interest: 'x' })).toHaveProperty('error')
   })

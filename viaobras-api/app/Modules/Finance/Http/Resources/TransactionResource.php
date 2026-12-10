@@ -18,6 +18,7 @@ class TransactionResource extends JsonResource
             'kind' => $this->kind,
             'direction' => $this->direction,
             'method' => $this->method,
+            'destination' => $this->destination,
             'occurred_on' => $this->occurred_on->toDateString(),
             'amount' => (string) $this->amount,
             'interest' => (string) $this->interest,

@@ -32,7 +32,7 @@ function createMigrationCount(): int
 it('migrate:fresh cria uma tabela por migration, rollback remove todas e migrate recria (up/down simétricos)', function () {
     $n = migrationCount();
     $tables = createMigrationCount();
-    expect($n)->toBe(140)->and($tables)->toBe(118); // + menu_order, retenção de impostos e contas bancárias (colunas, sem tabela nova)
+    expect($n)->toBe(141)->and($tables)->toBe(118); // + menu_order, retenção de impostos e contas bancárias e destino do pagamento (colunas, sem tabela nova)
 
     Artisan::call('migrate:fresh', ['--force' => true]);
     expect(tableCount())->toBe($tables);

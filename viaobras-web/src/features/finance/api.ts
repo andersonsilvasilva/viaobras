@@ -17,6 +17,8 @@ export interface Transaction {
   kind: 'payment' | 'receipt' | 'reversal'
   direction: 'in' | 'out'
   method: Method | null
+  /** Para onde foi o pagamento (conta ou PIX do fornecedor), como era na hora da baixa. */
+  destination?: string | null
   occurred_on: string
   amount: string
   interest: string
