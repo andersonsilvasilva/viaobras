@@ -205,3 +205,31 @@ it('guarda pastas de documentos, marca a vencida, duplica e apaga', function () 
     $this->b->delete("/api/v1/hr/folders/{$uuid}")->assertNoContent();
     $this->b->get('/api/v1/hr/folders')->assertJsonCount(1, 'data');
 });
+
+it('conta as faltas do mês, desconta do salário e paga a diária da abonada', function () {
+    $this->b->put("/api/v1/employees/{$this->employee}", ['base_salary' => '3000.00', 'daily_rate' => '150.00'])->assertOk();
+    $reason = fn (string $name, string $excuses) => $this->b->post('/api/v1/absence-reasons', ['name' => $name, 'excuses_absence' => $excuses])->assertCreated()->json('data.id');
+    $absent = fn (string $date, int $id) => $this->b->put('/api/v1/hr/attendance', ['employee_uuid' => $this->employee, 'date' => $date, 'absence_reason_id' => $id])->assertOk();
+    $diaryAbsent = function (string $date, bool $submit) {
+        $diary = $this->b->post('/api/v1/diaries', ['project_uuid' => $this->project, 'date' => $date, 'absences' => [['employee_uuid' => $this->employee]]])->assertCreated()->json('data.uuid');
+        if ($submit) {
+            $this->b->post("/api/v1/diaries/{$diary}/workflow/submit")->assertOk();
+        }
+    };
+    $atestado = $reason('DEMO Atestado', 'yes');
+    $injustificada = $reason('DEMO Injustificada', 'no');
+
+    workedDay($this, '2026-12-01', '8');
+    $absent('2026-12-01', $injustificada); // trabalhou: não é falta
+    $absent('2026-12-02', $atestado);
+    $absent('2026-12-03', $injustificada);
+    $absent('2026-12-04', $reason('DEMO Pessoal', 'review'));
+    $diaryAbsent('2026-12-07', submit: true); // sem justificativa
+    $diaryAbsent('2026-12-08', submit: false); // rascunho não conta
+
+    $this->b->get('/api/v1/hr/payments/prefill?competence=2026-12')->assertOk()
+        ->assertJsonPath('data.employees.0.absences', ['unexcused' => 2, 'excused' => 1, 'pending' => 1])
+        ->assertJsonPath('data.employees.0.salary_discount', '200.00')
+        ->assertJsonPath('data.employees.0.diary_excused', '150.00')
+        ->assertJsonPath('data.employees.0.diary_total', '300.00');
+});

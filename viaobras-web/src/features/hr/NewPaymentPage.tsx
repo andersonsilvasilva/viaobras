@@ -46,7 +46,8 @@ export function NewPaymentPage() {
     setRows((current) => {
       const next = { ...current }
       for (const e of data.employees) {
-        const value = e[source]
+        // faltas não abonadas só descontam da folha; adiantamento, 13º etc. usam o salário inteiro
+        const value = source === 'base_salary' && e.base_salary && (type === '' || type === 'payroll') ? fromCents(toCents(e.base_salary) - toCents(e.salary_discount)) : e[source]
         if (!value || Number(value) <= 0) continue
         if (type === 'advance' && !e.receives_advance) continue
         const projects = e.project_uuids
@@ -122,12 +123,15 @@ export function NewPaymentPage() {
                 Preencher com a hora extra dos RDOs do mês
               </Button>
             </div>
+            <p className="text-muted-foreground mb-3 text-xs">
+              Salário base na folha: desconta salário ÷ 30 por falta não abonada. Diárias: a falta abonada é paga. As faltas “a avaliar” não alteram o valor. Confira antes de salvar.
+            </p>
             <Panel>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-muted">
                     <tr className="text-left">
-                      {['Banco', 'Nome', 'Recebe adiantamento?', 'Valor (R$)', 'Centro de custo'].map((h) => (
+                      {['Banco', 'Nome', 'Recebe adiantamento?', 'Faltas no mês', 'Valor (R$)', 'Centro de custo'].map((h) => (
                         <th key={h} scope="col" className="px-3 py-2 font-semibold">
                           {h}
                         </th>
@@ -143,6 +147,9 @@ export function NewPaymentPage() {
                           <td className="px-3 py-2">{e.bank_name ?? ''}</td>
                           <td className="px-3 py-2 font-medium">{e.name}</td>
                           <td className="px-3 py-2">{e.receives_advance ? 'Sim' : 'Não'}</td>
+                          <td className="px-3 py-2">
+                            <Absences employee={e} />
+                          </td>
                           <td className="px-3 py-1">
                             <TextInput type="number" min="0" step="0.01" className="w-36" aria-label={`Valor de ${e.name}`} value={r.amount} onChange={(ev) => setAmount(e.uuid, ev.target.value)} />
                           </td>
@@ -190,6 +197,22 @@ export function NewPaymentPage() {
         </Button>
       </div>
     </>
+  )
+}
+
+function Absences({ employee: { absences, salary_discount, diary_excused } }: { employee: Prefill['employees'][number] }) {
+  const counts = [
+    absences.unexcused && `${absences.unexcused} não abonada(s)`,
+    absences.excused && `${absences.excused} abonada(s)`,
+    absences.pending && `${absences.pending} a avaliar`,
+  ].filter(Boolean)
+  if (counts.length === 0) return <span className="text-muted-foreground">—</span>
+  return (
+    <span className="flex flex-col text-xs">
+      <span>{counts.join(' · ')}</span>
+      {Number(salary_discount) > 0 && <span className="text-muted-foreground">Desconto no salário: {formatCurrency(Number(salary_discount))}</span>}
+      {Number(diary_excused) > 0 && <span className="text-muted-foreground">Diárias abonadas: {formatCurrency(Number(diary_excused))}</span>}
+    </span>
   )
 }
 

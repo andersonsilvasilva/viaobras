@@ -10,6 +10,12 @@ export interface LaborForm {
   headcount: string
   hours: string
 }
+export interface AbsenceForm {
+  employee_uuid: string
+  label: string
+  absence_reason_id: number | null
+  note: string
+}
 export interface EquipmentForm {
   equipment_uuid: string | null
   description: string
@@ -53,6 +59,7 @@ export interface DiaryForm {
   notes: string
   hours: ProductivePeriod[]
   labor: LaborForm[]
+  absences: AbsenceForm[]
   equipment: EquipmentForm[]
   activities: ActivityForm[]
   materials: MaterialForm[]
@@ -75,6 +82,7 @@ export function toForm(diary: Diary): DiaryForm {
       headcount: String(l.headcount),
       hours: typed(l.hours),
     })),
+    absences: diary.absences.map((a) => ({ employee_uuid: a.employee_uuid, label: a.description, absence_reason_id: a.absence_reason_id, note: a.note ?? '' })),
     equipment: diary.equipment.map((e) => ({ equipment_uuid: e.equipment_uuid, description: e.description, hours_used: typed(e.hours_used) })),
     activities: diary.activities.map((a) => ({
       task_id: a.task_id,
@@ -123,6 +131,7 @@ function fullBody(form: DiaryForm) {
       ...(l.employee_uuid ? { employee_uuid: l.employee_uuid } : { job_title_id: l.job_title_id, headcount: amount(l.headcount) }),
       hours: amount(l.hours),
     })),
+    absences: form.absences.map((a) => ({ employee_uuid: a.employee_uuid, absence_reason_id: a.absence_reason_id, note: text(a.note) })),
     equipment: form.equipment.map((e) => ({
       ...(e.equipment_uuid ? { equipment_uuid: e.equipment_uuid } : { description: e.description.trim() }),
       hours_used: amount(e.hours_used),
@@ -177,6 +186,9 @@ export function formProblems(form: DiaryForm): string[] {
   form.labor.forEach((l, i) => {
     if (!l.employee_uuid && !/^[1-9]\d{0,3}$/.test(l.headcount.trim())) line('Mão de obra', i, 'informe quantas pessoas.')
     if (l.hours.trim() && !positive(l.hours, 24)) line('Mão de obra', i, 'as horas ficam entre 0 e 24.')
+  })
+  form.absences.forEach((a, i) => {
+    if (form.labor.some((l) => l.employee_uuid === a.employee_uuid)) line('Ausências do dia', i, `${a.label} também está em Mão de obra.`)
   })
   form.equipment.forEach((e, i) => {
     if (!e.equipment_uuid && !e.description.trim()) line('Equipamento', i, 'descreva o equipamento.')

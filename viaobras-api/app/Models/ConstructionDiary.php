@@ -68,6 +68,11 @@ class ConstructionDiary extends Model
         return $this->hasMany(DiaryLabor::class, 'diary_id')->orderBy('id');
     }
 
+    public function absences(): HasMany
+    {
+        return $this->hasMany(DiaryAbsence::class, 'diary_id')->orderBy('description');
+    }
+
     public function equipment(): HasMany
     {
         return $this->hasMany(DiaryEquipment::class, 'diary_id')->orderBy('id');

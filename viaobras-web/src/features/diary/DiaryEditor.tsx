@@ -25,7 +25,7 @@ interface Props {
   onDirtyChange: (dirty: boolean) => void
 }
 
-type ListKey = 'hours' | 'labor' | 'equipment' | 'activities' | 'materials' | 'occurrences' | 'visits'
+type ListKey = 'hours' | 'labor' | 'absences' | 'equipment' | 'activities' | 'materials' | 'occurrences' | 'visits'
 
 /** Rascunho do RDO: blocos editáveis e um "Salvar" que manda só o que mudou. */
 export function DiaryEditor({ diary, onSaved, onDirtyChange }: Props) {
@@ -198,14 +198,14 @@ export function DiaryEditor({ diary, onSaved, onDirtyChange }: Props) {
           <CrewPicker
             team={opts?.team ?? []}
             jobTitles={opts?.job_titles ?? []}
-            taken={form.labor.flatMap((l) => (l.employee_uuid ? [l.employee_uuid] : []))}
+            taken={[...form.labor.flatMap((l) => (l.employee_uuid ? [l.employee_uuid] : [])), ...form.absences.map((a) => a.employee_uuid)]}
             onAdd={(rows) => rows.forEach((row) => add('labor', row))}
           />
           <Adder
             label="Adicionar pessoa da equipe"
             placeholder="Escolha pelo nome…"
             empty="Nenhum funcionário na equipe da obra nesta data."
-            options={(opts?.team ?? []).map((e) => ({ value: e.uuid, label: e.name, disabled: form.labor.some((l) => l.employee_uuid === e.uuid) }))}
+            options={(opts?.team ?? []).map((e) => ({ value: e.uuid, label: e.name, disabled: form.labor.some((l) => l.employee_uuid === e.uuid) || form.absences.some((a) => a.employee_uuid === e.uuid) }))}
             onPick={(uuid) => add('labor', { employee_uuid: uuid, job_title_id: null, label: opts!.team.find((e) => e.uuid === uuid)!.name, headcount: '1', hours: '' })}
           />
           <Adder
@@ -239,6 +239,39 @@ export function DiaryEditor({ diary, onSaved, onDirtyChange }: Props) {
           />
         </Block>
       </div>
+
+      <Block title="Ausências do dia">
+        {form.absences.map((a, i) => (
+          <Row key={a.employee_uuid} action={remove('absences', i, `ausência de ${a.label}`)}>
+            <p className="text-sm font-medium break-words">{a.label}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <SelectInput aria-label={`Justificativa de ausência — ${a.label}`} value={a.absence_reason_id ?? ''} onChange={(e) => change('absences', i, { absence_reason_id: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">Sem justificativa</option>
+                {/* justificativa desativada depois de escolhida continua aparecendo */}
+                {a.absence_reason_id !== null && !opts?.absence_reasons.some((r) => r.id === a.absence_reason_id) && (
+                  <option value={a.absence_reason_id}>{diary.absences.find((x) => x.absence_reason_id === a.absence_reason_id)?.reason_name ?? 'Justificativa atual'}</option>
+                )}
+                {opts?.absence_reasons.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </SelectInput>
+              <TextInput aria-label={`Observação da ausência — ${a.label}`} placeholder="Observação (opcional, não sai no PDF)" maxLength={500} value={a.note} onChange={(e) => change('absences', i, { note: e.target.value })} />
+            </div>
+          </Row>
+        ))}
+        <Adder
+          label="Adicionar quem faltou"
+          placeholder="Escolha pelo nome…"
+          empty="Nenhum funcionário cadastrado na empresa da obra nesta data."
+          options={(opts?.employees ?? []).map((e) => ({ value: e.uuid, label: e.name, disabled: form.absences.some((a) => a.employee_uuid === e.uuid) || form.labor.some((l) => l.employee_uuid === e.uuid) }))}
+          onPick={(uuid) =>
+            add('absences', {
+              employee_uuid: uuid,
+              label: opts!.employees.find((e) => e.uuid === uuid)!.name,
+              absence_reason_id: opts!.attendances.find((x) => x.employee_uuid === uuid)?.absence_reason_id ?? null,
+              note: '',
+            })
+          }
+        />
+      </Block>
 
       {orphaned && <Alert tone="warning">Há lançamento de atividade que foi excluída do planejamento. Ele é retirado se as atividades forem alteradas e salvas.</Alert>}
       <div className="grid items-start gap-4 lg:grid-cols-2">

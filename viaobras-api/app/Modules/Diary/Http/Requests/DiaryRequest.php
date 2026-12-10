@@ -23,6 +23,7 @@ class DiaryRequest extends TenantRequest
     /** bloco => [campo uuid, modelo, campo interno] */
     private const BLOCK_REFS = [
         'labor' => [['employee_uuid', Employee::class, 'employee_id']],
+        'absences' => [['employee_uuid', Employee::class, 'employee_id']],
         'equipment' => [['equipment_uuid', Equipment::class, 'equipment_id']],
         'materials' => [['resource_uuid', Resource::class, 'resource_id'], ['supplier_uuid', Supplier::class, 'supplier_id']],
     ];
@@ -49,6 +50,11 @@ class DiaryRequest extends TenantRequest
             'labor.*.job_title_id' => ['nullable', 'integer', $this->existsInTenant('job_titles', 'id', softDeletes: false)],
             'labor.*.headcount' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'labor.*.hours' => $hours,
+
+            'absences' => ['sometimes', 'array', 'max:500'],
+            'absences.*.employee_uuid' => ['required', 'uuid', $this->existsInTenant('employees')],
+            'absences.*.absence_reason_id' => ['nullable', 'integer', Rule::exists('absence_reasons', 'id')->where('tenant_id', $this->tenantId())],
+            'absences.*.note' => ['nullable', 'string', 'max:500'],
 
             'equipment' => ['sometimes', 'array', 'max:200'],
             'equipment.*.equipment_uuid' => ['nullable', 'uuid', $this->existsInTenant('equipment')],
@@ -115,6 +121,7 @@ class DiaryRequest extends TenantRequest
             'project_uuid' => 'obra', 'date' => 'data', 'notes' => 'observações', 'productive_hours' => 'horas produtivas',
             'productive_hours.*.start' => 'início', 'productive_hours.*.end' => 'término',
             'labor.*.employee_uuid' => 'funcionário', 'labor.*.job_title_id' => 'cargo', 'labor.*.headcount' => 'quantidade de pessoas', 'labor.*.hours' => 'horas',
+            'absences.*.employee_uuid' => 'funcionário', 'absences.*.absence_reason_id' => 'justificativa', 'absences.*.note' => 'observação',
             'equipment.*.equipment_uuid' => 'equipamento', 'equipment.*.description' => 'descrição do equipamento', 'equipment.*.hours_used' => 'horas de uso',
             'activities.*.task_id' => 'atividade', 'activities.*.quantity' => 'quantidade executada', 'activities.*.percent' => 'percentual executado', 'activities.*.reason' => 'motivo',
             'materials.*.resource_uuid' => 'material', 'materials.*.description' => 'descrição', 'materials.*.unit_code' => 'unidade', 'materials.*.quantity' => 'quantidade', 'materials.*.supplier_uuid' => 'fornecedor',

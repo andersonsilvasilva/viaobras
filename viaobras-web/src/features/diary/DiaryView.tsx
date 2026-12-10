@@ -40,7 +40,8 @@ function Block({ title, empty, children }: { title: string; empty: boolean; chil
   )
 }
 
-function Lines({ items }: { items: { main: string; side?: string; detail?: string }[] }) {
+/** `screen`: texto que aparece na tela e não sai no PDF. */
+function Lines({ items }: { items: { main: string; side?: string; detail?: string; screen?: string }[] }) {
   return (
     <ul className="divide-y">
       {items.map((item, i) => (
@@ -50,6 +51,7 @@ function Lines({ items }: { items: { main: string; side?: string; detail?: strin
             {item.side && <span className="tabular-nums">{item.side}</span>}
           </div>
           {item.detail && <p className="text-muted-foreground text-xs whitespace-pre-line">{item.detail}</p>}
+          {item.screen && <p className="text-muted-foreground text-xs whitespace-pre-line print:hidden">{item.screen}</p>}
         </li>
       ))}
     </ul>
@@ -90,6 +92,9 @@ export function DiaryView({ diary }: { diary: Diary }) {
 
       <Block title={`Mão de obra (${people})`} empty={diary.labor.length === 0}>
         <Lines items={diary.labor.map((l) => ({ main: l.description, side: `${l.headcount} ${l.headcount === 1 ? 'pessoa' : 'pessoas'}${hours(l.hours)}` }))} />
+      </Block>
+      <Block title={`Ausências (${diary.absences.length})`} empty={diary.absences.length === 0}>
+        <Lines items={diary.absences.map((a) => ({ main: a.description, detail: a.reason_name ?? 'Sem justificativa', screen: a.note ?? undefined }))} />
       </Block>
       <Block title="Equipamentos" empty={diary.equipment.length === 0}>
         <Lines items={diary.equipment.map((e) => ({ main: e.description, side: e.hours_used === null ? undefined : `${formatQuantity(e.hours_used)} h` }))} />

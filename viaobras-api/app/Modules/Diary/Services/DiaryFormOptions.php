@@ -2,6 +2,7 @@
 
 namespace App\Modules\Diary\Services;
 
+use App\Models\AbsenceReason;
 use App\Models\Employee;
 use App\Models\Equipment;
 use App\Models\JobTitle;
@@ -19,17 +20,27 @@ use App\Models\User;
  */
 final class DiaryFormOptions
 {
-    public function __construct(private readonly ConstructionDiaryService $diaries) {}
+    public function __construct(
+        private readonly ConstructionDiaryService $diaries,
+        private readonly DiaryAbsences $absences,
+    ) {}
 
     /** @return array<string, mixed> */
     public function for(Project $project, string $date, User $user): array
     {
         $team = ProjectMember::query()->where('project_id', $project->id)->whereDate('started_on', '<=', $date)
             ->where(fn ($q) => $q->whereNull('ended_on')->orWhereDate('ended_on', '>=', $date))->pluck('employee_id');
+        $employees = $this->absences->eligible($project->id, $date)->orderBy('name')->get(['id', 'uuid', 'name']);
+        $reasons = $this->absences->reasons($date, $employees->pluck('id'));
 
         return [
             'productive_hours' => $this->diaries->defaultHours($project, $date),
             'team' => Employee::query()->whereIn('id', $team)->orderBy('name')->get(['uuid', 'name']),
+            'employees' => $employees->map(fn (Employee $e) => ['uuid' => $e->uuid, 'name' => $e->name])->values(),
+            'absence_reasons' => AbsenceReason::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']),
+            // quem já tem justificativa no RH nesta data
+            'attendances' => $employees->filter(fn (Employee $e) => $reasons->has($e->id))
+                ->map(fn (Employee $e) => ['employee_uuid' => $e->uuid, 'absence_reason_id' => $reasons[$e->id]['id']])->values(),
             'job_titles' => JobTitle::query()->orderBy('name')->get(['id', 'name']),
             'equipment' => Equipment::query()->where('company_id', $project->company_id)->where('status', '!=', 'retired')
                 ->orderBy('name')->get(['uuid', 'name']),

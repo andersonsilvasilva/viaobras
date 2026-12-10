@@ -25,6 +25,14 @@ export interface DiaryLaborRow {
   hours: string | null
 }
 
+export interface DiaryAbsenceRow {
+  employee_uuid: string
+  description: string
+  absence_reason_id: number | null
+  reason_name: string | null
+  note: string | null
+}
+
 export interface DiaryEquipmentRow {
   equipment_uuid: string | null
   description: string
@@ -92,6 +100,7 @@ export interface Diary extends DiaryListItem {
   notes: string | null
   productive_hours: ProductivePeriod[]
   labor: DiaryLaborRow[]
+  absences: DiaryAbsenceRow[]
   equipment: DiaryEquipmentRow[]
   activities: DiaryActivityRow[]
   materials: DiaryMaterialRow[]
@@ -113,6 +122,11 @@ export interface Diary extends DiaryListItem {
 export interface DiaryOptions {
   productive_hours: ProductivePeriod[]
   team: Person[]
+  /** funcionários da empresa da obra na data */
+  employees: Person[]
+  absence_reasons: { id: number; name: string }[]
+  /** justificativas que o RH já registrou na data */
+  attendances: { employee_uuid: string; absence_reason_id: number }[]
   job_titles: { id: number; name: string }[]
   equipment: Person[]
   tasks: { id: number; wbs: string; name: string; unit_code: string | null; quantity: string | null; percent_complete: string | null }[]

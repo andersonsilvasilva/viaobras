@@ -249,3 +249,36 @@ it('mostra RDOs criados e atividades atrasadas só a quem tem a permissão de ca
     diaryUser($this, [], level: 'view')->get("/api/v1/projects/{$this->obra}")->assertOk()
         ->assertJsonMissingPath('data.diaries_count')->assertJsonMissingPath('data.late_tasks');
 });
+
+it('lança ausências com a justificativa do controle diário do RH e a congela no envio', function () {
+    $ana = $this->b->post('/api/v1/employees', ['company_uuid' => $this->co, 'name' => 'DEMO Ana'])->assertCreated()->json('data.uuid');
+    $atestado = $this->b->post('/api/v1/absence-reasons', ['name' => 'DEMO Atestado'])->assertCreated()->json('data.id');
+    $folga = $this->b->post('/api/v1/absence-reasons', ['name' => 'DEMO Folga'])->assertCreated()->json('data.id');
+
+    $uuid = diaryPost($this, extra: ['absences' => [['employee_uuid' => $ana, 'absence_reason_id' => $atestado, 'note' => 'DEMO avisou cedo']]]);
+
+    $this->b->get("/api/v1/diaries/{$uuid}")->assertOk()
+        ->assertJsonPath('data.absences.0.description', 'DEMO Ana')->assertJsonPath('data.absences.0.reason_name', 'DEMO Atestado')
+        ->assertJsonPath('data.absences.0.note', 'DEMO avisou cedo');
+    $this->b->get('/api/v1/hr/attendance?date=2026-12-03')->assertOk()
+        ->assertJsonPath('data.0.absence_reason_id', $atestado)->assertJsonPath('data.0.note', 'DEMO avisou cedo');
+
+    // no rascunho, o que o RH mudar aparece no RDO; a observação do RH não é trazida
+    $this->b->request('PUT', '/api/v1/hr/attendance', ['employee_uuid' => $ana, 'date' => '2026-12-03', 'absence_reason_id' => $folga, 'note' => 'DEMO só do RH'])->assertOk();
+    $this->b->get("/api/v1/diaries/{$uuid}")->assertJsonPath('data.absences.0.reason_name', 'DEMO Folga')
+        ->assertJsonPath('data.absences.0.note', 'DEMO avisou cedo');
+
+    diaryAct($this->b, $uuid, 'submit')->assertOk();
+    $this->b->request('PUT', '/api/v1/hr/attendance', ['employee_uuid' => $ana, 'date' => '2026-12-03', 'absence_reason_id' => $atestado])->assertOk();
+    $this->b->get("/api/v1/diaries/{$uuid}")->assertJsonPath('data.absences.0.reason_name', 'DEMO Folga');
+});
+
+it('não aceita o mesmo funcionário em mão de obra e em ausências', function () {
+    $ana = $this->b->post('/api/v1/employees', ['company_uuid' => $this->co, 'name' => 'DEMO Ana'])->assertCreated()->json('data.uuid');
+    $this->b->post("/api/v1/projects/{$this->obra}/members", ['employee_uuid' => $ana, 'started_on' => '2026-03-02'])->assertSuccessful();
+    $uuid = diaryPost($this, extra: ['labor' => [['employee_uuid' => $ana]]]);
+
+    $this->b->request('PUT', "/api/v1/diaries/{$uuid}", ['absences' => [['employee_uuid' => $ana]]])->assertStatus(422);
+
+    $this->b->get("/api/v1/diaries/{$uuid}")->assertJsonCount(0, 'data.absences');
+});

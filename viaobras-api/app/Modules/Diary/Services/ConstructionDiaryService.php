@@ -3,6 +3,7 @@
 namespace App\Modules\Diary\Services;
 
 use App\Models\ConstructionDiary;
+use App\Models\DiaryAbsence;
 use App\Models\DiaryActivity;
 use App\Models\DiaryEquipment;
 use App\Models\DiaryLabor;
@@ -51,9 +52,10 @@ final class ConstructionDiaryService
     public function __construct(
         private readonly RegistryService $registry,
         private readonly WorkScheduleService $schedules,
+        private readonly DiaryAbsences $absences,
     ) {}
 
-    /** @param  array<string, mixed>  $data  cabeçalho e blocos (labor, equipment, activities, materials, occurrences, visits) */
+    /** @param  array<string, mixed>  $data  cabeçalho e blocos (labor, absences, equipment, activities, materials, occurrences, visits) */
     public function create(Project $project, string $date, array $data, User $actor): ConstructionDiary
     {
         return DB::transaction(function () use ($project, $date, $data, $actor) {
@@ -251,6 +253,7 @@ final class ConstructionDiaryService
     {
         $blocks = [
             'labor' => [DiaryLabor::class, fn (array $rows) => $this->labor($diary, $rows)],
+            'absences' => [DiaryAbsence::class, fn (array $rows) => $this->absences->rows($diary, $rows, $actor)],
             'equipment' => [DiaryEquipment::class, fn (array $rows) => array_map(fn (array $r) => $this->equipmentRow($diary, $r), $rows)],
             'activities' => [DiaryActivity::class, fn (array $rows) => $this->activities($diary, $rows)],
             'materials' => [DiaryMaterial::class, fn (array $rows) => array_map(fn (array $r) => $this->material($diary, $r), $rows)],
@@ -270,6 +273,8 @@ final class ConstructionDiaryService
                 $this->registry->create(new $model, ['diary_id' => $diary->id] + $row, $actor);
             }
         }
+
+        $this->absences->assertNotWorking($diary);
     }
 
     private function labor(ConstructionDiary $diary, array $rows): array

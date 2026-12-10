@@ -44,6 +44,7 @@ final class ConstructionDiaryWorkflow
         private readonly TenantContext $context,
         private readonly RegistryService $registry,
         private readonly Scheduler $scheduler,
+        private readonly DiaryAbsences $absences,
     ) {}
 
     /** @return list<string> ações que a situação permite */
@@ -76,6 +77,7 @@ final class ConstructionDiaryWorkflow
             $progress = [];
             if ($action === 'submit') {
                 $changes['submitted_at'] = now();
+                $this->absences->freeze($diary);
             }
             if ($action === 'approve') {
                 $progress = $this->applyProgress($diary, $actor);

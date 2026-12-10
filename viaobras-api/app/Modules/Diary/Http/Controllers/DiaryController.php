@@ -11,6 +11,7 @@ use App\Modules\Diary\Http\Requests\DiaryRequest;
 use App\Modules\Diary\Http\Resources\DiaryResource;
 use App\Modules\Diary\Services\ConstructionDiaryService;
 use App\Modules\Diary\Services\ConstructionDiaryWorkflow;
+use App\Modules\Diary\Services\DiaryAbsences;
 use App\Modules\Diary\Services\DiaryAccess;
 use App\Modules\Diary\Services\DiaryFormOptions;
 use App\Modules\Diary\Services\DiaryPhotos;
@@ -31,7 +32,7 @@ class DiaryController extends Controller
 
     private const LIST_RELATIONS = ['project', 'author', 'approver'];
 
-    private const DETAIL_RELATIONS = [...self::LIST_RELATIONS, 'labor.employee', 'equipment.equipmentRecord', 'activities.task',
+    private const DETAIL_RELATIONS = [...self::LIST_RELATIONS, 'labor.employee', 'absences.employee', 'equipment.equipmentRecord', 'activities.task',
         'materials.resource', 'materials.supplier', 'materials.requestItem.request', 'occurrences', 'visits', 'history.changer'];
 
     public function __construct(
@@ -39,6 +40,7 @@ class DiaryController extends Controller
         private readonly ConstructionDiaryWorkflow $workflow,
         private readonly DiaryAccess $access,
         private readonly DiaryPhotos $photos,
+        private readonly DiaryAbsences $absences,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -267,6 +269,14 @@ class DiaryController extends Controller
     {
         $diary = ConstructionDiary::query()->with(self::DETAIL_RELATIONS)->findOrFail($diary->id);
         $diary->setAttribute('photos_count', $this->photos->of($diary)->count());
+        // no rascunho a justificativa é a que o RH tem agora; depois do envio, a copiada no RDO
+        if ($diary->isDraft()) {
+            $reasons = $this->absences->reasons($diary->diary_date->toDateString(), $diary->absences->pluck('employee_id'));
+            foreach ($diary->absences as $absence) {
+                $absence->setAttribute('reason_name', $reasons[$absence->employee_id]['name'] ?? null);
+                $absence->setAttribute('absence_reason_id', $reasons[$absence->employee_id]['id'] ?? null);
+            }
+        }
         $project = Project::query()->with(['siteAddress', 'technicalManager', 'foreman'])->findOrFail($diary->project_id);
         $neighbor = fn (string $operator, string $order) => ConstructionDiary::query()->where('project_id', $project->id)
             ->whereDate('diary_date', $operator, $diary->diary_date->toDateString())->orderBy('diary_date', $order)->first();

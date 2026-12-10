@@ -3,6 +3,7 @@ import { StatusBadge } from '@/components/data-display/indicators'
 import { CompanyScheduleButton } from '@/features/projects/calendar/CompanyScheduleButton'
 import { formatDocument } from '@/utils/format'
 import { formatPhone } from '@/utils/masks'
+import { EmployeeBranchSearch } from './EmployeeBranchSearch'
 import { api, statusLabel, statusOptions, type CatalogItem, type Company, type Employee, type Equipment, type Option, type Party, type ResourceGroup, type Unit } from './api'
 import { BankAccountsButton } from './BankAccountsModal'
 import { CertificationsButton } from './CertificationsModal'
@@ -338,7 +339,21 @@ const employees: ResourceConfig<Employee> = {
     { name: 'additional_cost', label: 'Benefícios e encargos (R$)', type: 'number', step: '0.01', more: true, permission: 'hr.manage' },
     { name: 'daily_rate', label: 'Valor da diária (R$)', type: 'number', step: '0.01', more: true, permission: 'hr.manage' },
     { name: 'overtime_rate', label: 'Valor da hora extra (R$)', type: 'number', step: '0.01', more: true, permission: 'hr.manage' },
-    { name: 'bank_name', label: 'Banco', more: true, permission: 'hr.manage' },
+    {
+      name: 'bank_name',
+      label: 'Banco',
+      more: true,
+      permission: 'hr.manage',
+      before: (values, fill) => (
+        <EmployeeBranchSearch
+          companyUuid={values.company_uuid ?? ''}
+          onPick={(bank, agency) => {
+            fill('bank_name', bank)
+            fill('bank_agency', agency)
+          }}
+        />
+      ),
+    },
     { name: 'bank_agency', label: 'Agência', more: true, permission: 'hr.manage' },
     { name: 'bank_account', label: 'Conta', more: true, permission: 'hr.manage' },
     { name: 'pix_type', label: 'Tipo de chave PIX', type: 'select', options: pixOptions, more: true, permission: 'hr.manage' },

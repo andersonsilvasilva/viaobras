@@ -12,7 +12,7 @@ const PHASE1_TABLES = [
 const PHASE2_TABLES = [
     'companies', 'company_addresses', 'company_branch_addresses', 'company_branch_contacts', 'company_branches',
     'company_contacts', 'customer_addresses', 'customer_contacts', 'customers', 'document_categories',
-    'construction_diaries', 'construction_diary_history', 'diary_activities', 'diary_equipment', 'diary_labor',
+    'construction_diaries', 'construction_diary_history', 'diary_absences', 'diary_activities', 'diary_equipment', 'diary_labor',
     'diary_materials', 'diary_occurrences', 'diary_visits', 'document_links', 'document_permissions', 'document_versions', 'documents', 'supplier_addresses',
     'supplier_contacts', 'suppliers', 'units_of_measure',
 ];

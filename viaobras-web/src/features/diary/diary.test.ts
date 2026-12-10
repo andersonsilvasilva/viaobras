@@ -17,6 +17,7 @@ const diary = {
     { employee_uuid: 'func-1', job_title_id: null, description: 'DEMO Ana', headcount: 1, hours: '8.00' },
     { employee_uuid: null, job_title_id: 3, description: 'DEMO Servente', headcount: 4, hours: null },
   ],
+  absences: [],
   equipment: [{ equipment_uuid: null, description: 'DEMO Andaime', hours_used: '2.50' }],
   activities: [
     { task_id: 10, description: '1.1 DEMO Alvenaria', status: 'executed', mode: 'quantity', quantity: '1500.0000', percent: null, applied_percent: null, reason: null, unit_code: 'M2' },

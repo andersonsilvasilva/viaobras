@@ -9,6 +9,7 @@ use App\Models\HrPaymentItem;
 use App\Models\Project;
 use App\Modules\Budgets\Support\Dec;
 use App\Modules\Hr\Http\Requests\PaymentRequest;
+use App\Modules\Hr\Services\MonthAbsences;
 use App\Modules\Hr\Services\Payments;
 use App\Modules\Hr\Services\Timesheet;
 use App\Modules\Projects\Services\ProjectAccess;
@@ -45,7 +46,7 @@ class PaymentController extends Controller
     }
 
     /** Pessoas para um pagamento novo, com o que o sistema já sabe de cada uma no mês. */
-    public function prefill(Request $request, Timesheet $timesheet, ProjectAccess $projects): JsonResponse
+    public function prefill(Request $request, Timesheet $timesheet, ProjectAccess $projects, MonthAbsences $monthAbsences): JsonResponse
     {
         $month = $request->validate(['competence' => ['required', 'date_format:Y-m']], attributes: ['competence' => 'competência'])['competence'];
         $first = Carbon::createFromFormat('Y-m-d', "{$month}-01");
@@ -58,15 +59,32 @@ class PaymentController extends Controller
         }
 
         $employees = Employee::query()->whereNull('terminated_at')->orderBy('name')->get();
+        $absences = $monthAbsences->count($first->toDateString(), $first->copy()->endOfMonth()->toDateString());
 
         return response()->json(['data' => [
-            'employees' => $employees->map(fn (Employee $e) => [
-                'uuid' => $e->uuid, 'name' => $e->name, 'bank_name' => $e->bank_name, 'receives_advance' => (bool) $e->receives_advance,
-                'base_salary' => $e->base_salary === null ? null : (string) $e->base_salary,
-                'diary_total' => $totals[$e->uuid] ?? null,
-                'diary_overtime' => $overtime[$e->uuid] ?? null,
-                'project_uuids' => array_keys($worked[$e->uuid] ?? []),
-            ])->all(),
+            'employees' => $employees->map(function (Employee $e) use ($absences, $totals, $overtime, $worked) {
+                $days = $absences[$e->id] ?? ['unexcused' => 0, 'excused' => 0, 'pending' => 0];
+                $salary = $e->base_salary === null ? null : (string) $e->base_salary;
+                // salário ÷ 30 por falta não abonada, sem passar do salário
+                $discount = $salary === null ? '0' : Dec::round(bcdiv(bcmul($salary, (string) min($days['unexcused'], 30), 8), '30', 8));
+                // a diária da falta abonada é paga como a de um dia trabalhado
+                $excused = Dec::round(bcmul((string) ($e->daily_rate ?? '0'), (string) $days['excused'], 6));
+                $diary = $totals[$e->uuid] ?? null;
+                if (Dec::cmp($excused, '0') === 1) {
+                    $diary = Dec::round(Dec::add($diary ?? '0', $excused));
+                }
+
+                return [
+                    'uuid' => $e->uuid, 'name' => $e->name, 'bank_name' => $e->bank_name, 'receives_advance' => (bool) $e->receives_advance,
+                    'base_salary' => $salary,
+                    'absences' => $days,
+                    'salary_discount' => Dec::round($discount),
+                    'diary_excused' => $excused,
+                    'diary_total' => $diary,
+                    'diary_overtime' => $overtime[$e->uuid] ?? null,
+                    'project_uuids' => array_keys($worked[$e->uuid] ?? []),
+                ];
+            })->all(),
             'projects' => $projects->visible(Project::query(), $request->user())->orderBy('name')->get(['uuid', 'name'])->map(fn ($p) => ['uuid' => $p->uuid, 'name' => $p->name])->all(),
         ]]);
     }

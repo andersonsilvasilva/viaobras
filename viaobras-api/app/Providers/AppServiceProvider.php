@@ -32,6 +32,7 @@ use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\CustomerContact;
 use App\Models\Department;
+use App\Models\DiaryAbsence;
 use App\Models\DiaryActivity;
 use App\Models\DiaryEquipment;
 use App\Models\DiaryLabor;
@@ -276,6 +277,7 @@ class AppServiceProvider extends ServiceProvider
             'diary_material' => DiaryMaterial::class,
             'diary_occurrence' => DiaryOccurrence::class,
             'diary_visit' => DiaryVisit::class,
+            'diary_absence' => DiaryAbsence::class,
             // Fase 4C — catálogo
             'resource' => Resource::class,
             'resource_labor_cost' => ResourceLaborCost::class,

@@ -51,6 +51,10 @@ class DiaryResource extends JsonResource
                 'employee_uuid' => $l->employee?->uuid, 'job_title_id' => $l->job_title_id, 'description' => $l->description,
                 'headcount' => $l->headcount, 'hours' => $l->hours,
             ])->values()),
+            'absences' => $this->whenLoaded('absences', fn () => $this->absences->map(fn ($a) => [
+                'employee_uuid' => $a->employee?->uuid, 'description' => $a->description, 'absence_reason_id' => $a->absence_reason_id,
+                'reason_name' => $a->reason_name, 'note' => $a->note,
+            ])->values()),
             'equipment' => $this->whenLoaded('equipment', fn () => $this->equipment->map(fn ($e) => [
                 'equipment_uuid' => $e->equipmentRecord?->uuid, 'description' => $e->description, 'hours_used' => $e->hours_used,
             ])->values()),

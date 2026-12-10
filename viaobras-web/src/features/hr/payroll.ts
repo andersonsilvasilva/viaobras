@@ -72,7 +72,7 @@ export interface PaymentDetail extends Payment {
 }
 
 export interface Prefill {
-  employees: { uuid: string; name: string; bank_name: string | null; receives_advance: boolean; base_salary: string | null; diary_total: string | null; diary_overtime: string | null; project_uuids: string[] }[]
+  employees: { uuid: string; name: string; bank_name: string | null; receives_advance: boolean; base_salary: string | null; absences: { unexcused: number; excused: number; pending: number }; salary_discount: string; diary_excused: string; diary_total: string | null; diary_overtime: string | null; project_uuids: string[] }[]
   projects: { uuid: string; name: string }[]
 }
 

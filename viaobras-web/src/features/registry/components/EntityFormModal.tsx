@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight, CircleHelp, Loader2, Settings2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { Alert } from '@/components/feedback/Alert'
 import { Modal } from '@/components/feedback/Modal'
@@ -37,6 +37,8 @@ export interface FieldDef {
   visible?: (values: Record<string, string>) => boolean
   /** Máscara de entrada + validação na tela (CPF, CNPJ, CPF/CNPJ conforme o tipo, telefone, CEP). */
   mask?: MaskKind
+  /** Bloco exibido antes do campo (ex.: uma busca que preenche este e outros campos). */
+  before?: (values: Record<string, string>, fill: (name: string, value: string) => void) => ReactNode
 }
 
 /** Campo que define pessoa física/jurídica para a máscara `cpf_cnpj`. */
@@ -134,6 +136,17 @@ export function EntityFormModal({ title, fields, lookups, mode, initial, size = 
 
   const main = visible.filter((f) => !f.more)
   const more = visible.filter((f) => f.more)
+
+  const fill = (name: string, value: string) => setValue(name, value, { shouldDirty: true, shouldValidate: true })
+  const renderWithBefore = (f: FieldDef) =>
+    f.before ? (
+      <Fragment key={f.name}>
+        {f.before(values, fill)}
+        {renderField(f)}
+      </Fragment>
+    ) : (
+      renderField(f)
+    )
 
   const renderField = (f: FieldDef) => {
     const disabled = mode === 'edit' && f.createOnly
@@ -259,13 +272,13 @@ export function EntityFormModal({ title, fields, lookups, mode, initial, size = 
               {topError}
             </Alert>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">{main.map(renderField)}</div>
+          <div className="grid gap-4 sm:grid-cols-2">{main.map(renderWithBefore)}</div>
           {more.length > 0 && (
             <div className="mt-4">
               <button type="button" aria-expanded={showMore} onClick={() => setShowMore((s) => !s)} className="text-primary flex items-center gap-1 text-sm font-medium">
                 {showMore ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />} Mais informações
               </button>
-              {showMore && <div className="mt-3 grid gap-4 sm:grid-cols-2">{more.map(renderField)}</div>}
+              {showMore && <div className="mt-3 grid gap-4 sm:grid-cols-2">{more.map(renderWithBefore)}</div>}
             </div>
           )}
           <button type="submit" hidden />
