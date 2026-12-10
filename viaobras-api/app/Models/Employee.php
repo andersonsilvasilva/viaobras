@@ -28,13 +28,16 @@ class Employee extends Model
     protected $fillable = [
         'company_id', 'job_title_id', 'department_id', 'supervisor_id', 'user_id', 'registration_number', 'name',
         'document_number', 'phone', 'email', 'labor_type', 'contract_type', 'hired_at', 'terminated_at', 'status',
+        'rg', 'birth_date', 'gender', 'rating', 'receives_advance', 'base_salary', 'additional_cost', 'daily_rate', 'overtime_rate',
+        'bank_name', 'bank_agency', 'bank_account', 'pix_type', 'pix_key', 'admission_status', 'documentation_status',
     ];
 
     protected $attributes = ['status' => 'active'];
 
     protected function casts(): array
     {
-        return ['hired_at' => 'date', 'terminated_at' => 'date'];
+        return ['hired_at' => 'date', 'terminated_at' => 'date', 'birth_date' => 'date', 'receives_advance' => 'boolean',
+            'base_salary' => 'decimal:2', 'additional_cost' => 'decimal:2', 'daily_rate' => 'decimal:2', 'overtime_rate' => 'decimal:2'];
     }
 
     protected static function booted(): void

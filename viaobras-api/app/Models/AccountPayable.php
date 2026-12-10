@@ -15,6 +15,17 @@ class AccountPayable extends AccountTitle
         return 'payable_id';
     }
 
+    /** Favorecido quando a conta vem do RH (no lugar do fornecedor). */
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class)->withTrashed();
+    }
+
+    public function hrPayment(): BelongsTo
+    {
+        return $this->belongsTo(HrPayment::class);
+    }
+
     public function party(): BelongsTo
     {
         return $this->belongsTo(Supplier::class, 'supplier_id')->withTrashed();

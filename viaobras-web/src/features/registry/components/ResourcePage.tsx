@@ -16,6 +16,8 @@ import { EntityFormModal, type FieldDef } from './EntityFormModal'
 
 export interface Column<T> {
   key: string
+  /** Coluna só para quem tem esta permissão. */
+  permission?: string
   header: string
   cell: (row: T) => ReactNode
   /** Presença habilita ordenação (na página atual) — padrão L3. */
@@ -77,6 +79,8 @@ export function ResourcePage<T>({ config }: { config: ResourceConfig<T> }) {
   const { notify } = useToast()
   const client = useQueryClient()
   const canManage = can(config.managePermission)
+  const columns = config.columns.filter((c) => !c.permission || can(c.permission))
+  const fields = config.fields.filter((f) => !f.permission || can(f.permission))
   const lookups = config.useLookups?.() ?? {}
 
   const [search, setSearch] = useState('')
@@ -120,12 +124,12 @@ export function ResourcePage<T>({ config }: { config: ResourceConfig<T> }) {
 
   const rows = useMemo(() => {
     const data = query.data?.data ?? []
-    const col = config.columns.find((c) => c.key === sort?.key)
+    const col = columns.find((c) => c.key === sort?.key)
     if (!sort || !col?.sortValue) return data
     const get = col.sortValue
     const f = sort.dir === 'asc' ? 1 : -1
     return [...data].sort((a, b) => (get(a) < get(b) ? -1 : get(a) > get(b) ? 1 : 0) * f)
-  }, [query.data, sort, config.columns])
+  }, [query.data, sort, columns])
 
   const optionsOf = (o: Option[] | string) => (typeof o === 'string' ? (lookups[o] ?? []) : o)
   const meta = query.data?.meta
@@ -195,7 +199,7 @@ export function ResourcePage<T>({ config }: { config: ResourceConfig<T> }) {
                 <caption className="sr-only">{config.title}</caption>
                 <thead className="bg-muted sticky top-0 z-[1]">
                   <tr className="border-b text-left">
-                    {config.columns.map((c) => {
+                    {columns.map((c) => {
                       const active = sort?.key === c.key
                       return (
                         <th
@@ -238,7 +242,7 @@ export function ResourcePage<T>({ config }: { config: ResourceConfig<T> }) {
                       className={cn('hover:bg-primary-soft/40 border-b last:border-0', config.onOpen && 'cursor-pointer')}
                       onClick={config.onOpen ? () => config.onOpen!(row) : undefined}
                     >
-                      {config.columns.map((c) => (
+                      {columns.map((c) => (
                         <td key={c.key} className={cn('px-3 py-2.5', c.align === 'right' && 'text-right tabular-nums', c.className)}>
                           {c.cell(row)}
                         </td>
@@ -296,7 +300,7 @@ export function ResourcePage<T>({ config }: { config: ResourceConfig<T> }) {
       {editing !== null && (
         <EntityFormModal
           title={editing === 'new' ? `Adicionar ${config.singular}` : `Editar ${config.singular}`}
-          fields={config.fields}
+          fields={fields}
           lookups={lookups}
           mode={editing === 'new' ? 'create' : 'edit'}
           initial={editing === 'new' ? {} : config.toForm(editing)}

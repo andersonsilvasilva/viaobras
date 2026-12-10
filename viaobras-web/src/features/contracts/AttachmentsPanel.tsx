@@ -41,7 +41,7 @@ export function AttachmentsPanel({ type, linkKey, canEdit, suggestedTitle, compa
   const list = useQuery({ queryKey: key, queryFn: () => attachmentsApi.list(type, linkKey), enabled: can('documents.view') })
 
   const upload = useMutation({
-    mutationFn: (file: File) => attachmentsApi.upload(type, linkKey, title.trim() || file.name, file),
+    mutationFn: (file: File) => attachmentsApi.upload(type, linkKey, title.trim() || file.name, file, type === 'employee_document' || type === 'employee_attendance' || type === 'hr_folder_file' ? 'restricted' : undefined),
     onSuccess: () => {
       notify('success', 'Arquivo anexado.')
       client.invalidateQueries({ queryKey: key })

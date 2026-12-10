@@ -272,3 +272,143 @@ it('grava para onde o pagamento foi (conta ou PIX do fornecedor) e mantém o tex
     $this->b->post("/api/v1/finance/transactions/{$tx}/reversal", ['reason' => 'DEMO'])->assertCreated();
     $this->b->get("/api/v1/finance/payables/{$t['uuid']}")->assertJsonPath('data.transactions.1.destination', $destination);
 });
+
+it('lista a pagar e a receber juntos, filtra por categoria e totaliza o que foi filtrado', function () {
+    $category = $this->b->post('/api/v1/finance/categories', ['name' => 'DEMO Materiais', 'kind' => 'expense'])->assertCreated()->json('data.uuid');
+    $paid = payable($this, ['amount' => '100.00', 'category_uuid' => $category]);
+    $this->b->post("/api/v1/finance/payables/{$paid['uuid']}/settlements", ['account_uuid' => $this->account, 'amount' => '40.00', 'method' => 'pix'])->assertCreated();
+    payable($this, ['amount' => '50.00']);
+    $this->b->post('/api/v1/finance/receivables', ['company_uuid' => $this->co, 'customer_uuid' => $this->customer,
+        'description' => 'DEMO Medição', 'amount' => '500.00', 'due_date' => '2026-12-10'])->assertCreated();
+
+    $this->b->get('/api/v1/finance/entries')->assertOk()->assertJsonPath('meta.total', 3)
+        ->assertJsonPath('totals.expense_open', '110.00')
+        ->assertJsonPath('totals.expense_confirmed', '40.00')
+        ->assertJsonPath('totals.income_open', '500.00')
+        ->assertJsonPath('totals.result', '-40.00');
+    $this->b->get("/api/v1/finance/entries?category_uuids={$category}")->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('totals.expense_total', '100.00')
+        ->assertJsonPath('by_category.0.name', 'DEMO Materiais');
+    $this->b->get('/api/v1/finance/entries?category_uuids=none&direction=payables')->assertJsonPath('totals.expense_total', '50.00');
+    $this->b->get('/api/v1/finance/entries?method=pix')->assertJsonPath('meta.total', 1);
+    $this->b->get('/api/v1/finance/entries?method=cash')->assertJsonPath('meta.total', 0);
+});
+
+it('traz o saldo anterior, o saldo acumulado e filtra pela data escolhida', function () {
+    payable($this, ['amount' => '30.00', 'due_date' => '2026-11-30']);
+    $paid = payable($this, ['amount' => '100.00', 'due_date' => '2026-12-10', 'issue_date' => '2026-11-01']);
+    $this->b->post("/api/v1/finance/payables/{$paid['uuid']}/settlements", ['account_uuid' => $this->account, 'amount' => '100.00', 'occurred_on' => '2026-12-02'])->assertCreated();
+
+    $this->b->get('/api/v1/finance/entries?from=2026-12-01&to=2026-12-31')->assertOk()
+        ->assertJsonPath('previous_balance', '-30.00')
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.running_balance', '-130.00');
+    $this->b->get('/api/v1/finance/entries?date_by=competence&from=2026-11-01&to=2026-11-30')
+        ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.entry_date', '2026-11-01');
+    $this->b->get('/api/v1/finance/entries?date_by=confirmation')
+        ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.entry_date', '2026-12-02');
+});
+
+it('apura o resultado por competência e por caixa, separando o que não é de obra', function () {
+    $paid = payable($this, ['amount' => '100.00', 'issue_date' => '2026-11-01', 'due_date' => '2026-12-10']);
+    $this->b->post("/api/v1/finance/payables/{$paid['uuid']}/settlements", ['account_uuid' => $this->account, 'amount' => '40.00', 'occurred_on' => '2026-12-02'])->assertCreated();
+    $this->b->post('/api/v1/finance/receivables', ['company_uuid' => $this->co, 'customer_uuid' => $this->customer,
+        'description' => 'DEMO Medição', 'amount' => '500.00', 'issue_date' => '2026-12-01', 'due_date' => '2026-12-10'])->assertCreated();
+
+    $this->b->get('/api/v1/finance/reports/result?from=2026-11&to=2026-12&view=project')->assertOk()
+        ->assertJsonPath('data.total.expense_total.values', ['40.00', '0.00']) // só o confirmado
+        ->assertJsonPath('data.total.income_total.values', ['0.00', '0.00'])
+        ->assertJsonPath('data.total.result.total', '-40.00')
+        ->assertJsonPath('data.groups.0.name', 'Sem obra (administrativo)');
+    $this->b->get('/api/v1/finance/reports/result?from=2026-11&to=2026-12&basis=cash')->assertOk()
+        ->assertJsonPath('data.total.expense_total.values', ['0.00', '40.00'])
+        ->assertJsonPath('data.total.result.total', '-40.00');
+    $this->b->get('/api/v1/finance/reports/result?from=2024-01&to=2026-12')->assertUnprocessable();
+});
+
+it('monta o fluxo de caixa com saldo, realizado e previsto', function () {
+    $paid = payable($this, ['amount' => '100.00', 'due_date' => '2026-12-10']);
+    $this->b->post("/api/v1/finance/payables/{$paid['uuid']}/settlements", ['account_uuid' => $this->account, 'amount' => '40.00', 'occurred_on' => '2026-12-02'])->assertCreated();
+
+    $this->b->get('/api/v1/finance/reports/cash-flow?from=2026-12&to=2026-12')->assertOk()
+        ->assertJsonPath('data.tables.0.rows.0.cells.0', '1000.00') // saldo inicial
+        ->assertJsonPath('data.tables.0.rows.2.cells.0', '40.00') // saídas realizadas
+        ->assertJsonPath('data.tables.0.rows.4.cells.0', '60.00') // saídas previstas
+        ->assertJsonPath('data.tables.0.rows.5.cells.0', '900.00'); // saldo final
+});
+
+it('separa as contas vencidas por faixa de atraso', function () {
+    payable($this, ['amount' => '10.00', 'due_date' => '2026-12-01']);
+    payable($this, ['amount' => '20.00', 'due_date' => '2026-10-20']);
+    payable($this, ['amount' => '30.00', 'due_date' => '2026-09-01']);
+    payable($this, ['amount' => '40.00', 'due_date' => '2026-12-20']); // a vencer: fora
+
+    $this->b->get('/api/v1/finance/reports/overdue')->assertOk()
+        ->assertJsonPath('data.tables.0.title', 'A pagar — Geral')
+        ->assertJsonPath('data.tables.0.rows.0.cells', ['10.00', '20.00', '30.00', '60.00']);
+});
+
+it('compara o custo do orçamento aprovado da obra com o que foi lançado', function () {
+    $project = $this->b->post('/api/v1/projects', ['company_uuid' => $this->co, 'name' => 'DEMO Obra', 'start_date' => '2026-03-02'])->assertCreated()->json('data.uuid');
+    $budget = $this->b->post('/api/v1/budgets', ['company_uuid' => $this->co, 'project_uuid' => $project, 'title' => 'DEMO Orçamento', 'mode' => 'manual'])->assertCreated()->json('data.uuid');
+    $version = "/api/v1/budgets/{$budget}/versions/1";
+    $group = $this->b->post("{$version}/groups", ['code' => '1', 'name' => 'DEMO Etapa'])->assertCreated()->json('data.id');
+    $this->b->post("{$version}/items", ['group_id' => $group, 'code' => '1.1', 'description' => 'DEMO Item', 'unit_code' => 'VB', 'quantity' => '1', 'unit_cost' => '1000.00'])->assertCreated();
+    payable($this, ['amount' => '250.00', 'project_uuid' => $project]);
+
+    // orçamento em rascunho não conta
+    $this->b->get('/api/v1/finance/reports/budget')->assertOk()->assertJsonPath('data.tables.0.rows.0.cells.0', null);
+    $this->b->post("/api/v1/budgets/{$budget}/workflow/submit")->assertOk();
+    $this->b->post("/api/v1/budgets/{$budget}/workflow/approve")->assertOk();
+    $this->b->get('/api/v1/finance/reports/budget')->assertOk()
+        ->assertJsonPath('data.tables.0.rows.0.cells', ['1000.00', '250.00', '0.00', '750.00', '25,0%']);
+});
+
+it('monta o relatório personalizado com grupos, impostos, resultado e o que ficou de fora', function () {
+    $category = $this->b->post('/api/v1/finance/categories', ['name' => 'DEMO Obras', 'kind' => 'income'])->assertCreated()->json('data.uuid');
+    $this->b->post('/api/v1/finance/receivables', ['company_uuid' => $this->co, 'customer_uuid' => $this->customer, 'description' => 'DEMO Medição',
+        'amount' => '1000.00', 'issue_date' => '2026-12-01', 'due_date' => '2026-12-10', 'category_uuid' => $category,
+        'taxes' => [['key' => 'iss', 'percent' => '5', 'retain' => true], ['key' => 'pis', 'percent' => '1', 'retain' => false]]])->assertCreated();
+    $expense = payable($this, ['amount' => '200.00', 'issue_date' => '2026-12-01'])['uuid'];
+    $title = $this->b->get('/api/v1/finance/receivables')->json('data.0.uuid');
+    $settle = fn (string $url, string $amount) => $this->b->post("/api/v1/finance/{$url}/settlements",
+        ['account_uuid' => $this->account, 'amount' => $amount, 'occurred_on' => '2026-12-02'])->assertCreated();
+
+    $group = fn (string $name, array $extra = []) => ['name' => $name, 'kind' => 'sum', 'categories' => [], 'taxes' => [], 'children' => [], ...$extra];
+    $body = ['name' => 'DEMO DRE', 'income_tax' => 'detail', 'expense_tax' => 'gross', 'structure' => [
+        $group('Receita bruta', ['categories' => [$category]]),
+        $group('Deduções', ['taxes' => ['retained:iss', 'due:pis']]),
+        $group('Receita líquida', ['kind' => 'result']),
+    ]];
+    $this->b->post('/api/v1/finance/report-layouts', [...$body, 'structure' => [$group('X', ['taxes' => ['retained:xyz']])]])->assertUnprocessable();
+    $layout = $this->b->post('/api/v1/finance/report-layouts', $body)->assertCreated()->json('data.uuid');
+
+    // nada confirmado não aparece; metade confirmada entra pela metade
+    $url = "/api/v1/finance/reports/custom?layout={$layout}&from=2026-12&to=2026-12";
+    $this->b->get($url)->assertOk()->assertJsonPath('data.tables.0.rows.0.cells.1', '0.00');
+    $settle("receivables/{$title}", '475.00');
+    $this->b->get($url)->assertJsonPath('data.tables.0.rows.0.cells.1', '500.00');
+    $settle("receivables/{$title}", '475.00');
+    $settle("payables/{$expense}", '200.00');
+
+    $rows = collect($this->b->get("/api/v1/finance/reports/custom?layout={$layout}&from=2026-12&to=2026-12")->assertOk()->json('data.tables.0.rows'))
+        ->mapWithKeys(fn (array $r) => [$r['label'] => $r['cells'][1]]);
+    expect($rows['(=) Receita bruta'])->toBe('1000.00')
+        ->and($rows['(=) Deduções'])->toBe('-60.00')
+        ->and($rows['(=) Receita líquida'])->toBe('940.00')
+        ->and($rows['(+) DEMO Obras'])->toBe('1000.00')
+        ->and($rows['Fora do relatório (inclua nos grupos)'])->toBe('-200.00');
+    $this->b->get("/api/v1/finance/reports/custom?layout={$layout}&from=2026-10&to=2026-12&group_by=quarter")
+        ->assertJsonPath('data.tables.0.columns', ['4º tri/2026', 'Total']);
+
+    $this->b->put("/api/v1/finance/report-layouts/{$layout}", [...$body, 'income_tax' => 'net'])->assertOk();
+    $this->b->get("/api/v1/finance/reports/custom?layout={$layout}&from=2026-12&to=2026-12")
+        ->assertJsonPath('data.tables.0.rows.0.cells.1', '950.00');
+    // pela confirmação conta a data da baixa; por dia, uma coluna por dia
+    $this->b->get("{$url}&date_by=confirmation")->assertJsonPath('data.tables.0.rows.0.cells.1', '950.00');
+    $this->b->get("{$url}&date_by=due&group_by=day")->assertOk()->assertJsonPath('data.tables.0.columns.9', '10/12/2026')
+        ->assertJsonPath('data.tables.0.rows.0.cells.9', '950.00');
+    $this->b->get("/api/v1/finance/reports/custom?layout={$layout}&from=2026-01&to=2026-12&group_by=day")->assertUnprocessable();
+
+    $this->b->delete("/api/v1/finance/report-layouts/{$layout}")->assertNoContent();
+});

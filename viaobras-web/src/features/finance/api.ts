@@ -75,6 +75,9 @@ export interface Title {
   project?: { uuid: string; code: string; name: string } | null
   contract?: { uuid: string; code: string } | null
   category?: Ref | null
+  /** Veio de um pagamento do RH: muda só por lá. */
+  from_hr?: boolean
+  hr_payment_uuid?: string | null
   transactions?: Transaction[]
   abilities?: { edit: boolean; cancel: boolean; settle: boolean; reverse: boolean }
 }
@@ -106,6 +109,46 @@ export interface Options {
   contracts: { uuid: string; code: string; kind: 'customer' | 'supplier'; project_uuid: string | null; party_uuid: string | null }[]
 }
 
+export interface EntryTotals {
+  income_open: string
+  expense_open: string
+  income_confirmed: string
+  expense_confirmed: string
+  result: string
+  income_total: string
+  expense_total: string
+}
+export type EntryGroup = { name: string; income: string; expense: string }
+export type Entry = Title & { entry_date: string; running_balance: string }
+export type Entries = Page<Entry> & { previous_balance: string; totals: EntryTotals; by_category: EntryGroup[]; by_project: EntryGroup[] }
+
+export type ResultLine = { name: string; values: string[]; total: string }
+export interface ResultBlock {
+  name: string
+  income: ResultLine[]
+  expense: ResultLine[]
+  income_total: ResultLine
+  expense_total: ResultLine
+  result: ResultLine
+}
+export type ResultReport = { months: string[]; total: ResultBlock; groups: ResultBlock[] }
+export type ReportTable = { title: string; columns: string[]; show_zero?: boolean; rows: { label: string; cells: (string | null)[]; strong: boolean; indent?: number }[] }
+export type ReportData = ResultReport | { tables: ReportTable[] }
+export interface LayoutNode {
+  name: string
+  categories: string[]
+  /** "due:iss" (a pagar) ou "retained:iss" (retido) */
+  taxes: string[]
+}
+export type LayoutGroup = LayoutNode & { kind: 'sum' | 'result'; children: LayoutNode[] }
+export interface ReportLayout {
+  uuid: string
+  name: string
+  structure: LayoutGroup[]
+  income_tax: 'detail' | 'net'
+  expense_tax: 'detail' | 'gross'
+}
+
 export type Total = { count: number; value: string }
 export type Totals = { open: Total; overdue: Total; next_7_days: Total }
 export type CashMonth = { month: string; realized_in: string; realized_out: string; forecast_in: string; forecast_out: string }
@@ -131,6 +174,11 @@ export const financeApi = {
   saveAccount: (body: Body, uuid?: string) => send<Account>(uuid ? `/accounts/${uuid}` : '/accounts', body, uuid ? 'PUT' : 'POST'),
   saveCategory: (body: Body, uuid?: string) => send<Category>(uuid ? `/categories/${uuid}` : '/categories', body, uuid ? 'PUT' : 'POST'),
   list: (direction: Direction, query?: Query) => http<Page<Title>>(`/finance/${direction}`, { query }),
+  layouts: () => get<ReportLayout[]>('/report-layouts'),
+  saveLayout: ({ uuid, ...body }: Omit<ReportLayout, 'uuid'> & { uuid?: string }) => send<ReportLayout>(uuid ? `/report-layouts/${uuid}` : '/report-layouts', body, uuid ? 'PUT' : 'POST'),
+  removeLayout: (uuid: string) => http<void>(`/finance/report-layouts/${uuid}`, { method: 'DELETE' }),
+  report: (kind: string, query: Query) => http<{ data: ReportData }>(`/finance/reports/${kind}`, { query }).then(data),
+  entries: (query?: Query) => http<Entries>('/finance/entries', { query }),
   get: (direction: Direction, uuid: string) => get<Title>(`/${direction}/${uuid}`),
   saveTitle: (direction: Direction, body: Body, uuid?: string) => send<Title>(uuid ? `/${direction}/${uuid}` : `/${direction}`, body, uuid ? 'PUT' : 'POST'),
   cancel: (direction: Direction, uuid: string, reason: string) => send<Title>(`/${direction}/${uuid}/cancel`, { reason }),

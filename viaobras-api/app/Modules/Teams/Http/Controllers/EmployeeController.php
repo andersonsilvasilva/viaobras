@@ -53,6 +53,13 @@ class EmployeeController extends Controller
             $query->where('company_id', Company::query()->where('uuid', $request->query('company_uuid'))->value('id') ?? 0);
         }
 
+        // admissão: ativos (sem demissão) ou demitidos
+        if ($request->query('employment') === 'dismissed') {
+            $query->whereNotNull('terminated_at');
+        } elseif ($request->query('employment') === 'active') {
+            $query->whereNull('terminated_at');
+        }
+
         return $this->paginated($query, $request, EmployeeResource::class);
     }
 

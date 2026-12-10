@@ -11,13 +11,14 @@ import { useAuth } from '@/features/auth/auth-context'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { formatDateOrDash } from '@/utils/format'
 import { api, type Employee } from './api'
+import { ChecklistPanel } from './ChecklistPanel'
 
 /** Ícone de pasta na linha do funcionário (L4): certificações e treinamentos com vencimento. */
 export function CertificationsButton({ employee }: { employee: Employee }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="ghost" size="icon" aria-label={`Certificações de ${employee.name}`} title="Certificações e treinamentos" onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="icon" aria-label={`Documentos de ${employee.name}`} title="Documentos e certificações" onClick={() => setOpen(true)}>
         <FolderOpen className="size-4" />
       </Button>
       {open && <CertificationsModal employee={employee} onClose={() => setOpen(false)} />}
@@ -34,6 +35,7 @@ function CertificationsModal({ employee, onClose }: { employee: Employee; onClos
   const [form, setForm] = useState({ name: '', issued_at: '', expires_at: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
+  const [tab, setTab] = useState<'documentos' | 'certificacoes'>(canManage ? 'documentos' : 'certificacoes')
 
   const list = useQuery({ queryKey: key, queryFn: () => svc.all() })
   const add = useMutation({
@@ -56,7 +58,21 @@ function CertificationsModal({ employee, onClose }: { employee: Employee; onClos
   })
 
   return (
-    <Modal open onClose={onClose} title="Certificações e treinamentos" description={employee.name} size="lg">
+    <Modal open onClose={onClose} title="Documentos do funcionário" description={employee.name} size="xl">
+      {canManage && (
+        <div className="mb-3 flex gap-2">
+          <Button variant={tab === 'documentos' ? 'default' : 'outline'} aria-pressed={tab === 'documentos'} onClick={() => setTab('documentos')}>
+            Documentos
+          </Button>
+          <Button variant={tab === 'certificacoes' ? 'default' : 'outline'} aria-pressed={tab === 'certificacoes'} onClick={() => setTab('certificacoes')}>
+            Certificações e treinamentos
+          </Button>
+        </div>
+      )}
+      {tab === 'documentos' ? (
+        <ChecklistPanel employee={employee.uuid} />
+      ) : (
+        <>
       {error && (
         <Alert tone="danger" className="mb-3">
           {error}
@@ -116,6 +132,8 @@ function CertificationsModal({ employee, onClose }: { employee: Employee; onClos
             ))}
           </tbody>
         </table>
+      )}
+        </>
       )}
     </Modal>
   )

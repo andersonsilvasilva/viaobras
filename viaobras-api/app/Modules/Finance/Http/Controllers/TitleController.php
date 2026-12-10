@@ -15,6 +15,7 @@ use App\Modules\Finance\Services\SettlementService;
 use App\Modules\Finance\Services\TitleService;
 use App\Modules\Registry\Http\Controllers\Concerns\ListsRecords;
 use App\Modules\Shared\Exceptions\ApiException;
+use App\Modules\Shared\Exceptions\DomainRuleException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class TitleController extends Controller
 
     public function index(Request $request, string $direction): JsonResponse
     {
-        $query = $this->access->visible($this->model($direction)::query(), $request->user())->with(self::LIST_RELATIONS)
+        $query = $this->access->visible($this->model($direction)::query(), $request->user())->with($direction === 'payables' ? [...self::LIST_RELATIONS, 'employee'] : self::LIST_RELATIONS)
             ->orderBy('due_date')->orderBy('id');
         $this->filter($query, $request);
 
@@ -68,6 +69,7 @@ class TitleController extends Controller
         $title = $this->find($request, $direction, $uuid);
         $data = $request->payload();
         $this->assertCanAct($request, 'finance.manage', $title->project_id);
+        $this->assertNotFromHr($title);
         if (array_key_exists('project_id', $data)) {
             $this->assertCanAct($request, 'finance.manage', $data['project_id']);
         }
@@ -79,6 +81,7 @@ class TitleController extends Controller
     {
         $title = $this->find($request, $direction, $uuid);
         $this->assertCanAct($request, 'finance.manage', $title->project_id);
+        $this->assertNotFromHr($title);
         $reason = $request->validate(['reason' => ['required', 'string', 'max:1000']], attributes: ['reason' => 'motivo'])['reason'];
 
         return $this->respond($request, $this->titles->cancel($title, $reason, $request->user()));
@@ -140,6 +143,14 @@ class TitleController extends Controller
         return $title;
     }
 
+    /** Conta criada pelo RH muda só por lá (cancelar o pagamento cancela a conta); aqui apenas se baixa e estorna. */
+    private function assertNotFromHr(AccountTitle $title): void
+    {
+        if ($title->getAttribute('hr_payment_id') !== null) {
+            throw new DomainRuleException('Esta conta veio de um pagamento do RH: altere ou cancele pelo menu RH.');
+        }
+    }
+
     private function assertCanAct(Request $request, string $permission, ?int $projectId): void
     {
         if (! $this->access->canAct($request->user(), $permission, $projectId)) {
@@ -152,6 +163,8 @@ class TitleController extends Controller
         $title->load(self::DETAIL_RELATIONS);
         $manage = $this->access->canAct($request->user(), 'finance.manage', $title->project_id);
         $pay = $this->access->canAct($request->user(), 'finance.pay', $title->project_id);
+
+        $manage = $manage && $title->getAttribute('hr_payment_id') === null;
 
         $resource = (new TitleResource($title))->withAbilities([
             'edit' => $manage && $title->status !== 'canceled',

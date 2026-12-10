@@ -62,6 +62,12 @@ export interface CatalogItem {
   id: number
   name: string
   status: Status
+  /** só justificativas de ausência: sim, não ou a avaliar */
+  requires_document?: string
+  excuses_absence?: string
+  notes?: string | null
+  /** só EPIs */
+  unit?: string
 }
 
 export interface ResourceGroup {
@@ -92,6 +98,22 @@ export interface Employee {
   hired_at: string | null
   terminated_at: string | null
   status: Status
+  admission_status: 'pending' | 'in_progress' | 'completed'
+  documentation_status: 'pending' | 'regular'
+  rg?: string | null
+  birth_date?: string | null
+  gender?: string | null
+  rating?: 'excellent' | 'good' | 'regular' | 'poor' | null
+  receives_advance?: boolean
+  base_salary?: string | null
+  additional_cost?: string | null
+  daily_rate?: string | null
+  overtime_rate?: string | null
+  bank_name?: string | null
+  bank_agency?: string | null
+  bank_account?: string | null
+  pix_type?: string | null
+  pix_key?: string | null
   company?: { uuid: string; legal_name: string }
   job_title?: { id: number; name: string } | null
   department?: { id: number; name: string } | null
@@ -128,6 +150,25 @@ export function resource<T>(base: string) {
   }
 }
 
+export interface ChecklistItem {
+  id: number | null
+  name: string
+  description: string | null
+  expires_at: string | null
+  expired: boolean
+  checked: boolean
+  files_count: number
+  removed: boolean
+  default: boolean
+}
+
+export const checklistApi = (employee: string) => ({
+  all: () => http<{ data: ChecklistItem[] }>(`/employees/${employee}/checklist`).then((r) => r.data),
+  save: (body: { name: string; description?: string | null; expires_at?: string | null; checked?: boolean; removed?: boolean }) =>
+    http<{ data: { id: number } }>(`/employees/${employee}/checklist`, { method: 'PUT', body }).then((r) => r.data),
+  remove: (id: number) => http<void>(`/employees/${employee}/checklist/${id}`, { method: 'DELETE' }),
+})
+
 export const api = {
   companies: resource<Company>('/companies'),
   customers: resource<Party>('/customers'),
@@ -137,6 +178,8 @@ export const api = {
   departments: resource<CatalogItem>('/departments'),
   resourceGroups: resource<ResourceGroup>('/resource-groups'),
   employees: resource<Employee>('/employees'),
+  epiItems: resource<CatalogItem>('/epi-items'),
+  absenceReasons: resource<CatalogItem>('/absence-reasons'),
   equipment: resource<Equipment>('/equipment'),
   certifications: (employeeUuid: string) => resource<Certification>(`/employees/${employeeUuid}/certifications`),
 }

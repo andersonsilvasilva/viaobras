@@ -1,3 +1,4 @@
+import { formatCurrency } from '@/utils/format'
 import { StatusBadge } from '@/components/data-display/indicators'
 import { CompanyScheduleButton } from '@/features/projects/calendar/CompanyScheduleButton'
 import { formatDocument } from '@/utils/format'
@@ -140,6 +141,50 @@ const units: ResourceConfig<Unit> = {
 }
 
 // ================================================================== Cargos e setores
+const answerOptions = [{ value: 'review', label: 'A avaliar' }, { value: 'yes', label: 'Sim' }, { value: 'no', label: 'Não' }]
+const answerLabel = (value?: string) => answerOptions.find((o) => o.value === value)?.label ?? 'A avaliar'
+
+/** Cadastros do RH: EPIs (com unidade) e justificativas de ausência. */
+function hrCatalog(kind: 'epiItems' | 'absenceReasons'): ResourceConfig<CatalogItem> {
+  const epi = kind === 'epiItems'
+  const svc = api[kind]
+  return {
+    title: epi ? 'EPI' : 'Justificativas de ausência',
+    singular: epi ? 'EPI' : 'justificativa',
+    queryKey: epi ? 'epi-items' : 'absence-reasons',
+    managePermission: 'employees.manage',
+    fetch: clientPaged(() => svc.all(), (r) => r.name, (r, p) => !p.status || r.status === p.status),
+    rowKey: (r) => String(r.id),
+    filters: [statusFilter],
+    columns: [
+      { key: 'name', header: epi ? 'Nome' : 'Título da justificativa', cell: (r) => <span className="font-medium">{r.name}</span>, sortValue: (r) => r.name },
+      ...(epi
+        ? [{ key: 'unit', header: 'Und.', cell: (r: CatalogItem) => r.unit ?? 'und' }]
+        : [
+            { key: 'requires_document', header: 'Exige documento', cell: (r: CatalogItem) => answerLabel(r.requires_document) },
+            { key: 'excuses_absence', header: 'Abona a falta', cell: (r: CatalogItem) => answerLabel(r.excuses_absence) },
+            { key: 'notes', header: 'Observações', cell: (r: CatalogItem) => r.notes ?? '—' },
+          ]),
+      { key: 'status', header: 'Situação', cell: (r) => statusCell(r.status) },
+    ],
+    fields: [
+      { name: 'name', label: epi ? 'Nome' : 'Título da justificativa', required: true, full: true },
+      ...(epi
+        ? [{ name: 'unit', label: 'Unidade de medida', placeholder: 'und', full: true } satisfies FieldDef]
+        : [
+            { name: 'requires_document', label: 'Exige documento comprobatório', type: 'select', options: answerOptions } satisfies FieldDef,
+            { name: 'excuses_absence', label: 'Abona a falta', type: 'select', options: answerOptions } satisfies FieldDef,
+            { name: 'notes', label: 'Observações', type: 'textarea', full: true } satisfies FieldDef,
+          ]),
+      statusField,
+    ],
+    toForm: (r) => mapStrings(r),
+    create: (b) => svc.create(b),
+    update: (r, b) => svc.update(r.id, b),
+    remove: (r) => svc.remove(r.id),
+  }
+}
+
 function catalogConfig(kind: 'jobTitles' | 'departments'): ResourceConfig<CatalogItem> {
   const job = kind === 'jobTitles'
   const svc = api[kind]
@@ -219,6 +264,27 @@ const contractOptions: Option[] = [
   { value: 'daily', label: 'Diarista' },
 ]
 
+const genderOptions: Option[] = [
+  { value: 'female', label: 'Feminino' },
+  { value: 'male', label: 'Masculino' },
+  { value: 'other', label: 'Outro' },
+]
+const ratingOptions: Option[] = [
+  { value: 'excellent', label: 'Ótimo' },
+  { value: 'good', label: 'Bom' },
+  { value: 'regular', label: 'Regular' },
+  { value: 'poor', label: 'Ruim' },
+]
+const pixOptions: Option[] = [
+  { value: 'document', label: 'CPF/CNPJ' },
+  { value: 'email', label: 'E-mail' },
+  { value: 'phone', label: 'Telefone' },
+  { value: 'random', label: 'Chave aleatória' },
+]
+const currency = (v: string | number | null | undefined) => (v === null || v === undefined || v === '' ? '—' : formatCurrency(Number(v)))
+const totalCost = (r: Employee) => (r.base_salary ? Number(r.base_salary) + Number(r.additional_cost ?? 0) : null)
+const ratingTone = (r: Employee['rating']) => (!r ? 'neutral' : r === 'poor' ? 'danger' : r === 'regular' ? 'warning' : 'success')
+
 const employees: ResourceConfig<Employee> = {
   title: 'Funcionários',
   description: 'Equipe própria das empresas. Dados pessoais mínimos (LGPD).',
@@ -247,6 +313,10 @@ const employees: ResourceConfig<Employee> = {
     { key: 'job', header: 'Cargo/Função', cell: (r) => r.job_title?.name ?? '—', sortValue: (r) => r.job_title?.name ?? '' },
     { key: 'dept', header: 'Setor', cell: (r) => r.department?.name ?? '—' },
     { key: 'doc', header: 'CPF', cell: (r) => formatDocument(r.document_number) },
+    { key: 'phone', header: 'Telefone', cell: (r) => formatPhone(r.phone) },
+    { key: 'salary', header: 'Salário base', permission: 'hr.view', cell: (r) => currency(r.base_salary) },
+    { key: 'cost', header: 'Custo total', permission: 'hr.view', cell: (r) => currency(totalCost(r)) },
+    { key: 'rating', header: 'Avaliação', permission: 'employees.manage', cell: (r) => <StatusBadge tone={ratingTone(r.rating)}>{ratingOptions.find((o) => o.value === r.rating)?.label ?? 'Sem avaliação'}</StatusBadge> },
     { key: 'status', header: 'Situação', cell: (r) => statusCell(r.status) },
   ],
   rowActions: (r) => <CertificationsButton employee={r} />,
@@ -259,6 +329,20 @@ const employees: ResourceConfig<Employee> = {
     { name: 'contract_type', label: 'Tipo de contrato', type: 'select', options: contractOptions },
     { name: 'document_number', label: 'CPF', mask: 'cpf', help: 'Opcional. Visível por completo só para quem administra funcionários.' },
     { name: 'registration_number', label: 'Matrícula' },
+    { name: 'rg', label: 'Identidade (RG)', more: true },
+    { name: 'birth_date', label: 'Data de nascimento', type: 'date', more: true },
+    { name: 'gender', label: 'Sexo', type: 'select', options: genderOptions, more: true },
+    { name: 'rating', label: 'Avaliação', type: 'select', options: ratingOptions, placeholder: 'Sem avaliação', more: true },
+    { name: 'receives_advance', label: 'Recebe adiantamento?', type: 'checkbox', more: true },
+    { name: 'base_salary', label: 'Salário base (R$)', type: 'number', step: '0.01', more: true, permission: 'hr.manage' },
+    { name: 'additional_cost', label: 'Benefícios e encargos (R$)', type: 'number', step: '0.01', more: true, permission: 'hr.manage' },
+    { name: 'daily_rate', label: 'Valor da diária (R$)', type: 'number', step: '0.01', more: true, permission: 'hr.manage' },
+    { name: 'overtime_rate', label: 'Valor da hora extra (R$)', type: 'number', step: '0.01', more: true, permission: 'hr.manage' },
+    { name: 'bank_name', label: 'Banco', more: true, permission: 'hr.manage' },
+    { name: 'bank_agency', label: 'Agência', more: true, permission: 'hr.manage' },
+    { name: 'bank_account', label: 'Conta', more: true, permission: 'hr.manage' },
+    { name: 'pix_type', label: 'Tipo de chave PIX', type: 'select', options: pixOptions, more: true, permission: 'hr.manage' },
+    { name: 'pix_key', label: 'Chave PIX', more: true, permission: 'hr.manage' },
     { name: 'phone', label: 'Telefone', mask: 'phone', more: true },
     { name: 'email', label: 'E-mail', type: 'email', more: true },
     { name: 'supervisor_uuid', label: 'Responsável', type: 'select', options: 'employees', more: true, help: 'Funcionário da mesma empresa.' },
@@ -362,6 +446,10 @@ export const UnitsPage = () => <ResourcePage config={units} />
 export const JobTitlesPage = () => <ResourcePage config={jobTitles} />
 export const DepartmentsPage = () => <ResourcePage config={departments} />
 export const GroupsPage = () => <ResourcePage config={groups} />
+const epiItems = hrCatalog('epiItems')
+const absenceReasons = hrCatalog('absenceReasons')
+export const EpiPage = () => <ResourcePage config={epiItems} />
+export const AbsenceReasonsPage = () => <ResourcePage config={absenceReasons} />
 export const EmployeesPage = () => <ResourcePage config={employees} />
 export const EquipmentPage = () => <ResourcePage config={equipment} />
 

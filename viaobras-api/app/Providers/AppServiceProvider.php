@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\AbsenceReason;
 use App\Models\AccountPayable;
 use App\Models\AccountReceivable;
 use App\Models\AuditLog;
@@ -41,13 +42,22 @@ use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\DocumentVersion;
 use App\Models\Employee;
+use App\Models\EmployeeAttendance;
 use App\Models\EmployeeCertification;
+use App\Models\EmployeeDocument;
+use App\Models\EmployeePunch;
+use App\Models\EpiItem;
 use App\Models\Equipment;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
 use App\Models\FinancialTransaction;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
+use App\Models\HrFolder;
+use App\Models\HrFolderFile;
+use App\Models\HrPayment;
+use App\Models\HrPaymentAllocation;
+use App\Models\HrPaymentItem;
 use App\Models\InventoryBalance;
 use App\Models\InventoryItem;
 use App\Models\InventoryMovement;
@@ -75,6 +85,7 @@ use App\Models\Quotation;
 use App\Models\QuotationPrice;
 use App\Models\QuotationSupplier;
 use App\Models\ReferenceDataset;
+use App\Models\ReportLayout;
 use App\Models\Resource;
 use App\Models\ResourceGroup;
 use App\Models\ResourceLaborCost;
@@ -180,7 +191,18 @@ class AppServiceProvider extends ServiceProvider
             'department' => Department::class,
             'resource_group' => ResourceGroup::class,
             'employee' => Employee::class,
+            'epi_item' => EpiItem::class,
+            'absence_reason' => AbsenceReason::class,
             'employee_certification' => EmployeeCertification::class,
+            'employee_document' => EmployeeDocument::class,
+            'employee_attendance' => EmployeeAttendance::class,
+            'employee_punch' => EmployeePunch::class,
+            'report_layout' => ReportLayout::class,
+            'hr_folder' => HrFolder::class,
+            'hr_folder_file' => HrFolderFile::class,
+            'hr_payment' => HrPayment::class,
+            'hr_payment_item' => HrPaymentItem::class,
+            'hr_payment_allocation' => HrPaymentAllocation::class,
             'equipment' => Equipment::class,
             'project' => Project::class,
             'project_address' => ProjectAddress::class,

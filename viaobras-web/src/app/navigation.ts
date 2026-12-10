@@ -6,6 +6,7 @@ import {
   Compass,
   FolderPlus,
   HardHat,
+  IdCard,
   LayoutDashboard,
   Settings,
   UserPlus,
@@ -72,6 +73,18 @@ export const navigation: NavNode[] = [
   { label: 'Estoque', path: '/estoque', icon: Warehouse, permission: 'stock.view' },
   { label: 'Diário de Obras', path: '/diario-de-obras', icon: BookOpenCheck, permission: 'diary.view' },
   { label: 'Financeiro', path: '/financeiro', icon: BadgeDollarSign, permission: 'finance.view' },
+  {
+    label: 'RH',
+    icon: IdCard,
+    children: [
+      { label: 'Admissão', path: '/rh/admissao', permission: 'employees.view' },
+      { label: 'Pagamentos', path: '/rh/pagamentos', permission: 'hr.view' },
+      { label: 'Documentos', path: '/rh/documentos', permission: 'hr.view' },
+      { label: 'Relatório de efetivos', path: '/rh/efetivos', permission: 'hr.view' },
+      { label: 'EPI', path: '/rh/epi', permission: 'employees.view' },
+      { label: 'Justificativas de ausência', path: '/rh/justificativas', permission: 'employees.view' },
+    ],
+  },
   { label: 'Membros', path: '/membros', icon: Users, permission: 'members.view' },
   { label: 'Convites', path: '/convites', icon: UserPlus, permission: 'members.view' },
   // só o administrador da plataforma (D-P113)
@@ -100,6 +113,11 @@ export function firstPath(node: NavNode): string | undefined {
 export const routeLabels: Record<string, string> = {
   'primeiros-passos': 'Primeiros passos',
   configuracoes: 'Configurações',
+  rh: 'RH',
+  admissao: 'Admissão',
+  efetivos: 'Relatório de efetivos',
+  epi: 'EPI',
+  justificativas: 'Justificativas de ausência',
   cadastros: 'Cadastros',
   empresas: 'Empresas',
   clientes: 'Clientes',

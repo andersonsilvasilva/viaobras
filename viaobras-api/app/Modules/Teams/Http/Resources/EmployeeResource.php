@@ -29,6 +29,19 @@ class EmployeeResource extends JsonResource
             'hired_at' => $this->hired_at?->toDateString(),
             'terminated_at' => $this->terminated_at?->toDateString(),
             'status' => $this->status,
+            'admission_status' => $this->admission_status ?? 'pending',
+            'documentation_status' => $this->documentation_status ?? 'pending',
+            // complementares: só para quem administra funcionários (D-P21)
+            $this->mergeWhen($full, fn () => [
+                'rg' => $this->rg, 'birth_date' => $this->birth_date?->toDateString(), 'gender' => $this->gender,
+                'rating' => $this->rating, 'receives_advance' => (bool) $this->receives_advance,
+            ]),
+            $this->mergeWhen((bool) $request->user()?->can('hr.view'), fn () => [
+                'base_salary' => $this->base_salary, 'additional_cost' => $this->additional_cost,
+                'daily_rate' => $this->daily_rate, 'overtime_rate' => $this->overtime_rate,
+                'bank_name' => $this->bank_name, 'bank_agency' => $this->bank_agency, 'bank_account' => $this->bank_account,
+                'pix_type' => $this->pix_type, 'pix_key' => $this->pix_key,
+            ]),
             'company' => $this->whenLoaded('company', fn () => ['uuid' => $this->company->uuid, 'legal_name' => $this->company->legal_name]),
             'job_title' => $this->whenLoaded('jobTitle', fn () => $this->jobTitle?->only(['id', 'name'])),
             'department' => $this->whenLoaded('department', fn () => $this->department?->only(['id', 'name'])),

@@ -15,7 +15,9 @@ import { CatalogQuickModal, type QuickAddConfig } from './CatalogQuickModal'
 export interface FieldDef {
   name: string
   label: string
-  type?: 'text' | 'email' | 'tel' | 'date' | 'number' | 'textarea' | 'select' | 'radio'
+  type?: 'text' | 'email' | 'tel' | 'date' | 'number' | 'textarea' | 'select' | 'radio' | 'checkbox'
+  /** Só aparece para quem tem esta permissão (ex.: salário). */
+  permission?: string
   /** Opções fixas ou chave de `lookups` */
   options?: Option[] | string
   required?: boolean
@@ -60,6 +62,7 @@ interface Props {
 export function EntityFormModal({ title, fields, lookups, mode, initial, size = 'lg', onClose, onSubmit, onSaved }: Props) {
   const defaults = Object.fromEntries(
     fields.map((f) => {
+      if (f.type === 'checkbox') return [f.name, ['true', '1'].includes(initial[f.name] ?? '') as unknown as string]
       const raw = initial[f.name] ?? (f.type === 'radio' ? (optionsFor(f, lookups)[0]?.value ?? '') : '')
       return [f.name, f.mask && raw ? applyMask(f.mask, raw, initial[PERSON_TYPE_FIELD]) : raw]
     }),
@@ -103,6 +106,10 @@ export function EntityFormModal({ title, fields, lookups, mode, initial, size = 
     const body: Record<string, unknown> = {}
     for (const f of visible) {
       if (mode === 'edit' && f.createOnly) continue
+      if (f.type === 'checkbox') {
+        body[f.name] = Boolean(form[f.name])
+        continue
+      }
       const v = (form[f.name] ?? '').toString().trim()
       body[f.name] = v === '' ? null : v
     }
@@ -139,6 +146,14 @@ export function EntityFormModal({ title, fields, lookups, mode, initial, size = 
     const label = f.help ? `${f.label}` : f.label
 
     let control
+    if (f.type === 'checkbox') {
+      return (
+        <label key={f.name} className={cn('flex items-center gap-2 self-end pb-2 text-sm', f.full && 'sm:col-span-2')}>
+          <input type="checkbox" disabled={disabled} className="accent-(--primary) size-4" {...reg} />
+          {f.label}
+        </label>
+      )
+    }
     if (f.type === 'radio') {
       return (
         <fieldset key={f.name} className={cn('flex flex-col gap-1.5', f.full && 'sm:col-span-2')}>

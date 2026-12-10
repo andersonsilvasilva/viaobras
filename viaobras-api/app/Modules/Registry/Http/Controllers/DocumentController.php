@@ -13,8 +13,11 @@ use App\Models\DocumentCategory;
 use App\Models\DocumentLink;
 use App\Models\DocumentVersion;
 use App\Models\Employee;
+use App\Models\EmployeeAttendance;
+use App\Models\EmployeeDocument;
 use App\Models\Equipment;
 use App\Models\GoodsReceipt;
+use App\Models\HrFolderFile;
 use App\Models\Measurement;
 use App\Models\Project;
 use App\Models\PurchaseOrder;
@@ -57,6 +60,10 @@ class DocumentController extends Controller
         'supplier' => [Supplier::class, 'uuid'],
         // Fase 3 (D-P19): além do documento, o usuário precisa enxergar o dono (permissão do módulo; obra pelo nível)
         'employee' => [Employee::class, 'uuid'],
+        // RH: item da ficha de documentos do funcionário, pelo id
+        'employee_document' => [EmployeeDocument::class, 'id'],
+        'employee_attendance' => [EmployeeAttendance::class, 'id'],
+        'hr_folder_file' => [HrFolderFile::class, 'id'],
         'equipment' => [Equipment::class, 'uuid'],
         'project' => [Project::class, 'uuid'],
         // Fase 5A (D-P55): contrato pelo uuid; aditivo pelo id. Ver/vincular segue o acesso ao contrato (obra)
@@ -282,6 +289,9 @@ class DocumentController extends Controller
 
         return match (true) {
             $owner instanceof Employee => $user->can('employees.view'),
+            $owner instanceof EmployeeDocument => $user->can('employees.manage'),
+            $owner instanceof EmployeeAttendance => $user->can($ability === 'view' ? 'hr.view' : 'hr.manage'),
+            $owner instanceof HrFolderFile => $user->can($ability === 'view' ? 'hr.view' : 'hr.manage'),
             $owner instanceof Equipment => $user->can('equipment.view'),
             $owner instanceof Project => $this->projects->allows($user, $owner, $ability),
             $owner instanceof Contract => $this->contracts->allows($user, $owner, $ability === 'view' ? 'view' : 'edit'),

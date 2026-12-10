@@ -22,11 +22,11 @@ const errorText = (e: unknown) => {
 }
 
 /** Dados do lançamento, baixas e as ações que a API permite. */
-export function TitleDetailModal({ direction, uuid, onClose }: { direction: Direction; uuid: string; onClose: () => void }) {
+export function TitleDetailModal({ direction, uuid, initial, onClose }: { direction: Direction; uuid: string; initial?: 'settle' | 'edit' | 'cancel'; onClose: () => void }) {
   const meta = directionMeta[direction]
   const client = useQueryClient()
-  const [mode, setMode] = useState<Mode>(null)
-  const [editing, setEditing] = useState(false)
+  const [mode, setMode] = useState<Mode>(initial === 'settle' || initial === 'cancel' ? { kind: initial } : null)
+  const [editing, setEditing] = useState(initial === 'edit')
   const query = useQuery({ queryKey: ['finance', 'title', direction, uuid], queryFn: () => financeApi.get(direction, uuid) })
   const refresh = () => {
     setMode(null)
@@ -37,7 +37,7 @@ export function TitleDetailModal({ direction, uuid, onClose }: { direction: Dire
   const title = query.data
   const abilities = title?.abilities
 
-  if (editing && title) {
+  if (editing && title && abilities?.edit) {
     return <TitleFormModal direction={direction} title={title} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh() }} />
   }
 
@@ -97,8 +97,8 @@ export function TitleDetailModal({ direction, uuid, onClose }: { direction: Dire
               {abilities?.cancel && <Button variant="ghost" onClick={() => setMode({ kind: 'cancel' })}>Cancelar lançamento</Button>}
             </div>
 
-            {mode?.kind === 'settle' && <SettleBox title={title} label={meta.settle} onCancel={() => setMode(null)} onDone={refresh} />}
-            {mode?.kind === 'cancel' && (
+            {mode?.kind === 'settle' && abilities?.settle && <SettleBox title={title} label={meta.settle} onCancel={() => setMode(null)} onDone={refresh} />}
+            {mode?.kind === 'cancel' && abilities?.cancel && (
               <ReasonBox
                 label="Motivo do cancelamento"
                 confirm="Cancelar lançamento"

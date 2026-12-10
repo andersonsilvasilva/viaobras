@@ -17,6 +17,12 @@ class CatalogRequest extends TenantRequest
                 Rule::unique($table, 'name')->where('tenant_id', $this->tenantId())
                     ->when($this->route('id'), fn ($r) => $r->ignore((int) $this->route('id')))],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
+            ...($table === 'absence_reasons' ? [
+                'requires_document' => ['sometimes', 'required', Rule::in(['yes', 'no', 'review'])],
+                'excuses_absence' => ['sometimes', 'required', Rule::in(['yes', 'no', 'review'])],
+                'notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            ] : []),
+            ...($table === 'epi_items' ? ['unit' => ['sometimes', 'required', 'string', 'max:10']] : []),
         ];
     }
 }

@@ -19,7 +19,7 @@ const PHASE2_TABLES = [
 
 /** Fase 3 (FASE3_MODELO.md), etapas 1 a 4. */
 const PHASE3_TABLES = [
-    'departments', 'employee_certifications', 'employees', 'equipment', 'job_titles', 'project_addresses',
+    'departments', 'report_layouts', 'hr_folders', 'hr_folder_files', 'employee_certifications', 'employee_punches', 'hr_payments', 'hr_payment_items', 'hr_payment_allocations', 'employee_attendances', 'employee_documents', 'epi_items', 'absence_reasons', 'employees', 'equipment', 'job_titles', 'project_addresses',
     'project_members', 'project_phases', 'project_status_history', 'projects', 'resource_groups',
     'user_companies', 'user_project_access',
     // calendário e horários da obra (CALENDARIO_OBRA_MODELO.md)

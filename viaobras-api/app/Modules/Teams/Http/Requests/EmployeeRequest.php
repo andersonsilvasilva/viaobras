@@ -30,7 +30,28 @@ class EmployeeRequest extends TenantRequest
         $uniqueInCompany = fn (string $column) => Rule::unique('employees', $column)->where('tenant_id', $tenantId)
             ->where('company_id', $companyId)->whereNull('deleted_at')->when($current, fn ($r) => $r->ignore($current->id));
 
+        // dados salariais e bancários: só quem administra o RH grava
+        $hr = (bool) $this->user()?->can('hr.manage');
+        $pay = fn (array $rules): array => $hr ? ['nullable', ...$rules] : ['prohibited'];
+        $money = ['numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'];
+
         return [
+            'rg' => ['nullable', 'string', 'max:20'],
+            'birth_date' => ['nullable', 'date', 'before:today'],
+            'gender' => ['nullable', Rule::in(['female', 'male', 'other'])],
+            'rating' => ['nullable', Rule::in(['excellent', 'good', 'regular', 'poor'])],
+            'receives_advance' => ['sometimes', 'boolean'],
+            'admission_status' => ['sometimes', Rule::in(['pending', 'in_progress', 'completed'])],
+            'documentation_status' => ['sometimes', Rule::in(['pending', 'regular'])],
+            'base_salary' => $pay($money),
+            'additional_cost' => $pay($money),
+            'daily_rate' => $pay($money),
+            'overtime_rate' => $pay($money),
+            'bank_name' => $pay(['string', 'max:80']),
+            'bank_agency' => $pay(['string', 'max:20']),
+            'bank_account' => $pay(['string', 'max:30']),
+            'pix_type' => $pay([Rule::in(['document', 'email', 'phone', 'random'])]),
+            'pix_key' => $pay(['string', 'max:140']),
             'company_uuid' => [$creating ? 'required' : 'prohibited', 'uuid', $this->existsInTenant('companies')],
             'name' => [$creating ? 'required' : 'sometimes', 'string', 'max:200'],
             'document_number' => ['nullable', 'string', 'max:14', new TaxDocument('cpf'), $uniqueInCompany('document_number')],

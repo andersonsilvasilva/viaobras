@@ -119,16 +119,17 @@ export const contractsApi = {
 }
 
 /** Donos de anexos que usam este painel: contrato, aditivo (D-P55) e solicitação de materiais (D-P110). */
-export type AttachmentOwner = 'contract' | 'contract_addendum' | 'purchase_request' | 'purchase_order' | 'goods_receipt' | 'measurement'
+export type AttachmentOwner = 'contract' | 'contract_addendum' | 'purchase_request' | 'purchase_order' | 'goods_receipt' | 'measurement' | 'employee_document' | 'employee_attendance' | 'hr_folder_file'
 
 /** Documentos ligados a um dono: cria o documento com o arquivo e vincula. */
 export const attachmentsApi = {
   list: (type: AttachmentOwner, key: string) =>
     http<Page<LinkedDocument>>('/documents', { query: { linkable_type: type, linkable_key: key, per_page: 100 } }).then((p) => p.data),
-  upload: async (type: AttachmentOwner, key: string, title: string, file: File) => {
+  upload: async (type: AttachmentOwner, key: string, title: string, file: File, visibility?: 'private' | 'restricted') => {
     const form = new FormData()
     form.append('title', title)
     form.append('file', file)
+    if (visibility) form.append('visibility', visibility)
     const doc = await http<{ data: { uuid: string } }>('/documents', { method: 'POST', body: form }).then(data)
     await http(`/documents/${doc.uuid}/links`, { method: 'POST', body: { linkable_type: type, linkable_key: key } })
     return doc

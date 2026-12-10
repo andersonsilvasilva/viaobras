@@ -1,6 +1,10 @@
 <?php
 
+use App\Modules\Finance\Http\Controllers\EntryController;
+use App\Modules\Finance\Http\Controllers\ManagementReportController;
 use App\Modules\Finance\Http\Controllers\RegisterController;
+use App\Modules\Finance\Http\Controllers\ReportController;
+use App\Modules\Finance\Http\Controllers\ReportLayoutController;
 use App\Modules\Finance\Http\Controllers\TitleController;
 use App\Modules\Finance\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +27,18 @@ Route::middleware(['tenant.required', 'can:finance.view'])->prefix('finance')->n
         Route::put('categories/{uuid}', [RegisterController::class, 'updateCategory'])->whereUuid('uuid')->name('categories.update');
     });
 
+    Route::get('entries', [EntryController::class, 'index'])->name('entries.index');
+    Route::get('reports/result', [ReportController::class, 'result'])->name('reports.result');
+    Route::get('reports/cash-flow', [ManagementReportController::class, 'cashFlow'])->name('reports.cash-flow');
+    Route::get('reports/overdue', [ManagementReportController::class, 'overdue'])->name('reports.overdue');
+    Route::get('reports/budget', [ManagementReportController::class, 'budget'])->name('reports.budget');
+    Route::get('reports/custom', [ManagementReportController::class, 'custom'])->name('reports.custom');
+    Route::get('report-layouts', [ReportLayoutController::class, 'index'])->name('layouts.index');
+    Route::middleware('can:finance.manage')->group(function (): void {
+        Route::post('report-layouts', [ReportLayoutController::class, 'store'])->name('layouts.store');
+        Route::put('report-layouts/{uuid}', [ReportLayoutController::class, 'update'])->whereUuid('uuid')->name('layouts.update');
+        Route::delete('report-layouts/{uuid}', [ReportLayoutController::class, 'destroy'])->whereUuid('uuid')->name('layouts.destroy');
+    });
     Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::post('transactions/{uuid}/reversal', [TransactionController::class, 'reverse'])->whereUuid('uuid')->name('transactions.reverse');
 

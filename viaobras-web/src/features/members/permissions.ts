@@ -87,6 +87,13 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   { title: 'Funcionários, cargos e setores', items: pair('employees', 'Consultar (dados pessoais)') },
   { title: 'Equipamentos', items: pair('equipment') },
   {
+    title: 'RH (salários e pagamentos)',
+    items: [
+      { name: 'hr.view', label: 'Consultar', hint: 'Mostra salários, diárias, dados bancários e o relatório de efetivos.' },
+      { name: 'hr.manage', label: 'Alterar salários e dados bancários' },
+    ],
+  },
+  {
     title: 'Pessoas e acesso',
     items: [
       { name: 'members.view', label: 'Ver os membros' },

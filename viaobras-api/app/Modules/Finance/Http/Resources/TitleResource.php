@@ -29,6 +29,8 @@ class TitleResource extends JsonResource
     public function toArray(Request $request): array
     {
         $party = $this->resource->relationLoaded('party') ? $this->resource->party : null;
+        $employee = $this->resource instanceof AccountPayable && $this->resource->employee_id !== null ? $this->resource->employee : null;
+        $party ??= $employee;
 
         return [
             'uuid' => $this->uuid,
@@ -52,6 +54,8 @@ class TitleResource extends JsonResource
             'notes' => $this->notes,
             'cancel_reason' => $this->cancel_reason,
             'party' => $party === null ? null : ['uuid' => $party->uuid, 'name' => $party->name ?? $party->trade_name ?? $party->legal_name, 'bank_accounts' => $party->bank_accounts ?? []],
+            'from_hr' => $this->resource->getAttribute('hr_payment_id') !== null,
+            'hr_payment_uuid' => $this->resource->getAttribute('hr_payment_id') === null ? null : $this->resource->hrPayment?->uuid,
             'company' => $this->whenLoaded('company', fn () => ['uuid' => $this->company->uuid, 'name' => $this->company->trade_name ?: $this->company->legal_name]),
             'project' => $this->whenLoaded('project', fn () => $this->project?->only(['uuid', 'code', 'name'])),
             'contract' => $this->whenLoaded('contract', fn () => $this->contract?->only(['uuid', 'code'])),

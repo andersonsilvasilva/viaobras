@@ -30,7 +30,7 @@ abstract class AccountTitle extends Model
     public const OPEN_STATUSES = ['open', 'partial'];
 
     protected $fillable = [
-        'company_id', 'supplier_id', 'customer_id', 'project_id', 'contract_id', 'category_id', 'description', 'document_number',
+        'company_id', 'supplier_id', 'employee_id', 'hr_payment_id', 'customer_id', 'project_id', 'contract_id', 'category_id', 'description', 'document_number',
         'issue_date', 'due_date', 'amount', 'notes', 'taxes', 'retention_total',
     ];
 

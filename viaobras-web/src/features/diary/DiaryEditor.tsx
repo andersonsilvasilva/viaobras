@@ -14,6 +14,7 @@ import { CatalogPicker } from '@/features/supplies/CatalogPicker'
 import { formatQuantity } from '@/features/supplies/form'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { diaryApi, periods, weatherLabels, type Diary, type Weather } from './api'
+import { CrewPicker } from './CrewPicker'
 import { changes, formProblems, toForm, type ActivityForm, type DiaryForm, type MaterialForm, type OccurrenceForm } from './form'
 
 interface Props {
@@ -194,6 +195,12 @@ export function DiaryEditor({ diary, onSaved, onDirtyChange }: Props) {
               </div>
             </Row>
           ))}
+          <CrewPicker
+            team={opts?.team ?? []}
+            jobTitles={opts?.job_titles ?? []}
+            taken={form.labor.flatMap((l) => (l.employee_uuid ? [l.employee_uuid] : []))}
+            onAdd={(rows) => rows.forEach((row) => add('labor', row))}
+          />
           <Adder
             label="Adicionar pessoa da equipe"
             placeholder="Escolha pelo nome…"

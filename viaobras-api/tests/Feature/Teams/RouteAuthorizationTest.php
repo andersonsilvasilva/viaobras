@@ -18,7 +18,7 @@ function phase3Routes(): array
 
 it('toda rota da Fase 3 exige tenant ativo e uma permissão do catálogo (can:)', function () {
     $routes = phase3Routes();
-    expect($routes)->toHaveCount(57); // 47 da Fase 3 + 10 do calendário e horários da obra
+    expect($routes)->toHaveCount(60); // 47 da Fase 3 + 10 do calendário e horários da obra + 3 da ficha de documentos
 
     $semTenant = [];
     $semCan = [];

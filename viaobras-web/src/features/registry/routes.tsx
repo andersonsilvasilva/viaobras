@@ -5,7 +5,13 @@ import { MeasurementPage } from '@/features/contracts/MeasurementPage'
 import { CatalogGroupsPage, EquipmentCostPage, LaborPage, MaterialsPage, OwnCompositionsPage, ServicesPage } from '@/features/catalog/pages'
 import { ProjectDetailPage } from '@/features/projects/ProjectDetailPage'
 import { ProjectsListPage } from '@/features/projects/ProjectsListPage'
-import { CompaniesPage, CustomersPage, DepartmentsPage, EmployeesPage, EquipmentPage, GroupsPage, JobTitlesPage, SuppliersPage, UnitsPage } from './pages'
+import { AdmissionPage } from '@/features/hr/AdmissionPage'
+import { DocumentsPage } from '@/features/hr/DocumentsPage'
+import { FolderPage } from '@/features/hr/FolderPage'
+import { NewPaymentPage } from '@/features/hr/NewPaymentPage'
+import { PaymentsPage } from '@/features/hr/PaymentsPage'
+import { TimesheetPage } from '@/features/hr/TimesheetPage'
+import { AbsenceReasonsPage, CompaniesPage, EpiPage, CustomersPage, DepartmentsPage, EmployeesPage, EquipmentPage, GroupsPage, JobTitlesPage, SuppliersPage, UnitsPage } from './pages'
 
 const p = (permission: string, path: string, element: React.ReactNode): RouteObject => ({
   element: <RequirePermission permission={permission} />,
@@ -35,6 +41,14 @@ export const registryRoutes: RouteObject[] = [
       p('resources.view', 'grupos-insumos', <CatalogGroupsPage />),
     ],
   },
+  p('employees.view', 'rh/admissao', <AdmissionPage />),
+  p('hr.view', 'rh/documentos', <DocumentsPage />),
+  p('hr.view', 'rh/documentos/:uuid', <FolderPage />),
+  p('hr.view', 'rh/efetivos', <TimesheetPage />),
+  p('hr.view', 'rh/pagamentos', <PaymentsPage />),
+  p('hr.manage', 'rh/pagamentos/novo', <NewPaymentPage />),
+  p('employees.view', 'rh/epi', <EpiPage />),
+  p('employees.view', 'rh/justificativas', <AbsenceReasonsPage />),
   p('projects.view', 'obras', <ProjectsListPage />),
   p('projects.view', 'obras/:uuid', <ProjectDetailPage />),
   p('contracts.view', 'obras/:uuid/contratos/:contractUuid', <ContractDetailPage />),

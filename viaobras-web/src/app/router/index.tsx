@@ -17,9 +17,11 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { DiaryDetailPage } from '@/features/diary/DiaryDetailPage'
 import { DiaryPage } from '@/features/diary/DiaryPage'
 import { DiaryPrintPage } from '@/features/diary/DiaryPrintPage'
+import { PunchPrintPage } from '@/features/hr/PunchPrintPage'
 import { InvitationsPage } from '@/features/members/InvitationsPage'
 import { MembersPage } from '@/features/members/MembersPage'
 import { FinancePage } from '@/features/finance/FinancePage'
+import { ReportPrintPage } from '@/features/finance/ReportPrintPage'
 import { EmailSettingsPage } from '@/features/platform/EmailSettingsPage'
 import { OrganizationsPage } from '@/features/platform/OrganizationsPage'
 import { registryRoutes } from '@/features/registry/routes'
@@ -49,6 +51,14 @@ export const router = createBrowserRouter([
           {
             element: <RequirePermission permission="diary.view" />,
             children: [{ path: '/diario-de-obras/:uuid/impressao', element: <DiaryPrintPage /> }],
+          },
+          {
+            element: <RequirePermission permission="finance.view" />,
+            children: [{ path: '/financeiro/relatorios/impressao', element: <ReportPrintPage /> }],
+          },
+          {
+            element: <RequirePermission permission="hr.view" />,
+            children: [{ path: '/rh/ponto/:uuid/:month/impressao', element: <PunchPrintPage /> }],
           },
           {
             path: '/',

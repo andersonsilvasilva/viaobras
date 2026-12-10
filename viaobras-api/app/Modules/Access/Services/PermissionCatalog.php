@@ -83,6 +83,9 @@ final class PermissionCatalog
         'finance.view' => 'finance',
         'finance.manage' => 'finance',
         'finance.pay' => 'finance',
+        // RH (valores de diária e hora extra são dados salariais: só o administrador por padrão)
+        'hr.view' => 'hr',
+        'hr.manage' => 'hr',
     ];
 
     public const ADMIN_ROLE = 'admin';

@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Teams\Http\Controllers\CatalogController;
+use App\Modules\Teams\Http\Controllers\EmployeeChecklistController;
 use App\Modules\Teams\Http\Controllers\EmployeeController;
 use App\Modules\Teams\Http\Controllers\EquipmentController;
 use App\Modules\Teams\Http\Controllers\ResourceGroupController;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('tenant.required')->group(function (): void {
-    foreach (['job-titles' => 'job_titles', 'departments' => 'departments'] as $path => $catalog) {
+    foreach (['job-titles' => 'job_titles', 'departments' => 'departments', 'epi-items' => 'epi_items', 'absence-reasons' => 'absence_reasons'] as $path => $catalog) {
         Route::get($path, [CatalogController::class, 'index'])->defaults('catalog', $catalog)->middleware('can:employees.view')->name("{$path}.index");
         Route::post($path, [CatalogController::class, 'store'])->defaults('catalog', $catalog)->middleware('can:employees.manage')->name("{$path}.store");
         Route::put("{$path}/{id}", [CatalogController::class, 'update'])->defaults('catalog', $catalog)->whereNumber('id')->middleware('can:employees.manage')->name("{$path}.update");
@@ -29,6 +30,11 @@ Route::middleware('tenant.required')->group(function (): void {
     Route::post('employees/{uuid}/certifications', [EmployeeController::class, 'storeCertification'])->whereUuid('uuid')->middleware('can:employees.manage')->name('employees.certifications.store');
     Route::put('employees/{uuid}/certifications/{id}', [EmployeeController::class, 'updateCertification'])->whereUuid('uuid')->whereNumber('id')->middleware('can:employees.manage')->name('employees.certifications.update');
     Route::delete('employees/{uuid}/certifications/{id}', [EmployeeController::class, 'destroyCertification'])->whereUuid('uuid')->whereNumber('id')->middleware('can:employees.manage')->name('employees.certifications.destroy');
+
+    // Ficha de documentos do funcionário (RH): dados pessoais, só para quem administra funcionários
+    Route::get('employees/{uuid}/checklist', [EmployeeChecklistController::class, 'index'])->whereUuid('uuid')->middleware('can:employees.manage')->name('employees.checklist.index');
+    Route::put('employees/{uuid}/checklist', [EmployeeChecklistController::class, 'save'])->whereUuid('uuid')->middleware('can:employees.manage')->name('employees.checklist.save');
+    Route::delete('employees/{uuid}/checklist/{id}', [EmployeeChecklistController::class, 'destroy'])->whereUuid('uuid')->whereNumber('id')->middleware('can:employees.manage')->name('employees.checklist.destroy');
 
     // Grupos de recursos (equipamentos) e equipamentos
     Route::get('resource-groups', [ResourceGroupController::class, 'index'])->middleware('can:equipment.view')->name('resource-groups.index');
