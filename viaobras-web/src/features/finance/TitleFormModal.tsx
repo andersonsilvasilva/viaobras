@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { directionMeta, financeApi, TAX_LABELS, type Direction, type Title } from './api'
 import { money, retentionPreview, TAX_KEYS, titleSchema, toBody, toForm, type TitleForm } from './form'
+import { categoryTree } from './categories'
 
 interface Props {
   direction: Direction
@@ -124,9 +125,9 @@ export function TitleFormModal({ direction, title, onClose, onSaved }: Props) {
               <FormField label="Categoria" hint="Opcional">
                 <SelectInput {...form.register('category_uuid')}>
                   <option value="">Sem categoria</option>
-                  {(categories.data ?? [])
+                  {categoryTree(categories.data ?? [])
                     .filter((c) => c.kind === meta.categoryKind && (c.status === 'active' || c.uuid === title?.category?.uuid))
-                    .map((c) => <option key={c.uuid} value={c.uuid}>{c.name}</option>)}
+                    .map((c) => <option key={c.uuid} value={c.uuid}>{c.path}</option>)}
                 </SelectInput>
               </FormField>
               <FormField label="Documento" hint="Nota, boleto…">

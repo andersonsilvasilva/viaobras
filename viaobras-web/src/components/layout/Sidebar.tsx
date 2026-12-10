@@ -160,7 +160,7 @@ function NavEntry({
     <li>
       <NavLink
         to={node.path ?? '/'}
-        end={node.path === '/'}
+        end={node.path === '/' || node.path === '/financeiro'}
         onClick={onNavigate}
         style={indent}
         className={({ isActive }) =>

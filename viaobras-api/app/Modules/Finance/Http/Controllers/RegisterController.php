@@ -39,7 +39,7 @@ class RegisterController extends Controller
     {
         $balances = $this->access->seesWholeOrganization($request->user()) ? $this->summary->balances() : null;
 
-        return response()->json(['data' => FinancialAccount::query()->with('company')->orderBy('name')->get()
+        return response()->json(['data' => FinancialAccount::query()->with(['company', 'bankBranch.bank'])->orderBy('name')->get()
             ->map(fn (FinancialAccount $a) => $this->account($a, $balances[$a->id] ?? null))->all()]);
     }
 
@@ -59,22 +59,22 @@ class RegisterController extends Controller
 
     public function categories(): JsonResponse
     {
-        return response()->json(['data' => FinancialCategory::query()->orderBy('kind')->orderBy('name')->get()
-            ->map(fn (FinancialCategory $c) => $c->only(['uuid', 'name', 'kind', 'status']))->all()]);
+        return response()->json(['data' => FinancialCategory::query()->with('parent')->orderBy('id')->get()
+            ->map(fn (FinancialCategory $c) => $c->summary())->all()]);
     }
 
     public function storeCategory(CategoryRequest $request): JsonResponse
     {
         $category = $this->registry->create(new FinancialCategory, $request->payload(), $request->user());
 
-        return response()->json(['data' => $category->refresh()->only(['uuid', 'name', 'kind', 'status'])], 201);
+        return response()->json(['data' => $category->refresh()->summary()], 201);
     }
 
     public function updateCategory(CategoryRequest $request, string $uuid): JsonResponse
     {
         $category = FinancialCategory::query()->where('uuid', $uuid)->firstOrFail();
 
-        return response()->json(['data' => $this->registry->update($category, $request->payload(), $request->user())->only(['uuid', 'name', 'kind', 'status'])]);
+        return response()->json(['data' => $this->registry->update($category, $request->payload(), $request->user())->summary()]);
     }
 
     /**
@@ -83,7 +83,7 @@ class RegisterController extends Controller
      */
     public function options(Request $request, ProjectAccess $projects, ContractAccess $contracts): JsonResponse
     {
-        $companies = Company::query()->orderBy('legal_name')->get();
+        $companies = Company::query()->with('addresses')->orderBy('legal_name')->get();
         $companyUuid = $companies->pluck('uuid', 'id');
         $visibleProjects = $projects->visible(Project::query(), $request->user())->orderBy('code')->get();
         $projectUuid = $visibleProjects->pluck('uuid', 'id');
@@ -93,7 +93,11 @@ class RegisterController extends Controller
         $customerUuid = $customers->pluck('uuid', 'id');
 
         return response()->json(['data' => [
-            'companies' => $companies->map(fn (Company $c) => ['uuid' => $c->uuid, 'name' => $c->trade_name ?: $c->legal_name])->all(),
+            'companies' => $companies->map(function (Company $c) {
+                $address = $c->addresses->firstWhere('kind', 'main');
+
+                return ['uuid' => $c->uuid, 'name' => $c->trade_name ?: $c->legal_name, 'state' => $address?->state, 'city' => $address?->city];
+            })->all(),
             'suppliers' => $suppliers->map(fn (Supplier $s) => ['uuid' => $s->uuid, 'name' => $s->trade_name ?: $s->legal_name, 'company_uuid' => $companyUuid[$s->company_id] ?? null])->all(),
             'customers' => $customers->map(fn (Customer $c) => ['uuid' => $c->uuid, 'name' => $c->name, 'company_uuid' => $companyUuid[$c->company_id] ?? null])->all(),
             'projects' => $visibleProjects->map(fn (Project $p) => ['uuid' => $p->uuid, 'code' => $p->code, 'name' => $p->name, 'company_uuid' => $companyUuid[$p->company_id] ?? null])->all(),
@@ -116,6 +120,8 @@ class RegisterController extends Controller
             'opening_balance' => (string) $account->opening_balance,
             'opening_date' => $account->opening_date->toDateString(),
             'balance' => $balance,
+            'account_number' => $account->account_number,
+            'branch' => $account->bankBranch?->summary(),
             'company' => ['uuid' => $account->company->uuid, 'name' => $account->company->trade_name ?: $account->company->legal_name],
         ];
     }

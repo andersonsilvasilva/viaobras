@@ -256,7 +256,7 @@ class ManagementReportController extends Controller
         $layout = ReportLayout::query()->where('uuid', $filters['layout'])->firstOrFail();
         $months = $this->months($filters['from'], $filters['to']);
 
-        $categories = FinancialCategory::query()->get(['uuid', 'name', 'kind'])->keyBy('uuid');
+        $categories = FinancialCategory::query()->get(['id', 'parent_id', 'uuid', 'name', 'kind'])->keyBy('uuid');
         $groupBy = $filters['group_by'] ?? 'month';
         $period = fn (string $date) => match ($groupBy) {
             'day' => CarbonImmutable::parse($date)->format('d/m/Y'),
@@ -373,6 +373,22 @@ class ManagementReportController extends Controller
      */
     private function layoutRows(array $structure, Collection $entries, array $periods, Collection $categories): array
     {
+        // subcategoria que não está em grupo nenhum soma na categoria acima que estiver
+        $assigned = collect($structure)->flatMap(fn (array $g) => [$g, ...$g['children'] ?? []])->flatMap(fn (array $n) => $n['categories'])->flip();
+        $byId = $categories->keyBy('id');
+        $entries = $entries->map(function (array $e) use ($assigned, $categories, $byId) {
+            if (! str_starts_with($e['key'], 'category:')) {
+                return $e;
+            }
+            for ($c = $categories->get(substr($e['key'], 9)); $c !== null; $c = $byId->get($c->parent_id)) {
+                if ($assigned->has($c->uuid)) {
+                    return [...$e, 'key' => "category:{$c->uuid}"];
+                }
+            }
+
+            return $e;
+        });
+
         $used = [];
         $line = function (string $label, Collection $list, bool $total = false, int $indent = 0) use ($periods) {
             $values = array_map(fn (string $p) => $this->sum($list->where('month', $p)->pluck('value')), $periods);

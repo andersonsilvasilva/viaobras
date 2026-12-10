@@ -72,7 +72,17 @@ export const navigation: NavNode[] = [
   { label: 'Suprimentos', path: '/suprimentos', icon: ClipboardList, permission: 'supplies.view' },
   { label: 'Estoque', path: '/estoque', icon: Warehouse, permission: 'stock.view' },
   { label: 'Diário de Obras', path: '/diario-de-obras', icon: BookOpenCheck, permission: 'diary.view' },
-  { label: 'Financeiro', path: '/financeiro', icon: BadgeDollarSign, permission: 'finance.view' },
+  {
+    label: 'Financeiro',
+    icon: BadgeDollarSign,
+    children: [
+      { label: 'Resumo', path: '/financeiro', permission: 'finance.view' },
+      { label: 'Lançamentos', path: '/financeiro/lancamentos', permission: 'finance.view' },
+      { label: 'Relatórios personalizados', path: '/financeiro/personalizados', permission: 'finance.view' },
+      { label: 'Relatórios gerenciais', path: '/financeiro/relatorios', permission: 'finance.view' },
+      { label: 'Contas e categorias', path: '/financeiro/contas', permission: 'finance.view' },
+    ],
+  },
   {
     label: 'RH',
     icon: IdCard,
@@ -150,6 +160,9 @@ export const routeLabels: Record<string, string> = {
   email: 'E-mail',
   estoque: 'Estoque',
   financeiro: 'Financeiro',
+  lancamentos: 'Lançamentos',
+  personalizados: 'Relatórios personalizados',
+  contas: 'Contas e categorias',
   documentos: 'Documentos',
   relatorios: 'Relatórios',
 }

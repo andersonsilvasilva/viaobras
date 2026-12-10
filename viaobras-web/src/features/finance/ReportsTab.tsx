@@ -13,9 +13,9 @@ import { financeApi, type ReportData } from './api'
 import { LayoutList } from './LayoutList'
 import { hasPeriod, reportCsvRows, reportDefaults, reportKinds, reportQuery, ReportView } from './report'
 
-/** Relatórios gerenciais: geral, por empresa e por centro de custo (obra). */
-export function ReportsTab() {
-  const [filters, setFilters] = useState(reportDefaults)
+/** Relatórios gerenciais (geral, por empresa e por obra) e, com `custom`, os montados pela organização. */
+export function ReportsTab({ custom = false }: { custom?: boolean }) {
+  const [filters, setFilters] = useState(() => (custom ? { ...reportDefaults, kind: 'custom' } : reportDefaults))
   const options = useQuery({ queryKey: ['finance', 'options'], queryFn: financeApi.options })
   const accounts = useQuery({ queryKey: ['finance', 'accounts'], queryFn: financeApi.accounts })
   const query = useQuery({ ...reportQuery(filters), placeholderData: keepPreviousData })
@@ -50,11 +50,13 @@ export function ReportsTab() {
         <p className="text-muted-foreground mt-3 text-xs">Fluxo de caixa, Contas em atraso e Orçado × realizado continuam mostrando também o que falta confirmar.</p>
       </Modal>
       <Panel className="grid gap-3 p-4 sm:grid-cols-3 xl:grid-cols-4">
-        <FormField label="Relatório">
-          <SelectInput value={filters.kind} onChange={set('kind')}>
-            {Object.entries(reportKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </SelectInput>
-        </FormField>
+        {!custom && (
+          <FormField label="Relatório">
+            <SelectInput value={filters.kind} onChange={set('kind')}>
+              {Object.entries(reportKinds).filter(([value]) => value !== 'custom').map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </SelectInput>
+          </FormField>
+        )}
         <FormField label="Visão">
           <SelectInput value={filters.view} onChange={set('view')}>
             <option value="general">Geral</option>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Finance\Http\Controllers\BankController;
 use App\Modules\Finance\Http\Controllers\EntryController;
 use App\Modules\Finance\Http\Controllers\ManagementReportController;
 use App\Modules\Finance\Http\Controllers\RegisterController;
@@ -20,6 +21,9 @@ Route::middleware(['tenant.required', 'can:finance.view'])->prefix('finance')->n
     Route::get('options', [RegisterController::class, 'options'])->name('options');
     Route::get('accounts', [RegisterController::class, 'accounts'])->name('accounts.index');
     Route::get('categories', [RegisterController::class, 'categories'])->name('categories.index');
+    Route::get('banks/cities', [BankController::class, 'cities'])->name('banks.cities');
+    Route::get('banks', [BankController::class, 'banks'])->name('banks.index');
+    Route::get('bank-branches', [BankController::class, 'branches'])->name('bank-branches.index');
     Route::middleware('can:finance.manage')->group(function (): void {
         Route::post('accounts', [RegisterController::class, 'storeAccount'])->name('accounts.store');
         Route::put('accounts/{uuid}', [RegisterController::class, 'updateAccount'])->whereUuid('uuid')->name('accounts.update');

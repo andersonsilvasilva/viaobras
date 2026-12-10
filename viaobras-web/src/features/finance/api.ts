@@ -91,6 +91,8 @@ export interface Account {
   opening_date: string
   /** null = quem consulta não vê a organização inteira */
   balance: string | null
+  account_number?: string | null
+  branch?: BankBranch | null
   company: Ref
 }
 
@@ -99,10 +101,22 @@ export interface Category {
   name: string
   kind: CategoryKind
   status: 'active' | 'inactive'
+  parent_uuid?: string | null
+}
+
+export interface BankBranch {
+  cnpj: string
+  code: string | null
+  name: string | null
+  bank_code: string
+  bank: string
+  state: string
+  city: string
+  address: string
 }
 
 export interface Options {
-  companies: Ref[]
+  companies: (Ref & { state?: string | null; city?: string | null })[]
   suppliers: (Ref & { company_uuid: string | null })[]
   customers: (Ref & { company_uuid: string | null })[]
   projects: (Ref & { code: string; company_uuid: string | null })[]
@@ -171,6 +185,9 @@ export const financeApi = {
   options: () => get<Options>('/options'),
   accounts: () => get<Account[]>('/accounts'),
   categories: () => get<Category[]>('/categories'),
+  bankCities: (state: string) => http<{ data: string[] }>('/finance/banks/cities', { query: { state } }).then(data),
+  banks: (state: string, city: string) => http<{ data: { code: string; name: string }[] }>('/finance/banks', { query: { state, city } }).then(data),
+  bankBranches: (state: string, city: string, bank_code: string) => http<{ data: BankBranch[] }>('/finance/bank-branches', { query: { state, city, bank_code } }).then(data),
   saveAccount: (body: Body, uuid?: string) => send<Account>(uuid ? `/accounts/${uuid}` : '/accounts', body, uuid ? 'PUT' : 'POST'),
   saveCategory: (body: Body, uuid?: string) => send<Category>(uuid ? `/categories/${uuid}` : '/categories', body, uuid ? 'PUT' : 'POST'),
   list: (direction: Direction, query?: Query) => http<Page<Title>>(`/finance/${direction}`, { query }),

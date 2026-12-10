@@ -122,6 +122,7 @@ use App\Modules\Catalog\Console\CopySinapiResourcesCommand;
 use App\Modules\Core\Health\DatabaseCheck;
 use App\Modules\Core\Health\HealthReport;
 use App\Modules\Core\Health\RedisCheck;
+use App\Modules\Finance\Console\LoadBankBranchesCommand;
 use App\Modules\Platform\Mail\PlainTextMail;
 use App\Modules\Platform\Services\MailTemplates;
 use App\Modules\Platform\Services\PlatformMailbox;
@@ -293,6 +294,7 @@ class AppServiceProvider extends ServiceProvider
                 SyncPermissionsCommand::class,
                 SyncSystemRolesCommand::class,
                 ImportReferencesCommand::class,
+                LoadBankBranchesCommand::class,
                 CopySinapiResourcesCommand::class,
                 ProvisionTenantCommand::class,
                 BlockUserCommand::class,

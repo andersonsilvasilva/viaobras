@@ -170,6 +170,10 @@ class EntryController extends Controller
         }
         $uuids = explode(',', $list);
         $ids = $source->whereIn('uuid', $uuids)->pluck('id')->all();
+        // a categoria escolhida traz as subcategorias dela
+        if ($column === 'category_id') {
+            $ids = FinancialCategory::withDescendants($ids);
+        }
 
         $query->where(fn (Builder $w) => $w->whereIn($column, $ids)
             ->when(in_array('none', $uuids, true), fn (Builder $n) => $n->orWhereNull($column)));

@@ -15,7 +15,7 @@ class FinancialAccount extends Model
 
     public const KINDS = ['bank', 'cash', 'card'];
 
-    protected $fillable = ['company_id', 'name', 'kind', 'opening_balance', 'opening_date', 'status'];
+    protected $fillable = ['company_id', 'name', 'kind', 'bank_branch_id', 'account_number', 'opening_balance', 'opening_date', 'status'];
 
     protected $attributes = ['status' => 'active', 'opening_balance' => '0.00'];
 
@@ -27,6 +27,11 @@ class FinancialAccount extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function bankBranch(): BelongsTo
+    {
+        return $this->belongsTo(BankBranch::class);
     }
 
     public function transactions(): HasMany

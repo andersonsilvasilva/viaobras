@@ -117,7 +117,7 @@ export const router = createBrowserRouter([
               },
               {
                 element: <RequirePermission permission="finance.view" />,
-                children: [{ path: 'financeiro', element: <FinancePage /> }],
+                children: [{ path: 'financeiro/:aba?', element: <FinancePage /> }],
               },
               { path: 'documentos', element: <Navigate to="/" replace /> },
               { path: 'relatorios', element: <Navigate to="/" replace /> },

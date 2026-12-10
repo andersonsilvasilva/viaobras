@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { getErrorMessage } from '@/lib/api-error'
 import { financeApi, TAX_LABELS, type Category, type LayoutGroup, type LayoutNode, type ReportLayout } from './api'
 import { dreTemplate, emptyNode, newGroup, taxKinds, taxLabel } from './layout'
+import { categoryTree } from './categories'
 
 interface Props {
   layout?: ReportLayout
@@ -161,7 +162,7 @@ function NodeItems({ node, categories, names, used, onChange }: {
       </div>
       {picking === 'categories' && (
         <div className="mt-2 grid max-h-56 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
-          {categories.map((c) => option('categories', c.uuid, `${c.name}${c.kind === 'income' ? ' (receita)' : ''}`))}
+          {categoryTree(categories).map((c) => option('categories', c.uuid, `${c.number}. ${c.name}${c.kind === 'income' ? ' (receita)' : ''}`))}
         </div>
       )}
       {picking === 'taxes' && (

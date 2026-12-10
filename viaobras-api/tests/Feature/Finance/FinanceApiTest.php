@@ -412,3 +412,34 @@ it('monta o relatório personalizado com grupos, impostos, resultado e o que fic
 
     $this->b->delete("/api/v1/finance/report-layouts/{$layout}")->assertNoContent();
 });
+
+it('cria subcategorias até três níveis e soma na categoria acima', function () {
+    $create = fn (array $body) => $this->b->post('/api/v1/finance/categories', $body);
+    $materials = $create(['name' => 'DEMO Materiais', 'kind' => 'expense'])->assertCreated()->json('data.uuid');
+    $cement = $create(['name' => 'DEMO Cimento', 'kind' => 'expense', 'parent_uuid' => $materials])->assertCreated()->assertJsonPath('data.parent_uuid', $materials)->json('data.uuid');
+    $bag = $create(['name' => 'DEMO Saco', 'kind' => 'expense', 'parent_uuid' => $cement])->assertCreated()->json('data.uuid');
+    $create(['name' => 'DEMO Quarto nível', 'kind' => 'expense', 'parent_uuid' => $bag])->assertUnprocessable();
+    $create(['name' => 'DEMO Receita', 'kind' => 'income', 'parent_uuid' => $materials])->assertUnprocessable();
+
+    $paid = payable($this, ['amount' => '100.00', 'category_uuid' => $bag])['uuid'];
+    $this->b->post("/api/v1/finance/payables/{$paid}/settlements", ['account_uuid' => $this->account, 'amount' => '100.00', 'occurred_on' => '2026-12-02'])->assertCreated();
+    $this->b->get("/api/v1/finance/entries?category_uuids={$materials}")->assertJsonPath('meta.total', 1);
+
+    $layout = $this->b->post('/api/v1/finance/report-layouts', ['name' => 'DEMO', 'income_tax' => 'net', 'expense_tax' => 'gross', 'structure' => [
+        ['name' => 'Custos', 'kind' => 'sum', 'categories' => [$materials], 'taxes' => [], 'children' => []],
+    ]])->assertCreated()->json('data.uuid');
+    $this->b->get("/api/v1/finance/reports/custom?layout={$layout}&from=2026-12&to=2026-12&date_by=confirmation")
+        ->assertJsonPath('data.tables.0.rows.0.cells.1', '-100.00')->assertJsonCount(2, 'data.tables.0.rows');
+});
+
+it('escolhe a agência por UF, município e banco e guarda na conta', function () {
+    $this->artisan('viaobras:load-bank-branches')->assertSuccessful();
+
+    $city = $this->b->get('/api/v1/finance/banks/cities?state=DF')->assertOk()->json('data.0');
+    $bank = $this->b->get("/api/v1/finance/banks?state=DF&city={$city}")->assertOk()->json('data.0.code');
+    $branch = $this->b->get("/api/v1/finance/bank-branches?state=DF&city={$city}&bank_code={$bank}")->assertOk()->json('data.0');
+
+    $this->b->put("/api/v1/finance/accounts/{$this->account}", ['bank_branch_cnpj' => $branch['cnpj'], 'account_number' => '1234-5'])
+        ->assertOk()->assertJsonPath('data.branch.cnpj', $branch['cnpj'])->assertJsonPath('data.account_number', '1234-5');
+    $this->b->put("/api/v1/finance/accounts/{$this->account}", ['bank_branch_cnpj' => '00000000000000'])->assertUnprocessable();
+});

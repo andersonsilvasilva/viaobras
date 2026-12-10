@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { QueryBoundary } from '@/components/feedback/QueryBoundary'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Tabs } from '@/components/layout/Tabs'
@@ -15,26 +15,31 @@ const TABS = [
   { id: 'lancamentos', label: 'Lançamentos' },
   { id: 'pagar', label: 'A pagar' },
   { id: 'receber', label: 'A receber' },
+  { id: 'personalizados', label: 'Relatórios personalizados' },
   { id: 'relatorios', label: 'Relatórios gerenciais' },
   { id: 'contas', label: 'Contas e categorias' },
 ]
 
-/** Menu Financeiro (Fase 8A). A aba fica na URL, para os avisos da Visão geral abrirem direto nela. */
+/** Menu Financeiro (Fase 8A). A aba fica no endereço (/financeiro/lancamentos); os links antigos com ?aba= continuam valendo. */
 export function FinancePage() {
-  const [params, setParams] = useSearchParams()
-  const active = TABS.some((t) => t.id === params.get('aba')) ? params.get('aba')! : 'resumo'
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const { aba } = useParams()
+  const wanted = aba ?? params.get('aba')
+  const active = TABS.some((t) => t.id === wanted) ? wanted! : 'resumo'
   const project = params.get('obra') ?? ''
   const summary = useQuery({ queryKey: ['finance', 'summary'], queryFn: financeApi.summary })
 
   return (
     <>
       <PageHeader title="Financeiro" description="Contas a pagar, contas a receber, saldos e fluxo de caixa." />
-      <Tabs tabs={TABS} active={active} onChange={(id) => setParams(id === 'pagar' || id === 'receber' ? { aba: id, ...(project ? { obra: project } : {}) } : { aba: id }, { replace: true })} label="Seções do Financeiro">
+      <Tabs tabs={TABS} active={active} onChange={(id) => navigate(`/financeiro${id === 'resumo' ? '' : `/${id}`}${(id === 'pagar' || id === 'receber') && project ? `?obra=${project}` : ''}`, { replace: true })} label="Seções do Financeiro">
         {active === 'resumo' && <QueryBoundary query={summary}>{(data) => <SummaryTab summary={data} />}</QueryBoundary>}
         {active === 'lancamentos' && <EntriesTab />}
-        {active === 'pagar' && <TitleList key={`payables-${project}`} direction="payables" projectUuid={project} onClearProject={() => setParams({ aba: 'pagar' }, { replace: true })} />}
-        {active === 'receber' && <TitleList key={`receivables-${project}`} direction="receivables" projectUuid={project} onClearProject={() => setParams({ aba: 'receber' }, { replace: true })} />}
-        {active === 'relatorios' && <ReportsTab />}
+        {active === 'pagar' && <TitleList key={`payables-${project}`} direction="payables" projectUuid={project} onClearProject={() => navigate(`/financeiro/${active}`, { replace: true })} />}
+        {active === 'receber' && <TitleList key={`receivables-${project}`} direction="receivables" projectUuid={project} onClearProject={() => navigate(`/financeiro/${active}`, { replace: true })} />}
+        {active === 'personalizados' && <ReportsTab key="personalizados" custom />}
+        {active === 'relatorios' && <ReportsTab key="gerenciais" />}
         {active === 'contas' && <RegistersTab seesOrganization={summary.data?.balance != null} />}
       </Tabs>
     </>

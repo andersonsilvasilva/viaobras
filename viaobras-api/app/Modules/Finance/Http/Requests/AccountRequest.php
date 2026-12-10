@@ -2,6 +2,7 @@
 
 namespace App\Modules\Finance\Http\Requests;
 
+use App\Models\BankBranch;
 use App\Models\Company;
 use App\Models\FinancialAccount;
 use App\Modules\Teams\Http\Requests\TenantRequest;
@@ -27,11 +28,24 @@ class AccountRequest extends TenantRequest
             'name' => [$creating ? 'required' : 'sometimes', 'string', 'max:100',
                 Rule::unique('financial_accounts', 'name')->where('tenant_id', $this->tenantId())->where('company_id', $companyId)->ignore($current?->id)],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
+            'bank_branch_cnpj' => ['sometimes', 'nullable', 'string', Rule::exists('bank_branches', 'cnpj')],
+            'account_number' => ['sometimes', 'nullable', 'string', 'max:30'],
         ];
+    }
+
+    public function payload(): array
+    {
+        $data = parent::payload();
+        if (array_key_exists('bank_branch_cnpj', $data)) {
+            $data['bank_branch_id'] = $data['bank_branch_cnpj'] === null ? null : BankBranch::query()->where('cnpj', $data['bank_branch_cnpj'])->value('id');
+            unset($data['bank_branch_cnpj']);
+        }
+
+        return $data;
     }
 
     public function attributes(): array
     {
-        return ['company_uuid' => 'empresa', 'kind' => 'tipo', 'opening_balance' => 'saldo inicial', 'opening_date' => 'data do saldo inicial', 'name' => 'nome'];
+        return ['company_uuid' => 'empresa', 'kind' => 'tipo', 'opening_balance' => 'saldo inicial', 'opening_date' => 'data do saldo inicial', 'name' => 'nome', 'bank_branch_cnpj' => 'agência', 'account_number' => 'número da conta'];
     }
 }

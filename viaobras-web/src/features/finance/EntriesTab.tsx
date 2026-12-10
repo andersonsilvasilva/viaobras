@@ -16,6 +16,7 @@ import { financeApi, methodLabels, statusMeta, type Direction, type Entry, type 
 import { money } from './form'
 import { TitleDetailModal } from './TitleDetailModal'
 import { TitleFormModal } from './TitleFormModal'
+import { categoryTree } from './categories'
 
 const PER_PAGE = 25
 const EMPTY = { q: '', direction: '', status: '', company_uuid: '', customer_uuid: '', account_uuid: '', method: '' }
@@ -186,9 +187,9 @@ export function EntriesTab() {
               className="sm:col-span-2"
               items={[
                 { value: 'none', label: 'Sem categoria' },
-                ...(registeredCategories.data ?? [])
+                ...categoryTree(registeredCategories.data ?? [])
                   .filter((c) => showInactive || c.status === 'active' || categories.includes(c.uuid))
-                  .map((c) => ({ value: c.uuid, label: `${c.name}${c.kind === 'income' ? ' (receita)' : ''}` })),
+                  .map((c) => ({ value: c.uuid, label: `${c.path}${c.kind === 'income' ? ' (receita)' : ''}` })),
               ]}
               selected={categories}
               onChange={pick(setCategories)}

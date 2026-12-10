@@ -47,7 +47,7 @@ describe('Financeiro — corpo enviado à API', () => {
 })
 
 describe('Financeiro — menu', () => {
-  const paths = (permissions: string[]) => filterNavigation(navigation, (p) => permissions.includes(p)).map((n) => n.path)
+  const paths = (permissions: string[]) => filterNavigation(navigation, (p) => permissions.includes(p)).flatMap((n) => n.children?.map((c) => c.path) ?? [n.path])
 
   it('só aparece para quem tem finance.view', () => {
     expect(paths(['finance.view'])).toContain('/financeiro')

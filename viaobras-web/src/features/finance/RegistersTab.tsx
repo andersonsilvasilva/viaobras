@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { CirclePlus, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useToast } from '@/app/providers/ToastProvider'
 import { Panel } from '@/components/data-display/DataTable'
@@ -13,9 +13,11 @@ import { useAuth } from '@/features/auth/auth-context'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { formatDateOrDash } from '@/utils/format'
 import { accountKindLabels, financeApi, transactionLabels, type Account, type Category } from './api'
+import { BranchPicker, type BranchChoice } from './BranchPicker'
+import { categoryTree } from './categories'
 import { money, parseMoney } from './form'
 
-type Editing = { type: 'account'; item?: Account } | { type: 'category'; item?: Category } | null
+type Editing = { type: 'account'; item?: Account } | { type: 'category'; item?: Category; parent?: Category } | null
 
 /** Contas (com saldo), categorias e as últimas movimentações. */
 export function RegistersTab({ seesOrganization }: { seesOrganization: boolean }) {
@@ -49,7 +51,7 @@ export function RegistersTab({ seesOrganization }: { seesOrganization: boolean }
           {(list) =>
             list.length === 0 ? <Empty>Cadastre a conta do banco ou o caixa para registrar pagamentos e recebimentos.</Empty> : (
               <ul className="divide-y">
-                {list.map((a) => row(a.uuid, a.name, `${accountKindLabels[a.kind]} · ${a.company.name}`, a.balance === null ? null : money(a.balance), a.status === 'inactive', () => setEditing({ type: 'account', item: a })))}
+                {list.map((a) => row(a.uuid, a.name, [accountKindLabels[a.kind], a.company.name, a.branch && `${a.branch.bank} · ${a.branch.name ?? a.branch.code}`, a.account_number && `conta ${a.account_number}`].filter(Boolean).join(' · '), a.balance === null ? null : money(a.balance), a.status === 'inactive', () => setEditing({ type: 'account', item: a })))}
               </ul>
             )
           }
@@ -61,7 +63,26 @@ export function RegistersTab({ seesOrganization }: { seesOrganization: boolean }
           {(list) =>
             list.length === 0 ? <Empty>Nenhuma categoria. Elas são opcionais e ajudam a separar receitas e despesas.</Empty> : (
               <ul className="divide-y">
-                {list.map((c) => row(c.uuid, c.name, c.kind === 'income' ? 'Receita' : 'Despesa', null, c.status === 'inactive', () => setEditing({ type: 'category', item: c })))}
+                {categoryTree(list).map((c) => (
+                  <li key={c.uuid} className="flex items-center gap-3 py-2 pr-4" style={{ paddingLeft: `${1 + c.depth * 1.5}rem` }}>
+                    <span className="text-muted-foreground w-10 shrink-0 text-xs tabular-nums">{c.number}</span>
+                    <span className={`w-16 shrink-0 text-xs ${c.kind === 'income' ? 'text-success-strong' : 'text-destructive'}`}>{c.kind === 'income' ? 'Receita' : 'Despesa'}</span>
+                    <span className="min-w-0 flex-1 text-sm break-words">{c.name}</span>
+                    {c.status === 'inactive' && <StatusBadge tone="neutral">Inativa</StatusBadge>}
+                    {manage && (
+                      <>
+                        {c.depth < 2 && (
+                          <Button size="icon" variant="ghost" onClick={() => setEditing({ type: 'category', parent: c })} aria-label={`Nova subcategoria de ${c.name}`} title="Adicionar subcategoria">
+                            <CirclePlus className="size-4" />
+                          </Button>
+                        )}
+                        <Button size="icon" variant="ghost" onClick={() => setEditing({ type: 'category', item: c })} aria-label={`Editar ${c.name}`} title="Editar">
+                          <Pencil className="size-4" />
+                        </Button>
+                      </>
+                    )}
+                  </li>
+                ))}
               </ul>
             )
           }
@@ -113,10 +134,16 @@ function RegisterModal({ editing, onClose, onSaved }: { editing: NonNullable<Edi
   const { notify } = useToast()
   const isAccount = editing.type === 'account'
   const item = editing.item
+  const parent = editing.type === 'category' ? editing.parent : undefined
+  const account = editing.type === 'account' ? editing.item : undefined
   const options = useQuery({ queryKey: ['finance', 'options'], queryFn: financeApi.options, enabled: isAccount && !item })
+  const [branch, setBranch] = useState<BranchChoice>({
+    state: account?.branch?.state ?? '', city: account?.branch?.city ?? '', bank_code: account?.branch?.bank_code ?? '', cnpj: account?.branch?.cnpj ?? '',
+  })
+  const [number, setNumber] = useState(account?.account_number ?? '')
   const [form, setForm] = useState({
     name: item?.name ?? '',
-    kind: item?.kind ?? (isAccount ? 'bank' : 'expense'),
+    kind: item?.kind ?? parent?.kind ?? (isAccount ? 'bank' : 'expense'),
     status: item?.status ?? 'active',
     company_uuid: '',
     opening_balance: '0',
@@ -131,6 +158,8 @@ function RegisterModal({ editing, onClose, onSaved }: { editing: NonNullable<Edi
     mutationFn: (): Promise<unknown> => {
       const body: Record<string, unknown> = { name: form.name.trim(), ...(item ? { status: form.status } : { kind: form.kind }) }
       if (isAccount && !item) Object.assign(body, { company_uuid: form.company_uuid, opening_date: form.opening_date, opening_balance: `${negative ? '-' : ''}${opening}` })
+      if (parent) body.parent_uuid = parent.uuid
+      if (isAccount && form.kind === 'bank') Object.assign(body, { bank_branch_cnpj: branch.cnpj || null, account_number: number.trim() || null })
       return isAccount ? financeApi.saveAccount(body, item?.uuid) : financeApi.saveCategory(body, item?.uuid)
     },
     onSuccess: () => { notify('success', 'Salvo.'); onSaved() },
@@ -141,14 +170,14 @@ function RegisterModal({ editing, onClose, onSaved }: { editing: NonNullable<Edi
     <Modal
       open
       onClose={onClose}
-      title={`${item ? 'Editar' : 'Nova'} ${isAccount ? 'conta' : 'categoria'}`}
-      size="md"
+      title={parent ? `Nova subcategoria de ${parent.name}` : `${item ? 'Editar' : 'Nova'} ${isAccount ? 'conta' : 'categoria'}`}
+      size={isAccount && form.kind === 'bank' ? 'lg' : 'md'}
       footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button disabled={!ready || save.isPending} onClick={() => save.mutate()}>Salvar</Button></>}
     >
       <div className="flex flex-col gap-3">
         {save.isError && <Alert tone="danger">{details.join(' ') || getErrorMessage(save.error)}</Alert>}
         <FormField label="Nome" required><TextInput value={form.name} onChange={set('name')} maxLength={100} /></FormField>
-        {!item && (
+        {!item && !parent && (
           <FormField label="Tipo">
             <SelectInput value={form.kind} onChange={set('kind')}>
               {isAccount
@@ -160,7 +189,14 @@ function RegisterModal({ editing, onClose, onSaved }: { editing: NonNullable<Edi
         {isAccount && !item && (
           <>
             <FormField label="Empresa" required>
-              <SelectInput value={form.company_uuid} onChange={set('company_uuid')}>
+              <SelectInput
+                value={form.company_uuid}
+                onChange={(e) => {
+                  set('company_uuid')(e)
+                  const company = options.data?.companies.find((c) => c.uuid === e.target.value)
+                  if (!branch.cnpj) setBranch({ state: company?.state ?? '', city: company?.city ?? '', bank_code: '', cnpj: '' })
+                }}
+              >
                 <option value="">Selecione…</option>
                 {options.data?.companies.map((c) => <option key={c.uuid} value={c.uuid}>{c.name}</option>)}
               </SelectInput>
@@ -171,6 +207,14 @@ function RegisterModal({ editing, onClose, onSaved }: { editing: NonNullable<Edi
               </FormField>
               <FormField label="Data do saldo" required><TextInput type="date" value={form.opening_date} onChange={set('opening_date')} /></FormField>
             </div>
+          </>
+        )}
+        {isAccount && form.kind === 'bank' && (
+          <>
+            <BranchPicker value={branch} onChange={setBranch} />
+            <FormField label="Número da conta" hint="Com o dígito">
+              <TextInput value={number} onChange={(e) => setNumber(e.target.value)} maxLength={30} />
+            </FormField>
           </>
         )}
         {item && (
