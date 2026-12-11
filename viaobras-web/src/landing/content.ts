@@ -176,6 +176,7 @@ export const BUDGET = {
   text: 'Estruture seus orçamentos com precisão, organize etapas e itens, acompanhe custos e trabalhe com versões para manter o histórico e a rastreabilidade das decisões.',
   resources: [
     'Composição orçamentária',
+    'Bases SINAPI e SUDECAP',
     'Etapas',
     'Itens e serviços',
     'Quantidades',
@@ -189,20 +190,22 @@ export const BUDGET = {
     'Versionamento',
     'Histórico',
     'Curva ABC',
+    'Curva de Pareto e Curva S',
+    'Relatórios em PDF, Excel e Word',
   ],
   cards: [
     { icon: 'composicao', title: 'Composição dos custos', text: 'Etapas, itens, quantidades e custos unitários organizados.' },
     { icon: 'bdi', title: 'BDI e custos indiretos', text: 'Encargos e margens aplicados de forma transparente.' },
     { icon: 'preco', title: 'Preço final', text: 'O valor consolidado, com descontos considerados.' },
     { icon: 'versoes', title: 'Versões e histórico', text: 'Cada decisão rastreável ao longo do tempo.' },
-    { icon: 'abc', title: 'Curva ABC', text: 'Foco nos itens que mais pesam no orçamento.' },
+    { icon: 'abc', title: 'Curva ABC, Pareto e Curva S', text: 'Foco nos itens que mais pesam e a evolução prevista dos custos.' },
   ],
 } as const
 
 export const SUPPLIES = {
   eyebrow: 'Suprimentos',
   title: 'Sua obra precisa de materiais. Sua gestão precisa de organização.',
-  text: 'Organize solicitações de materiais, acompanhe o fluxo de atendimento e tenha visibilidade das demandas de cada obra.',
+  text: 'Do pedido de material ao estoque: organize solicitações, compare cotações, emita pedidos de compra, registre o recebimento e acompanhe o saldo de cada obra.',
   features: [
     { icon: 'solicitacoes', title: 'Solicitações centralizadas', text: 'Todas as demandas em uma única lista.' },
     { icon: 'obra', title: 'Identificação da obra', text: 'Cada solicitação ligada à sua obra.' },
@@ -210,7 +213,8 @@ export const SUPPLIES = {
     { icon: 'prioridade', title: 'Prioridade', text: 'O que precisa de atenção primeiro.' },
     { icon: 'situacao', title: 'Situação', text: 'Status claro de cada solicitação.' },
     { icon: 'aprovacao', title: 'Fluxo de aprovação', text: 'Etapas de aprovação acompanhadas.' },
-    { icon: 'acompanhamento', title: 'Acompanhamento', text: 'Visibilidade do atendimento até o fim.' },
+    { icon: 'acompanhamento', title: 'Cotações e pedidos de compra', text: 'Compare fornecedores e feche o pedido sem planilhas.' },
+    { icon: 'obra', title: 'Recebimento e estoque', text: 'Entrada de materiais e movimentações de estoque.' },
   ],
 } as const
 
@@ -229,17 +233,20 @@ export const INDICATORS = {
     'Contas a receber',
     'Evolução financeira',
     'Orçado versus realizado',
+    'Fluxo de caixa e DRE gerencial',
+    'Conciliação bancária (OFX)',
+    'Relatórios gerenciais em Excel e PDF',
   ],
 } as const
 
 export const INTEGRATED = {
   title: 'Sua operação conectada.',
-  text: 'Projetos, orçamento, suprimentos e acompanhamento trabalhando juntos para oferecer uma visão mais completa da sua gestão.',
+  text: 'Projetos, orçamento, compras e estoque, Diário de Obra, financeiro e RH trabalhando juntos para oferecer uma visão mais completa da sua gestão.',
   items: [
     { icon: 'obras', title: 'Obras', text: 'Gestão dos projetos.' },
     { icon: 'orcamentos', title: 'Orçamentos', text: 'Planejamento e composição de custos.' },
-    { icon: 'suprimentos', title: 'Suprimentos', text: 'Demandas e solicitações de materiais.' },
-    { icon: 'indicadores', title: 'Indicadores', text: 'Visão gerencial e acompanhamento.' },
+    { icon: 'suprimentos', title: 'Compras e estoque', text: 'Solicitações, cotações, pedidos e recebimento.' },
+    { icon: 'indicadores', title: 'Financeiro e indicadores', text: 'Contas, fluxo de caixa e visão gerencial.' },
   ],
 } as const
 

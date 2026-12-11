@@ -22,7 +22,6 @@ export function BenefitsSection() {
             </span>
             <h3 className="text-base font-semibold text-heading">{card.title}</h3>
             <p className="mt-1 text-sm leading-relaxed text-muted-ink">{card.text}</p>
-            {'note' in card && <p className="mt-2 text-xs font-medium text-muted-ink">{card.note}</p>}
           </Reveal>
         ))}
       </ul>

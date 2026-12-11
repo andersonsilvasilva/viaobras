@@ -2,11 +2,12 @@
  * Conteúdo da página de planos: preços, limites, recursos, comparativo e perguntas.
  *
  * `soon: true` = o recurso AINDA NÃO EXISTE na plataforma: recebe um asterisco, explicado numa única nota
- * (SOON_NOTE). Só remova a marca quando o recurso estiver publicado. Conferido no código em 2026-11-25:
- *  - existem: obras, orçamentos (versões, aprovação, exportação), planejamento (exportação), empresas, clientes,
- *    fornecedores, equipes, solicitações de materiais com aprovação;
- *  - não existem: financeiro, contas a pagar/receber, orçado × realizado, dashboards (a Visão geral usa dados de
- *    demonstração) e um módulo de relatórios gerenciais.
+ * (SOON_NOTE). Só remova a marca quando o recurso estiver publicado. Conferido no código em 2026-12-11:
+ *  - existem: obras (com custos reais), orçamentos (versões, aprovação, Curva ABC/Pareto/Curva S, exportação PDF/XLSX/DOCX),
+ *    planejamento, contratos e medições, Diário de Obra (RDO), empresas, clientes, fornecedores, equipes, RH,
+ *    compras (solicitação, cotação, pedido, recebimento), estoque, financeiro (contas a pagar/receber, conciliação OFX,
+ *    DRE, fluxo de caixa, orçado × realizado, relatórios gerenciais) e a Visão geral com dados reais;
+ *  - ainda não existem: dashboard avançado, visão consolidada entre organizações e relatórios avançados (Business).
  * Os limites de obras e usuários são condições comerciais: o sistema ainda não os aplica.
  */
 import { APP_URL, SITE_URL } from '../landing/content'
@@ -80,8 +81,8 @@ export const PLANS: Plan[] = [
     description: 'Para empresas que precisam de mais controle operacional, financeiro e gerencial.',
     features: [
       f('Até 5 obras ativas'), f('Até 5 usuários'), f('Todos os recursos do Start'), f('Histórico de orçamentos'), f('Fluxos de aprovação'),
-      f('Gestão financeira'), soon('Orçado x realizado'), f('Contas a pagar e receber'), soon('Indicadores gerenciais'),
-      soon('Relatórios completos'), soon('Dashboard executivo'),
+      f('Gestão financeira'), f('Orçado x realizado'), f('Contas a pagar e receber'), f('Indicadores gerenciais'),
+      f('Relatórios completos'), f('Dashboard executivo'),
     ],
     cta: 'Escolher plano Pro',
     featured: true,
@@ -181,11 +182,11 @@ export const COMPARISON: Row[] = [
   row('Suprimentos', ['Básico', 'Completo', 'Completo', 'Completo']),
   row('Solicitações de materiais', [true, true, true, true]),
   row('Aprovações', [null, true, true, true]),
-  row('Controle financeiro', ['Básico', later('Completo'), later('Completo'), later('Completo')]),
-  row('Orçado x realizado', ['Básico', true, true, true], true),
+  row('Controle financeiro', ['Básico', 'Completo', 'Completo', 'Completo']),
+  row('Orçado x realizado', ['Básico', true, true, true]),
   row('Contas a pagar e receber', [null, true, true, true]),
-  row('Dashboard', ['Básico', later('Executivo'), later('Avançado'), later('Personalizado')]),
-  row('Relatórios', ['Básicos', later('Completos'), later('Avançados'), later('Personalizados')]),
+  row('Dashboard', ['Básico', 'Executivo', later('Avançado'), later('Personalizado')]),
+  row('Relatórios', ['Básicos', 'Completos', later('Avançados'), later('Personalizados')]),
   row('Gestão de equipes', ['Básica', true, true, true]),
   row('Histórico de orçamentos', [null, true, true, true]),
   row('Implantação (obrigatória)', ['Inicial', 'Orientada', 'Assistida', 'Dedicada']),
@@ -196,7 +197,7 @@ export const WHY = {
   subtitle: 'Uma plataforma para conectar informações, simplificar processos e oferecer uma visão mais clara da operação.',
   cards: [
     { icon: 'decisoes', title: 'Decisões com mais clareza', text: 'Visualize informações importantes para acompanhar a evolução dos seus projetos.' },
-    { icon: 'custos', title: 'Controle financeiro', text: 'Acompanhe custos, orçamento e desempenho financeiro das suas obras.', note: '* Desempenho financeiro em implementação.' },
+    { icon: 'custos', title: 'Controle financeiro', text: 'Acompanhe custos, orçamento e desempenho financeiro das suas obras.' },
     { icon: 'projetos', title: 'Tudo centralizado', text: 'Reduza a dispersão de informações entre planilhas, documentos e controles.' },
     { icon: 'progresso', title: 'Mais eficiência', text: 'Organize processos e reduza o tempo gasto com controles operacionais.' },
   ],
