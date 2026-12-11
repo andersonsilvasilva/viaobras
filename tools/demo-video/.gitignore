@@ -1,0 +1,11 @@
+node_modules/
+ids.json
+state.json
+browser-state.json
+raw.webm
+segs.json
+video/
+frames/
+sheet.jpg
+viaobras-demo.mp4
+viaobras-demo-poster.jpg
