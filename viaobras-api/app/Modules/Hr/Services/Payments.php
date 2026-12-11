@@ -19,7 +19,7 @@ use App\Modules\Shared\Exceptions\ApiException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Pagamentos de pessoal: criar (pendente), finalizar e cancelar. Valores sempre auditados.
+ * Pagamentos de pessoal: criar (pendente), finalizar, cancelar e excluir o cancelado. Valores sempre auditados.
  * Finalizar lança as contas a pagar no Financeiro, uma por pessoa e obra; cancelar as cancela.
  */
 final class Payments
@@ -90,6 +90,18 @@ final class Payments
             }
 
             return $payment;
+        });
+    }
+
+    /** Só o cancelado sai da lista (exclusão lógica): as contas canceladas no Financeiro continuam ligadas a ele. */
+    public function delete(User $user, HrPayment $payment): void
+    {
+        DB::transaction(function () use ($user, $payment) {
+            $locked = HrPayment::query()->lockForUpdate()->findOrFail($payment->id);
+            if ($locked->status !== 'canceled') {
+                throw ApiException::conflict('payment_status', 'Só um pagamento cancelado pode ser excluído.');
+            }
+            $this->registry->delete($locked, $user);
         });
     }
 

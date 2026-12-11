@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleCheck, CircleX, Eye, Plus } from 'lucide-react'
+import { CircleCheck, CircleX, Eye, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useToast } from '@/app/providers/ToastProvider'
@@ -54,11 +54,11 @@ function PaymentList() {
   const [type, setType] = useState('')
   const [status, setStatus] = useState('')
   const [viewing, setViewing] = useState<string | null>(null)
-  const [acting, setActing] = useState<{ payment: Payment; action: 'finalize' | 'cancel' } | null>(null)
+  const [acting, setActing] = useState<{ payment: Payment; action: 'finalize' | 'cancel' | 'remove' } | null>(null)
   const act = useMutation({
     mutationFn: ({ payment, action }: NonNullable<typeof acting>) => paymentApi[action](payment.uuid),
     onSuccess: (_, v) => {
-      notify('success', v.action === 'finalize' ? 'Pagamento finalizado.' : 'Pagamento cancelado.')
+      notify('success', { finalize: 'Pagamento finalizado.', cancel: 'Pagamento cancelado.', remove: 'Pagamento excluído.' }[v.action])
       return client.invalidateQueries({ queryKey: ['hr'] })
     },
     onError: (e) => notify('error', getErrorMessage(e)),
@@ -129,6 +129,11 @@ function PaymentList() {
                               <CircleX />
                             </Button>
                           )}
+                          {can('hr.manage') && p.status === 'canceled' && (
+                            <Button variant="ghost" size="icon-sm" aria-label="Excluir o pagamento cancelado" title="Excluir o pagamento cancelado" onClick={() => setActing({ payment: p, action: 'remove' })}>
+                              <Trash2 />
+                            </Button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -141,10 +146,10 @@ function PaymentList() {
       </Panel>
       <ConfirmDialog
         open={acting !== null}
-        title={acting?.action === 'finalize' ? 'Finalizar o pagamento' : 'Cancelar o pagamento'}
+        title={acting?.action === 'finalize' ? 'Finalizar o pagamento' : acting?.action === 'remove' ? 'Excluir o pagamento' : 'Cancelar o pagamento'}
         description={acting ? `${paymentTypes[acting.payment.type]} de ${monthLabel(acting.payment.competence)}, ${money(acting.payment.total)}.` : ''}
-        confirmLabel={acting?.action === 'finalize' ? 'Finalizar' : 'Cancelar pagamento'}
-        destructive={acting?.action === 'cancel'}
+        confirmLabel={acting?.action === 'finalize' ? 'Finalizar' : acting?.action === 'remove' ? 'Excluir' : 'Cancelar pagamento'}
+        destructive={acting?.action !== 'finalize'}
         onConfirm={() => acting && act.mutate(acting)}
         onCancel={() => setActing(null)}
       />

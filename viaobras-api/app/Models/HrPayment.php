@@ -7,11 +7,12 @@ use App\Modules\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Pagamento de pessoal (folha, vales, adiantamento...) de uma competência. */
 class HrPayment extends Model
 {
-    use BelongsToTenant, HasPublicUuid;
+    use BelongsToTenant, HasPublicUuid, SoftDeletes;
 
     public const TYPES = ['payroll', 'food_voucher', 'meal_voucher', 'health_plan', 'life_insurance', 'transport', 'cost_aid', 'lodging', 'advance',
         'day_laborer', 'weekly', 'biweekly', 'thirteenth_salary', 'fgts', 'inss', 'vacation', 'productivity_bonus', 'family_allowance', 'overtime'];

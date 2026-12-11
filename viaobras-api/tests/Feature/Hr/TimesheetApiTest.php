@@ -181,9 +181,18 @@ it('cria o pagamento dividido por obra, finaliza e cancela', function () {
         ->json('data.0.uuid');
     $this->b->post("/api/v1/finance/payables/{$title}/cancel", ['reason' => 'DEMO'])->assertStatus(422);
 
+    $this->b->delete("/api/v1/hr/payments/{$uuid}")->assertStatus(409); // só o cancelado sai
+
     $this->b->post("/api/v1/hr/payments/{$uuid}/cancel")->assertNoContent();
     $this->b->get("/api/v1/finance/payables/{$title}")->assertJsonPath('data.status', 'canceled');
     $this->b->get('/api/v1/hr/payments/by-employee?competence=2026-12')->assertJsonCount(0, 'data');
+
+    $member->delete("/api/v1/hr/payments/{$uuid}")->assertForbidden();
+    $this->b->delete("/api/v1/hr/payments/{$uuid}")->assertNoContent();
+    $this->b->get('/api/v1/hr/payments')->assertJsonCount(0, 'data');
+    $this->b->get("/api/v1/hr/payments/{$uuid}")->assertNotFound();
+    // a conta cancelada continua no Financeiro, sem o atalho para o pagamento excluído
+    $this->b->get("/api/v1/finance/payables/{$title}")->assertOk()->assertJsonPath('data.status', 'canceled')->assertJsonPath('data.hr_payment_uuid', null);
 });
 
 it('guarda pastas de documentos, marca a vencida, duplica e apaga', function () {

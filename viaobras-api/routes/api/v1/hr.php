@@ -38,6 +38,7 @@ Route::middleware(['tenant.required'])->prefix('hr')->name('hr.')->group(functio
     Route::get('payments/prefill', [PaymentController::class, 'prefill'])->middleware('can:hr.manage')->name('payments.prefill');
     Route::get('payments/by-employee', [PaymentController::class, 'byEmployee'])->middleware('can:hr.view')->name('payments.by-employee');
     Route::get('payments/{uuid}', [PaymentController::class, 'show'])->whereUuid('uuid')->middleware('can:hr.view')->name('payments.show');
+    Route::delete('payments/{uuid}', [PaymentController::class, 'destroy'])->whereUuid('uuid')->middleware('can:hr.manage')->name('payments.destroy');
     Route::post('payments', [PaymentController::class, 'store'])->middleware('can:hr.manage')->name('payments.store');
     Route::post('payments/{uuid}/finalize', [PaymentController::class, 'finalize'])->whereUuid('uuid')->middleware('can:hr.manage')->name('payments.finalize');
     Route::post('payments/{uuid}/cancel', [PaymentController::class, 'cancel'])->whereUuid('uuid')->middleware('can:hr.manage')->name('payments.cancel');

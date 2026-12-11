@@ -100,6 +100,7 @@ export const paymentApi = {
   create: (body: NewPayment) => http('/hr/payments', { method: 'POST', body }),
   finalize: (uuid: string) => http<void>(`/hr/payments/${uuid}/finalize`, { method: 'POST' }),
   cancel: (uuid: string) => http<void>(`/hr/payments/${uuid}/cancel`, { method: 'POST' }),
+  remove: (uuid: string) => http<void>(`/hr/payments/${uuid}`, { method: 'DELETE' }),
 }
 
 /** "2026-01" → "01/2026". */

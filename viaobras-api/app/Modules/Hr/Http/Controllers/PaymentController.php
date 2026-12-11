@@ -130,6 +130,13 @@ class PaymentController extends Controller
         return response()->json(null, 204);
     }
 
+    public function destroy(Request $request, string $uuid): JsonResponse
+    {
+        $this->payments->delete($request->user(), $this->find($uuid));
+
+        return response()->json(null, 204);
+    }
+
     private function find(string $uuid): HrPayment
     {
         return HrPayment::query()->where('uuid', $uuid)->firstOrFail();
