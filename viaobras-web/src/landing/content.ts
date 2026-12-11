@@ -167,6 +167,7 @@ export const PROJECTS = {
     { icon: 'status', title: 'Status da obra', text: 'Situação atual de cada projeto.' },
     { icon: 'prazo', title: 'Previsão de entrega', text: 'Prazos visíveis para antecipar decisões.' },
     { icon: 'indicadores', title: 'Indicadores de acompanhamento', text: 'Sinais de atenção no próprio cartão da obra.' },
+    { icon: 'rh', title: 'RH e equipes', text: 'Admissão, ponto, EPI, documentos e pagamentos dos funcionários, integrados ao Financeiro.' },
   ],
 } as const
 
