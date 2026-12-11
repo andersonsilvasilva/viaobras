@@ -1,6 +1,6 @@
-import { ArrowRight, Menu, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Menu, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { APP_URL, NAV_LINKS, SECTION_IDS } from '../content'
+import { APP_URL, HIGHTECH_URL, NAV_LINKS, SECTION_IDS } from '../content'
 import { ButtonLink } from './primitives'
 import { ThemeSwitch } from './ThemeSwitch'
 
@@ -51,6 +51,15 @@ export function Navbar({ links = NAV_LINKS, homeHref = `#${SECTION_IDS.top}`, ho
         scrolled ? 'border-line bg-page/85 shadow-lp-sm backdrop-blur-md dark:bg-page' : 'border-transparent bg-page'
       }`}
     >
+      <div className="hidden border-b border-line bg-brand-soft lg:block xl:hidden">
+        <a
+          href={HIGHTECH_URL}
+          className="mx-auto flex h-8 w-full max-w-7xl items-center gap-1.5 px-8 text-xs font-medium text-muted-ink transition-colors hover:text-accent"
+        >
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
+          Voltar ao site da HighTech
+        </a>
+      </div>
       <nav aria-label="Principal" className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <a href={homeHref} aria-label={homeLabel} className="shrink-0 rounded-md">
           <img src="/brand/logo-completa.png" alt="ViaObras" width={806} height={240} className="h-9 w-auto dark:hidden" />
@@ -58,6 +67,15 @@ export function Navbar({ links = NAV_LINKS, homeHref = `#${SECTION_IDS.top}`, ho
         </a>
 
         <ul className="hidden items-center gap-1 lg:flex">
+          <li className="mr-2 hidden border-r border-line pr-3 xl:block">
+            <a
+              href={HIGHTECH_URL}
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium text-muted-ink transition-colors hover:bg-brand-soft hover:text-accent"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Site da HighTech
+            </a>
+          </li>
           {links.map((link) => (
             <li key={link.href}>
               <a
@@ -94,6 +112,15 @@ export function Navbar({ links = NAV_LINKS, homeHref = `#${SECTION_IDS.top}`, ho
 
       <div id={MENU_ID} hidden={!open} className="border-t border-line bg-page lg:hidden">
         <ul className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3 sm:px-6">
+          <li>
+            <a
+              href={HIGHTECH_URL}
+              className="flex min-h-11 items-center gap-2 rounded-md px-3 text-base font-medium text-muted-ink hover:bg-brand-soft hover:text-accent"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Voltar ao site da HighTech
+            </a>
+          </li>
           {links.map((link) => (
             <li key={link.href}>
               <a

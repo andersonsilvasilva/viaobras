@@ -7,6 +7,9 @@
 export const APP_URL = 'https://app.viaobras.com.br/'
 export const SITE_URL = 'https://viaobras.com.br/'
 
+/** Site da HighTech Tecnologia (a ViaObras é um produto dela): link de volta no cabeçalho, como no Zeloo.net e no VeloTerap. */
+export const HIGHTECH_URL = 'https://hightechtecnologia.com.br/'
+
 /** Página de planos e preços (planos.html). */
 export const PRICING_PATH = '/planos.html'
 
