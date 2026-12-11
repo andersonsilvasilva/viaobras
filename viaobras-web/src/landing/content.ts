@@ -128,7 +128,7 @@ export const BENEFITS = [
 export const DEMO = {
   eyebrow: 'Demonstração',
   title: 'Veja a ViaObras em uso.',
-  text: 'Um passeio de pouco mais de um minuto: visão geral, obras, orçamento com BDI, suprimentos e indicadores. Os dados exibidos são fictícios.',
+  text: 'Um passeio de cerca de dois minutos: visão geral, obras, orçamentos com Curva ABC e Pareto, compras e estoque, Diário de Obra, financeiro e RH. Os dados exibidos são fictícios.',
   video: 'landing/viaobras-demo.mp4',
   poster: 'landing/viaobras-demo-poster.jpg',
   label: 'Vídeo de demonstração da plataforma ViaObras (sem narração, com legendas)',
