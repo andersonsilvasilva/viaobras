@@ -37,7 +37,7 @@ export function PricingCard({ plan, billing, index }: { plan: Plan; billing: Bil
         <p className="mt-1 min-h-10 text-xs text-muted-ink">{price.detail}</p>
       </div>
       <p className="mt-1 flex min-h-14 items-center rounded-lg border border-brand/25 bg-card px-3 py-2 text-xs font-semibold leading-snug text-heading">
-        {deploymentNotice(plan)}
+        {deploymentNotice(plan, billing)}
       </p>
 
       {formUrl ? (

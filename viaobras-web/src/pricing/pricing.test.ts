@@ -53,9 +53,20 @@ describe('planos — o que ainda não existe é marcado e explicado na nota', ()
 })
 
 describe('planos — implantação obrigatória', () => {
-  it('cada preço de plano vem com a taxa única de implantação; o Enterprise, com valor na proposta', () => {
-    for (const p of PLANS.filter((p) => p.price)) expect(plain(deploymentNotice(p))).toBe('+ implantação obrigatória: R$ 490,00, cobrada uma única vez')
+  it('cada preço de plano vem com a taxa única de implantação (R$ 1.199, igual aos outros produtos); o Enterprise, com valor na proposta', () => {
+    for (const p of PLANS.filter((p) => p.price)) expect(plain(deploymentNotice(p))).toBe('+ implantação obrigatória: R$ 1.199,00, cobrada uma única vez (isenta no plano anual)')
     expect(deploymentNotice(plan('enterprise'))).toBe('Implantação obrigatória, com valor definido na proposta')
+  })
+
+  it('na cobrança anual a implantação é isenta e o aviso diz isso, sem repetir a cobrança', () => {
+    for (const p of PLANS.filter((p) => p.price)) {
+      const text = plain(deploymentNotice(p, 'annual'))
+
+      expect(text).toContain('isenta no plano anual')
+      expect(text).not.toMatch(/^\+/)
+    }
+    expect(deploymentNotice(plan('enterprise'), 'annual')).toBe('Implantação obrigatória, com valor definido na proposta')
+    expect(plain(JSON.stringify([DEPLOYMENT, FAQ]))).toContain('isenta')
   })
 
   it('nenhum texto a apresenta como opcional ou como preço sugerido', () => {
