@@ -13,6 +13,7 @@ import { BudgetsListPage } from '@/features/budgets/BudgetsListPage'
 import { SmartBudgetPage } from '@/features/budgets/SmartBudgetPage'
 import { GettingStartedPage } from '@/features/onboarding/GettingStartedPage'
 import { RequirePermission } from '@/features/auth/guards'
+import { AdvancedPrintPage } from '@/features/dashboard/AdvancedPrintPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { DiaryDetailPage } from '@/features/diary/DiaryDetailPage'
 import { DiaryPage } from '@/features/diary/DiaryPage'
@@ -47,6 +48,7 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
+          { path: '/dashboard-avancado/impressao', element: <AdvancedPrintPage /> },
           // folha de impressão do RDO: sem menu nem barra do app
           {
             element: <RequirePermission permission="diary.view" />,

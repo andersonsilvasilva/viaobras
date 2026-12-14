@@ -30,8 +30,8 @@ describe('planos — preços', () => {
 })
 
 describe('planos — o que ainda não existe é marcado e explicado na nota', () => {
-  // Financeiro, orçado x realizado, relatórios gerenciais e o dashboard executivo já existem (publicados em 2026-12)
-  const missing = /dashboard avançado|relatórios avançados|visão consolidada/i
+  // Financeiro, orçado x realizado, relatórios gerenciais e o dashboard avançado já existem (publicados em 2026-12)
+  const missing = /relatórios avançados|visão consolidada/i
 
   it('nos cartões', () => {
     for (const p of PLANS) for (const f of p.features.filter((f) => missing.test(f.label))) expect(f.soon, `${p.id}: ${f.label}`).toBe(true)
@@ -46,7 +46,7 @@ describe('planos — o que ainda não existe é marcado e explicado na nota', ()
   it('no comparativo', () => {
     for (const row of COMPARISON.filter((r) => missing.test(r.label))) expect(row.soon, row.label).toBe(true)
     expect(COMPARISON.find((r) => r.label === 'Relatórios')!.cells.map((c) => !!c.soon)).toEqual([false, false, true, true])
-    expect(COMPARISON.find((r) => r.label === 'Dashboard')!.cells.map((c) => !!c.soon)).toEqual([false, false, true, true])
+    expect(COMPARISON.find((r) => r.label === 'Dashboard')!.cells.map((c) => !!c.soon)).toEqual([false, false, false, true])
     expect(COMPARISON.find((r) => r.label === 'Controle financeiro')!.cells.map((c) => !!c.soon)).toEqual([false, false, false, false])
     for (const label of ['Contas a pagar e receber']) expect(COMPARISON.find((r) => r.label === label)!.soon, label).toBeUndefined()
   })

@@ -2,12 +2,13 @@
  * Conteúdo da página de planos: preços, limites, recursos, comparativo e perguntas.
  *
  * `soon: true` = o recurso AINDA NÃO EXISTE na plataforma: recebe um asterisco, explicado numa única nota
- * (SOON_NOTE). Só remova a marca quando o recurso estiver publicado. Conferido no código em 2026-12-11:
+ * (SOON_NOTE). Só remova a marca quando o recurso estiver publicado. Conferido no código em 2026-12-14:
  *  - existem: obras (com custos reais), orçamentos (versões, aprovação, Curva ABC/Pareto/Curva S, exportação PDF/XLSX/DOCX),
  *    planejamento, contratos e medições, Diário de Obra (RDO), empresas, clientes, fornecedores, equipes, RH,
  *    compras (solicitação, cotação, pedido, recebimento), estoque, financeiro (contas a pagar/receber, conciliação OFX,
- *    DRE, fluxo de caixa, orçado × realizado, relatórios gerenciais) e a Visão geral com dados reais;
- *  - ainda não existem: dashboard avançado, visão consolidada entre organizações e relatórios avançados (Business).
+ *    DRE, fluxo de caixa, orçado × realizado, relatórios gerenciais), a Visão geral com dados reais e o dashboard
+ *    avançado (do Pro em diante);
+ *  - ainda não existem: visão consolidada entre organizações e relatórios avançados (Business).
  * Os limites de obras e usuários são condições comerciais: o sistema ainda não os aplica.
  */
 import { APP_URL, SITE_URL } from '../landing/content'
@@ -82,7 +83,7 @@ export const PLANS: Plan[] = [
     features: [
       f('Até 5 obras ativas'), f('Até 5 usuários'), f('Todos os recursos do Start'), f('Histórico de orçamentos'), f('Fluxos de aprovação'),
       f('Gestão financeira'), f('Orçado x realizado'), f('Contas a pagar e receber'), f('Indicadores gerenciais'),
-      f('Relatórios completos'), f('Dashboard executivo'),
+      f('Relatórios completos'), f('Dashboard avançado'),
     ],
     cta: 'Escolher plano Pro',
     featured: true,
@@ -96,7 +97,7 @@ export const PLANS: Plan[] = [
     description: 'Para construtoras e empresas que gerenciam múltiplas obras e precisam de visão consolidada.',
     features: [
       f('Até 15 obras ativas'), f('Até 15 usuários'), f('Todos os recursos do Pro'), f('Gestão ampliada'), f('Exportação de relatórios'),
-      f('Onboarding assistido'), soon('Dashboard avançado'), soon('Visão consolidada'), soon('Relatórios avançados'),
+      f('Onboarding assistido'), soon('Visão consolidada'), soon('Relatórios avançados'),
     ],
     cta: 'Pedir proposta Business',
   },
@@ -193,7 +194,7 @@ export const COMPARISON: Row[] = [
   row('Controle financeiro', ['Básico', 'Completo', 'Completo', 'Completo']),
   row('Orçado x realizado', ['Básico', true, true, true]),
   row('Contas a pagar e receber', [null, true, true, true]),
-  row('Dashboard', ['Básico', 'Executivo', later('Avançado'), later('Personalizado')]),
+  row('Dashboard', ['Básico', 'Avançado', 'Avançado', later('Personalizado')]),
   row('Relatórios', ['Básicos', 'Completos', later('Avançados'), later('Personalizados')]),
   row('Gestão de equipes', ['Básica', true, true, true]),
   row('Histórico de orçamentos', [null, true, true, true]),

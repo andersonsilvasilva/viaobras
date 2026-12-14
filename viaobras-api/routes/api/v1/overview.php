@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Overview\Http\Controllers\AdvancedDashboardController;
 use App\Modules\Overview\Http\Controllers\OverviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -8,3 +9,6 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('tenant.required')->get('overview', OverviewController::class)->name('overview');
+
+// Do plano Pro em diante (o serviço confere o plano).
+Route::middleware('tenant.required')->get('overview/advanced', AdvancedDashboardController::class)->name('overview.advanced');

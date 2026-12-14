@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, BookOpenCheck, Calculator, CheckCircle2, PiggyBank, Users, Wallet, Clock, HandCoins, HardHat, Hourglass, Landmark, ReceiptText } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Panel } from '@/components/data-display/DataTable'
 import { ProgressIndicator, StatCard, StatusBadge } from '@/components/data-display/indicators'
 import { QueryBoundary } from '@/components/feedback/QueryBoundary'
+import { Tabs } from '@/components/layout/Tabs'
 import { buttonVariants } from '@/components/ui/button'
 import { formatCompactCurrency, formatCurrency, formatDateOrDash } from '@/utils/format'
+import { AdvancedDashboard } from './AdvancedDashboard'
 import { attentionItems, overviewApi, statusInfo, type Overview } from './api'
 import { DashboardHero } from './DashboardHero'
 
@@ -29,13 +31,22 @@ function ChartBox({ label, empty, children }: { label: string; empty: boolean; c
   )
 }
 
+const TABS = [
+  { id: 'geral', label: 'Visão geral' },
+  { id: 'avancado', label: 'Dashboard avançado' },
+]
+
 export function DashboardPage() {
   const query = useQuery({ queryKey: ['overview'], queryFn: overviewApi.get })
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('aba') === 'avancado' ? 'avancado' : 'geral'
 
   return (
     <>
       <DashboardHero />
-      <QueryBoundary query={query}>{(data) => <OverviewContent data={data} />}</QueryBoundary>
+      <Tabs tabs={TABS} active={tab} onChange={(id) => setParams(id === 'geral' ? {} : { aba: id }, { replace: true })} label="Painéis">
+        {tab === 'avancado' ? <AdvancedDashboard /> : <QueryBoundary query={query}>{(data) => <OverviewContent data={data} />}</QueryBoundary>}
+      </Tabs>
     </>
   )
 }

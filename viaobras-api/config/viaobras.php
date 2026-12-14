@@ -28,7 +28,7 @@ return [
     | Mudar aqui vale só para quem contratar depois: os limites ficam gravados na organização.
     */
     'plans' => [
-        'start' => ['label' => 'Start', 'max_users' => 2, 'max_active_projects' => 2],
+        'start' => ['label' => 'Start', 'max_users' => 2, 'max_active_projects' => 2, 'advanced_dashboard' => false],
         'pro' => ['label' => 'Pro', 'max_users' => 5, 'max_active_projects' => 5],
         'business' => ['label' => 'Business', 'max_users' => 15, 'max_active_projects' => 15],
         'enterprise' => ['label' => 'Enterprise', 'max_users' => null, 'max_active_projects' => null],
