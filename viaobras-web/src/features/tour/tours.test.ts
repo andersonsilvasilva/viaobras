@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TOURS, markTourSeen, pickIndex, placePopover, tourFor, tourSeen } from './tours'
+import { TOURS, detectHint, markTourSeen, pickIndex, placePopover, tourFor, tourSeen } from './tours'
 
 function memory() {
   const data = new Map<string, string>()
@@ -24,6 +24,23 @@ describe('guia passo a passo', () => {
     expect(tourFor('/orcamentos/abc')).toBeNull()
     expect(tourFor('/diario-de-obras/abc')).toBeNull()
     expect(tourFor('/')).toBeNull()
+  })
+
+  it('na tela da obra só o planejamento tem guia, conforme a parte aberta', () => {
+    expect(tourFor('/obras/abc')).toBeNull()
+    expect(tourFor('/obras/abc', 'planning-start')?.id).toBe('planejamento-inicio')
+    expect(tourFor('/obras/abc', 'planning')?.id).toBe('planejamento')
+    expect(tourFor('/obras/abc/', 'planning')?.id).toBe('planejamento')
+    expect(tourFor('/obras', 'planning')?.id).toBe('obras') // a lista de obras segue o seu guia
+    expect(tourFor('/orcamentos/abc', 'planning')).toBeNull()
+  })
+
+  it('reconhece a parte do planejamento pela aba selecionada e pelo que está na tela', () => {
+    expect(detectHint('Planejamento', true, false)).toBe('planning-start')
+    expect(detectHint('Planejamento', false, true)).toBe('planning')
+    expect(detectHint('Planejamento', false, false)).toBeNull() // ainda carregando
+    expect(detectHint('Fases', false, true)).toBeNull()
+    expect(detectHint(null, true, true)).toBeNull()
   })
 
   it('os guias têm identificadores únicos e todo passo tem título e texto', () => {

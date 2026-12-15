@@ -15,11 +15,19 @@ export interface TourStep {
   target?: TourTarget
 }
 
+/** Evento que qualquer botão da tela dispara para abrir o guia da tela atual. */
+export const OPEN_TOUR_EVENT = 'viaobras:open-tour'
+
+/** Parte da tela da obra que está aberta (o planejamento é uma aba, sem endereço próprio). */
+export type TourHint = 'planning-start' | 'planning'
+
 export interface Tour {
   id: string
   label: string
   /** Endereços (sem barra final) em que o guia vale. */
   paths: string[]
+  /** Guia de uma aba da tela de detalhe da obra (/obras/:id): vale quando a aba reconhecida é esta. */
+  hint?: TourHint
   steps: TourStep[]
 }
 
@@ -122,13 +130,64 @@ export const TOURS: Tour[] = [
       { title: 'Dias de cada pessoa', body: 'Na visão por mão de obra, o botão de cada linha mostra os dias trabalhados e permite baixar o relatório da pessoa.', target: { selector: 'main button[aria-label^="Ver dias de"]' } },
     ],
   },
+  {
+    id: 'planejamento-inicio',
+    label: 'Planejamento (criação)',
+    paths: [],
+    hint: 'planning-start',
+    steps: [
+      { title: 'Planejamento da obra', body: 'Aqui você monta o cronograma da obra: etapas, atividades, prazos e dependências. Escolha como começar. Para rever este guia, use o botão “?” no canto da tela.' },
+      { title: 'Com inteligência artificial', body: 'Descreva a obra em poucas linhas e a IA sugere etapas, atividades, durações e dependências. Você revisa e desmarca o que não quiser antes de criar. Disponível a partir do plano Pro.', target: { selector: '[data-tour="planning-start"] button', text: /Inteligência artificial/ } },
+      { title: 'Do orçamento aprovado', body: 'As etapas e os itens do orçamento aprovado viram etapas e atividades, já com quantidade e unidade. Depois é só ajustar prazos e ligações.', target: { selector: '[data-tour="planning-start"] button', text: /Do orçamento aprovado/ } },
+      { title: 'Importar planilha', body: 'Se você já tem o cronograma em planilha, use o modelo do ViaObras. Há uma pré-visualização antes de gravar.', target: { selector: '[data-tour="planning-start"] button', text: /Importar planilha/ } },
+      { title: 'Criar do zero', body: 'Começa vazio: você inclui etapas, atividades e marcos um a um. Qualquer que seja a escolha, tudo pode ser editado depois.', target: { selector: '[data-tour="planning-start"] button', text: /Criar do zero/ } },
+    ],
+  },
+  {
+    id: 'planejamento',
+    label: 'Planejamento',
+    paths: [],
+    hint: 'planning',
+    steps: [
+      { title: 'O planejamento da obra', body: 'À esquerda a tabela de atividades, à direita o gráfico de Gantt. Vamos pelo essencial. Para rever, use o botão “Como funciona?” ou o “?” no canto da tela.' },
+      { title: 'Indicadores', body: 'Custo, valor final, início e término do cronograma, percentual executado, atividades, caminho crítico e atrasadas, sempre calculados do que está na tela.', target: { selector: '[data-tour="planning-kpis"]' } },
+      { title: 'Incluir atividade', body: 'Atividade é o serviço que tem duração, como “Concretagem do radier”. Só aparece para quem pode editar o planejamento.', target: { selector: 'main button', text: /^\s*Atividade\s*$/ } },
+      { title: 'Etapas e marcos', body: 'Etapa agrupa atividades (como “Fundação”) e mostra o período delas. Marco é uma data importante, sem duração, como “Entrega das chaves”.', target: { selector: 'main button', text: /^\s*Etapa\s*$/ } },
+      { title: 'Tabela de atividades', body: 'À esquerda fica a tabela e à direita o gráfico. Dê dois cliques numa célula da tabela para editar nome, início ou duração; os ícones de cada linha incluem recursos e subatividades.', target: { selector: '.viaobras-gantt' } },
+      { title: 'Barras do Gantt', body: 'Arraste uma barra para mudar a data. Arraste a ponta dela para mudar a duração. O cronograma inteiro é recalculado na hora.', target: { selector: '.viaobras-gantt .wx-bar' } },
+      { title: 'Dependências', body: 'Passe o mouse sobre uma barra: aparecem bolinhas nas pontas. Arraste de uma bolinha até outra atividade para dizer que uma só começa depois da outra terminar.', target: { selector: '.viaobras-gantt .wx-bar' } },
+      { title: 'Caminho crítico', body: 'Destaca em vermelho as atividades que, se atrasarem, atrasam a obra inteira.', target: { selector: 'main button', text: /Caminho crítico/ } },
+      { title: 'Linha de base', body: 'Congela o cronograma de hoje (até 10 versões). Depois use “Comparar com” para ver quanto cada atividade se desviou.', target: { selector: 'main button', text: /Criar linha de base/ } },
+      { title: 'BDI e desconto', body: 'Definem o acréscimo e o desconto aplicados ao custo para chegar ao valor final do planejamento.', target: { selector: 'main button', text: /^\s*BDI/ } },
+      { title: 'Recursos e custos', body: 'Ligue esta chave para ver o material, a mão de obra e o equipamento de cada atividade, com os custos.', target: { selector: 'main label', text: /Visualizar recursos/ } },
+      { title: 'Exportar', body: 'Baixe o planejamento em planilha ou PDF para compartilhar com a equipe ou o cliente.', target: { selector: 'main button', text: /Exportar/ } },
+      { title: 'Colunas e zoom', body: 'Escolha as colunas da tabela e mude o zoom do Gantt (dia, semana ou mês) para enxergar a obra do jeito que preferir.', target: { selector: 'button[aria-label="Configurações de visualização"]' } },
+    ],
+  },
 ]
 
 const trim = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path)
 
-/** Guia da tela atual: o endereço é igual ou é uma aba dele (/financeiro/pagar). Telas de detalhe não têm guia. */
-export function tourFor(pathname: string): Tour | null {
+/** Tela de detalhe de uma obra (/obras/:id), onde as abas não mudam o endereço. */
+export const isProjectDetail = (pathname: string): boolean => /^\/obras\/[^/]+$/.test(trim(pathname))
+
+/**
+ * Qual parte do planejamento está na tela: a aba "Planejamento" selecionada e, nela, a escolha do formato de criação
+ * (obra sem planejamento) ou o cronograma. Sem um dos dois (carregando, outra aba) não há guia.
+ */
+export function detectHint(selectedTab: string | null, hasStartPanel: boolean, hasToolbar: boolean): TourHint | null {
+  if (!selectedTab || !/^\s*Planejamento/.test(selectedTab)) return null
+  if (hasStartPanel) return 'planning-start'
+  return hasToolbar ? 'planning' : null
+}
+
+/**
+ * Guia da tela atual: o endereço é igual ou é uma aba dele (/financeiro/pagar). Na tela de uma obra, só há guia
+ * para a aba do planejamento (`hint`). Demais telas de detalhe não têm guia.
+ */
+export function tourFor(pathname: string, hint: TourHint | null = null): Tour | null {
   const path = trim(pathname)
+  if (isProjectDetail(path)) return hint ? (TOURS.find((t) => t.hint === hint) ?? null) : null
   return TOURS.find((t) => t.paths.some((p) => path === p || (t.id === 'financeiro' && path.startsWith(`${p}/`)))) ?? null
 }
 

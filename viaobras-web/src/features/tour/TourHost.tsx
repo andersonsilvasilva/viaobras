@@ -4,11 +4,43 @@ import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
-import { markTourSeen, pickIndex, placePopover, tourFor, tourSeen, type Tour } from './tours'
+import { OPEN_TOUR_EVENT, detectHint, isProjectDetail, markTourSeen, pickIndex, placePopover, tourFor, tourSeen, type Tour, type TourHint } from './tours'
 
 type Box = { top: number; left: number; width: number; height: number }
 
 const PAD = 6
+
+/**
+ * Na tela de uma obra as abas não mudam o endereço: descobre pela própria tela se o planejamento está aberto (e se está
+ * na escolha do formato de criação ou já no cronograma). Observa mudanças da tela, sem pesar (um quadro por vez).
+ */
+function useProjectHint(pathname: string): TourHint | null {
+  const [hint, setHint] = useState<TourHint | null>(null)
+  const detail = isProjectDetail(pathname)
+
+  useEffect(() => {
+    if (!detail) return
+    let frame = 0
+    const read = () => {
+      frame = 0
+      const selected = document.querySelector('[role="tablist"][aria-label="Seções da obra"] [role="tab"][aria-selected="true"]')
+      setHint(detectHint(selected?.textContent ?? null, !!document.querySelector('[data-tour="planning-start"]'), !!document.querySelector('[data-tour="planning-toolbar"]')))
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(read)
+    }
+    read()
+    const observer = new MutationObserver(schedule)
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected'] })
+    return () => {
+      observer.disconnect()
+      if (frame) cancelAnimationFrame(frame)
+      setHint(null)
+    }
+  }, [detail])
+
+  return detail ? hint : null
+}
 
 /**
  * Passo a passo guiado da tela atual: abre sozinho na primeira visita de cada pessoa (e não volta depois de fechado ou
@@ -18,9 +50,17 @@ const PAD = 6
 export function TourHost() {
   const { pathname } = useLocation()
   const { me } = useAuth()
-  const tour = tourFor(pathname)
+  const hint = useProjectHint(pathname)
+  const tour = tourFor(pathname, hint)
   const userId = me?.user.uuid
   const [active, setActive] = useState<string | null>(null)
+
+  // botões da própria tela (ex.: "Como funciona?" no planejamento) abrem o guia na hora
+  useEffect(() => {
+    const open = () => tour && setActive(tour.id)
+    window.addEventListener(OPEN_TOUR_EVENT, open)
+    return () => window.removeEventListener(OPEN_TOUR_EVENT, open)
+  }, [tour])
 
   useEffect(() => {
     if (!tour || !userId || tourSeen(localStorage, userId, tour.id)) return

@@ -2,7 +2,7 @@ import { Gantt, Tooltip, Willow, type IApi, type IColumnConfig } from '@svar-ui/
 import '@svar-ui/react-gantt/all.css'
 import './gantt.css'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookMarked, CalendarClock, ChevronsDownUp, ChevronsUpDown, CornerDownRight, Download, FileSpreadsheet, FileStack, Flag, Landmark, Layers, Package, Percent, Plus, Route, Save, Settings, Sparkles, Tag, Trash2, Upload, ZoomIn, ZoomOut } from 'lucide-react'
+import { BookMarked, CalendarClock, CircleHelp, ChevronsDownUp, ChevronsUpDown, CornerDownRight, Download, FileSpreadsheet, FileStack, Flag, Landmark, Layers, Package, Percent, Plus, Route, Save, Settings, Sparkles, Tag, Trash2, Upload, ZoomIn, ZoomOut } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useToast } from '@/app/providers/ToastProvider'
 import { Alert } from '@/components/feedback/Alert'
@@ -12,6 +12,7 @@ import { FormField, SelectInput, TextInput } from '@/components/forms/fields'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
 import { budgetsApi } from '@/features/budgets/api'
+import { OPEN_TOUR_EVENT } from '@/features/tour/tours'
 import { calendarApi } from '@/features/projects/calendar/api'
 import { getErrorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
@@ -163,7 +164,7 @@ export function PlanningTab({ project, canEditProject, onOpenCalendar }: { proje
   return (
     <div>
       {/* topo: como no Brickup — linha de base, exceções (calendário) e IA (Fase 9) */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2" data-tour="planning-toolbar">
         <label className="inline-flex items-center gap-2 text-sm">
           <input type="checkbox" role="switch" className="accent-(--primary) size-4" checked={showResources} onChange={(e) => setShowResources(e.target.checked)} /> Visualizar recursos
         </label>
@@ -176,6 +177,9 @@ export function PlanningTab({ project, canEditProject, onOpenCalendar }: { proje
           <Button size="sm" variant="outline" onClick={onOpenCalendar} title="Feriados, paradas e fins de semana da obra (aba Calendário)">
             <CalendarClock className="size-3.5" /> Exceções
           </Button>
+          <Button size="sm" variant="outline" onClick={() => window.dispatchEvent(new Event(OPEN_TOUR_EVENT))} title="Guia passo a passo desta tela">
+            <CircleHelp className="size-3.5" /> Como funciona?
+          </Button>
           <Button size="sm" variant="outline" disabled title="A IA cria o planejamento do zero: para usá-la, apague o atual (Deletar tudo) e escolha Inteligência artificial.">
             <Sparkles className="size-3.5" /> Planejamento com IA
           </Button>
@@ -183,7 +187,7 @@ export function PlanningTab({ project, canEditProject, onOpenCalendar }: { proje
       </div>
 
       {/* totais de custo (6B) e indicadores do cronograma */}
-      <div className="mb-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-11">
+      <div className="mb-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-11" data-tour="planning-kpis">
         <Kpi label="Custo" value={formatCurrency(Number(costs?.cost ?? 0))} sub={`${costs?.item_count ?? 0} recurso(s)`} />
         <Kpi label="Com BDI" value={formatCurrency(Number(costs?.with_bdi ?? 0))} />
         <Kpi label="BDI" value={formatCurrency(Number(costs?.bdi_amount ?? 0))} sub={pct(sched.bdi_percent)} />
@@ -882,7 +886,7 @@ function StartPanel({ uuid, canEdit, hasPhases, onCreated }: { uuid: string; can
   const blank = useMutation({ mutationFn: () => planningApi.create(uuid, { origin: 'blank' }), onSuccess: (d) => (onCreated(d), notify('success', 'Planejamento criado.')), onError: (e) => notify('error', getErrorMessage(e)) })
 
   return (
-    <div className="mx-auto max-w-2xl py-6 text-center">
+    <div className="mx-auto max-w-2xl py-6 text-center" data-tour="planning-start">
       <h2 className="text-lg font-semibold">Escolha o formato para criar o planejamento</h2>
       <p className="text-muted-foreground mb-5 text-sm">A duração é contada em dias úteis da obra (abas Horários e Calendário).</p>
       {!canEdit ? (
