@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Platform\Http\Controllers\MercadoPagoWebhookController;
 use App\Modules\Platform\Http\Controllers\PlatformMailController;
 use App\Modules\Platform\Http\Controllers\PlatformOrganizationController;
 use App\Modules\Platform\Http\Controllers\PlatformSubscriptionController;
@@ -46,6 +47,7 @@ Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/organiz
 
 Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/subscriptions')->name('platform.subscriptions.')->group(function (): void {
     Route::get('/', [PlatformSubscriptionController::class, 'index'])->name('index');
+    Route::get('provider', [PlatformSubscriptionController::class, 'provider'])->name('provider');
     Route::get('{uuid}', [PlatformSubscriptionController::class, 'show'])->whereUuid('uuid')->name('show');
 
     Route::middleware('throttle:20,1')->group(function (): void {
@@ -55,6 +57,15 @@ Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/subscri
         Route::post('{uuid}/invoices', [PlatformSubscriptionController::class, 'issue'])->whereUuid('uuid')->name('invoices.issue');
         Route::post('invoices/{uuid}/cancel', [PlatformSubscriptionController::class, 'cancelInvoice'])->whereUuid('uuid')->name('invoices.cancel');
         Route::post('invoices/{uuid}/payments', [PlatformSubscriptionController::class, 'pay'])->whereUuid('uuid')->name('invoices.pay');
+        Route::put('provider', [PlatformSubscriptionController::class, 'saveProvider'])->name('provider.save');
+        Route::delete('provider', [PlatformSubscriptionController::class, 'removeProvider'])->name('provider.remove');
+        Route::post('invoices/{uuid}/charges', [PlatformSubscriptionController::class, 'charge'])->whereUuid('uuid')->name('invoices.charge');
+        Route::post('invoices/{uuid}/send', [PlatformSubscriptionController::class, 'sendInvoice'])->whereUuid('uuid')->name('invoices.send');
         Route::post('payments/{uuid}/reverse', [PlatformSubscriptionController::class, 'reversePayment'])->whereUuid('uuid')->name('payments.reverse');
     });
 });
+
+/*
+| Aviso do Mercado Pago: público, protegido pela assinatura do aviso (ver MercadoPagoWebhookController).
+*/
+Route::post('webhooks/mercadopago', [MercadoPagoWebhookController::class, 'handle'])->middleware('throttle:300,1')->name('webhooks.mercadopago');

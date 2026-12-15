@@ -3,6 +3,7 @@
 namespace App\Modules\Platform\Services\Billing;
 
 use App\Models\Subscription;
+use App\Models\SubscriptionCharge;
 use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
 use App\Modules\Budgets\Support\Dec;
@@ -67,6 +68,19 @@ final class BillingPresenter
             'cancel_reason' => $invoice->cancel_reason,
             'automatic' => $invoice->issued_by === null,
             'payments' => $invoice->payments->map(fn (SubscriptionPayment $p) => self::payment($p))->values()->all(),
+            'charges' => $invoice->charges->groupBy('kind')->map(fn ($group) => self::charge($group->last()))->values()->all(),
+        ];
+    }
+
+    /** O PIX/link mais recente de cada tipo. @return array<string, mixed> */
+    public static function charge(SubscriptionCharge $charge): array
+    {
+        $usable = $charge->isUsable();
+
+        return [
+            'uuid' => $charge->uuid, 'kind' => $charge->kind, 'status' => $usable || $charge->status !== 'pending' ? $charge->status : 'expired', 'usable' => $usable,
+            'amount' => (string) $charge->amount, 'expires_at' => $charge->expires_at?->toIso8601String(), 'sent_at' => $charge->sent_at?->toIso8601String(),
+            'qr_code' => $usable ? $charge->qr_code : null, 'qr_code_base64' => $usable ? $charge->qr_code_base64 : null, 'checkout_url' => $usable ? $charge->checkout_url : null,
         ];
     }
 
@@ -75,7 +89,7 @@ final class BillingPresenter
     {
         return [
             'uuid' => $payment->uuid, 'amount' => (string) $payment->amount, 'paid_on' => $payment->paid_on->toDateString(),
-            'method' => $payment->method, 'source' => $payment->source, 'note' => $payment->note,
+            'method' => $payment->method, 'source' => $payment->source, 'fee_amount' => $payment->fee_amount === null ? null : (string) $payment->fee_amount, 'note' => $payment->note,
             'reversed' => $payment->isReversed(), 'reversed_at' => $payment->reversed_at?->toIso8601String(), 'reversal_reason' => $payment->reversal_reason,
         ];
     }

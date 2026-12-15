@@ -53,7 +53,7 @@ const PHASE5_TABLES = [
     'goods_receipt_items', 'goods_receipts', 'inventory_balances', 'inventory_items', 'inventory_movement_items', 'inventory_movements',
     'stock_adjustments', 'warehouses',
     // assinaturas da plataforma (organization_id, sem tenant_id)
-    'subscription_invoices', 'subscription_payments', 'subscriptions',
+    'platform_payment_settings', 'subscription_charges', 'subscription_invoices', 'subscription_payments', 'subscriptions',
     'email_change_requests',
     // 8A — financeiro
     'accounts_payable', 'accounts_receivable', 'financial_accounts', 'financial_categories', 'financial_transactions',

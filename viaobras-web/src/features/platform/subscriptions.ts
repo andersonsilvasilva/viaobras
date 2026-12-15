@@ -16,6 +16,35 @@ export interface Payment {
   reversed: boolean
   reversed_at: string | null
   reversal_reason: string | null
+  fee_amount?: string | null
+}
+
+export type ChargeKind = 'pix' | 'link'
+
+/** PIX ou link de pagamento gerado no Mercado Pago: só o mais recente de cada tipo; vencido não mostra o código. */
+export interface Charge {
+  uuid: string
+  kind: ChargeKind
+  status: 'pending' | 'paid' | 'expired' | 'cancelled'
+  usable: boolean
+  amount: string
+  expires_at: string | null
+  sent_at: string | null
+  qr_code: string | null
+  qr_code_base64: string | null
+  checkout_url: string | null
+}
+
+/** Situação das credenciais do Mercado Pago (nunca traz o token nem o segredo). */
+export interface ProviderStatus {
+  provider: 'mercadopago'
+  configured: boolean
+  active: boolean
+  account_label: string | null
+  token_hint: string | null
+  webhook_secret_set: boolean
+  last_checked_at: string | null
+  webhook_url: string
 }
 
 export interface Invoice {
@@ -36,6 +65,7 @@ export interface Invoice {
   cancel_reason: string | null
   automatic: boolean
   payments: Payment[]
+  charges?: Charge[]
 }
 
 export interface Subscription {
@@ -78,6 +108,11 @@ export const subscriptionsApi = {
   issue: (uuid: string) => http<One>(`${base}/${uuid}/invoices`, { method: 'POST' }).then((r) => r.data),
   cancelInvoice: (uuid: string, reason: string) => http<One>(`${base}/invoices/${uuid}/cancel`, { method: 'POST', body: { reason } }).then((r) => r.data),
   pay: (uuid: string, body: Record<string, unknown>) => http<One>(`${base}/invoices/${uuid}/payments`, { method: 'POST', body }).then((r) => r.data),
+  provider: () => http<{ data: ProviderStatus }>(`${base}/provider`).then((r) => r.data),
+  saveProvider: (body: { access_token?: string; webhook_secret?: string }) => http<{ data: ProviderStatus }>(`${base}/provider`, { method: 'PUT', body }).then((r) => r.data),
+  removeProvider: () => http<{ data: ProviderStatus }>(`${base}/provider`, { method: 'DELETE' }).then((r) => r.data),
+  charge: (uuid: string, kind: ChargeKind) => http<One>(`${base}/invoices/${uuid}/charges`, { method: 'POST', body: { kind } }).then((r) => r.data),
+  send: (uuid: string) => http<One>(`${base}/invoices/${uuid}/send`, { method: 'POST' }).then((r) => r.data),
   reverse: (uuid: string, reason: string) => http<One>(`${base}/payments/${uuid}/reverse`, { method: 'POST', body: { reason } }).then((r) => r.data),
 }
 
@@ -88,6 +123,13 @@ export const moneyBody = (value: number) => value.toFixed(2)
 export const moneyNumber = (value: string) => Number(value)
 
 export const CYCLE_LABEL: Record<Cycle, string> = { monthly: 'Mensal', annual: 'Anual' }
+
+/** O que mostrar de um PIX/link: valendo, vencido ou já pago. */
+export function chargeSituation(charge: Pick<Charge, 'status' | 'usable'>): string {
+  if (charge.status === 'paid') return 'Pago'
+  if (charge.usable) return 'Válido'
+  return charge.status === 'cancelled' ? 'Cancelado' : 'Vencido'
+}
 
 export const METHOD_LABEL: Record<Method, string> = {
   pix: 'Pix', card: 'Cartão', boleto: 'Boleto', transfer: 'Transferência', cash: 'Dinheiro', other: 'Outra',

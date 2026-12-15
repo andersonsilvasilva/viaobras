@@ -19,7 +19,7 @@ final class MailTemplates
 {
     private const VARIABLE = '/\{\{\s*([^{}]*?)\s*\}\}/u';
 
-    public const KEYS = ['invitation', 'password_reset', 'email_change'];
+    public const KEYS = ['invitation', 'password_reset', 'email_change', 'invoice'];
 
     public const DEFINITIONS = [
         'invitation' => [
@@ -48,6 +48,19 @@ final class MailTemplates
             'subject' => 'Confirme o novo e-mail de acesso ao ViaObras',
             'body' => "Olá, {{nome}}.\n\nRecebemos um pedido para usar {{email_novo}} como e-mail de acesso à sua conta no ViaObras.\n\nPara confirmar a troca, acesse:\n{{link}}\n\nEste link vale por {{validade}}. Se você não pediu, ignore esta mensagem: nada será alterado.\n\n— ViaObras",
             'sample' => ['nome' => 'Maria Souza', 'email_novo' => 'maria@exemplo.com.br', 'link' => 'https://app.viaobras.com.br/confirm-email?token=EXEMPLO', 'validade' => '24 horas'],
+        ],
+        'invoice' => [
+            'label' => 'Cobrança da assinatura',
+            'variables' => [
+                'organizacao' => 'Nome da organização', 'descricao' => 'O que está sendo cobrado', 'valor' => 'Valor a pagar', 'vencimento' => 'Data de vencimento',
+                'pagamento' => 'Como pagar: PIX copia e cola e link de pagamento (obrigatório)', 'validade' => 'Até quando o PIX e o link valem',
+            ],
+            'subject' => 'Cobrança ViaObras: {{descricao}} — vence em {{vencimento}}',
+            'body' => "Olá, {{organizacao}}.\n\nSegue a cobrança da sua assinatura do ViaObras:\n\n{{descricao}}\nValor: {{valor}}\nVencimento: {{vencimento}}\n\n{{pagamento}}\n\nO PIX e o link valem até {{validade}}. Depois do pagamento, a baixa é automática. Se você já pagou, ignore esta mensagem.\n\n— ViaObras",
+            'sample' => [
+                'organizacao' => 'Construtora Exemplo', 'descricao' => 'Mensalidade ViaObras Pro: 20/01/2027 a 19/02/2027', 'valor' => 'R$ 299,00', 'vencimento' => '20/01/2027',
+                'pagamento' => "Pagar com PIX (copia e cola):\n00020126EXEMPLO\n\nPagar com cartão ou outros meios:\nhttps://www.mercadopago.com.br/checkout/EXEMPLO", 'validade' => '30/01/2027 23:59',
+            ],
         ],
     ];
 
@@ -110,8 +123,9 @@ final class MailTemplates
             throw ApiException::unprocessable('unknown_variable', 'Variável não reconhecida: {{'.implode('}}, {{', $unknown).'}}.');
         }
         preg_match_all(self::VARIABLE, $body, $inBody);
-        if (! in_array('link', $inBody[1], true)) {
-            throw ApiException::unprocessable('link_required', 'O texto precisa ter a variável {{link}}: sem ela a pessoa não consegue continuar.');
+        $required = $key === 'invoice' ? 'pagamento' : 'link';
+        if (! in_array($required, $inBody[1], true)) {
+            throw ApiException::unprocessable('link_required', 'O texto precisa ter a variável {{'.$required.'}}: sem ela a pessoa não consegue continuar.');
         }
     }
 

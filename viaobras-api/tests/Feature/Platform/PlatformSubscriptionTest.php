@@ -32,6 +32,11 @@ beforeEach(function () {
 
 const SUBS = '/api/v1/platform/subscriptions';
 
+const PAYMENT_PROVIDER_EVENTS = [
+    AuditEvent::BILLING_PROVIDER_CONFIGURED, AuditEvent::BILLING_PROVIDER_REMOVED, AuditEvent::BILLING_CHARGE_CREATED,
+    AuditEvent::BILLING_CHARGE_SENT, AuditEvent::BILLING_PAYMENT_RECEIVED, AuditEvent::BILLING_PAYMENT_DIVERGENT,
+];
+
 function contratar($test, array $extra = [], ?Tenant $tenant = null)
 {
     return $test->b->post(SUBS, ['organization_uuid' => ($tenant ?? $test->A)->uuid, 'cycle' => 'monthly', 'first_due_on' => '2026-12-20', ...$extra]);
@@ -253,7 +258,9 @@ it('audita cada operação com a organização, sem expor dados de negócio', fu
     $this->b->delete(SUBS."/{$uuid}", ['reason' => 'Cadastro de teste'])->assertOk();
 
     $events = AuditLog::query()->whereIn('event', AuditEvent::billing())->get();
-    expect(array_diff(AuditEvent::billing(), $events->pluck('event')->all()))->toBe([])
+    // os eventos do Mercado Pago (credenciais, PIX/link, baixa automática) são cobertos em PlatformPaymentTest
+    $manual = array_diff(AuditEvent::billing(), PAYMENT_PROVIDER_EVENTS);
+    expect(array_diff($manual, $events->pluck('event')->all()))->toBe([])
         ->and($events->pluck('tenant_id')->unique()->all())->toBe([$this->A->id])
         ->and($events->pluck('user_id')->unique()->all())->toBe([$this->root->id]);
 });

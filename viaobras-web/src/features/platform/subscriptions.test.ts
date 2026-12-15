@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { invoiceSituation, moneyBody, subscriptionSituation, todayIso, validDueDay } from './subscriptions'
+import { chargeSituation, invoiceSituation, moneyBody, subscriptionSituation, todayIso, validDueDay } from './subscriptions'
 
 describe('assinaturas', () => {
   it('envia o valor com 2 casas, sem erro de ponto flutuante', () => {
@@ -26,5 +26,15 @@ describe('assinaturas', () => {
 
   it('hoje no formato da API', () => {
     expect(todayIso(new Date(2026, 11, 5))).toBe('2026-12-05')
+  })
+})
+
+describe('chargeSituation', () => {
+  it('mostra se o PIX ou link está valendo, pago, vencido ou cancelado', () => {
+    expect(chargeSituation({ status: 'pending', usable: true })).toBe('Válido')
+    expect(chargeSituation({ status: 'pending', usable: false })).toBe('Vencido')
+    expect(chargeSituation({ status: 'expired', usable: false })).toBe('Vencido')
+    expect(chargeSituation({ status: 'paid', usable: false })).toBe('Pago')
+    expect(chargeSituation({ status: 'cancelled', usable: false })).toBe('Cancelado')
   })
 })

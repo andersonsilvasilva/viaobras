@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FilePlus2, Loader2 } from 'lucide-react'
+import { Copy, CreditCard, FilePlus2, Loader2, Mail, QrCode, Settings2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useToast } from '@/app/providers/ToastProvider'
 import { DataTable, Panel, type Column } from '@/components/data-display/DataTable'
@@ -15,6 +15,7 @@ import { formatCurrency } from '@/utils/format'
 import {
   CYCLE_LABEL,
   METHOD_LABEL,
+  chargeSituation,
   invoiceSituation,
   moneyBody,
   moneyNumber,
@@ -22,6 +23,8 @@ import {
   subscriptionsApi,
   todayIso,
   validDueDay,
+  type Charge,
+  type ChargeKind,
   type Invoice,
   type Method,
   type Payment,
@@ -50,6 +53,7 @@ export function SubscriptionsPage() {
   const query = useQuery({ queryKey: KEY, queryFn: subscriptionsApi.list })
   const [openUuid, setOpenUuid] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  const [provider, setProvider] = useState(false)
   const client = useQueryClient()
   const { notify } = useToast()
 
@@ -84,8 +88,14 @@ export function SubscriptionsPage() {
       <PageHeader
         title="Assinaturas"
         description="Contratos dos clientes: valor combinado, cobranças emitidas e baixas."
-        actions={<Button onClick={() => setCreating(true)}><FilePlus2 className="size-4" /> Nova assinatura</Button>}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setProvider(true)}><Settings2 className="size-4" /> Mercado Pago</Button>
+            <Button onClick={() => setCreating(true)}><FilePlus2 className="size-4" /> Nova assinatura</Button>
+          </>
+        }
       />
+      {provider && <ProviderDialog onClose={() => setProvider(false)} />}
       <QueryBoundary query={query}>
         {(list) => (
           <>
@@ -238,6 +248,17 @@ function DetailModal({ uuid, onClose }: { uuid: string; onClose: () => void }) {
     onError: (e) => notify('error', 'Não foi possível emitir', errorText(e)),
   })
 
+  const charge = useMutation({
+    mutationFn: ({ invoice, kind }: { invoice: string; kind: ChargeKind }) => subscriptionsApi.charge(invoice, kind),
+    onSuccess: (s, v) => refreshed(s, v.kind === 'pix' ? 'PIX gerado.' : 'Link de pagamento gerado.'),
+    onError: (e) => notify('error', 'Não foi possível gerar', errorText(e)),
+  })
+  const send = useMutation({
+    mutationFn: (invoice: string) => subscriptionsApi.send(invoice),
+    onSuccess: (s) => refreshed(s, 'Cobrança enviada por e-mail.'),
+    onError: (e) => notify('error', 'Não foi possível enviar', errorText(e)),
+  })
+
   const sub = query.data
 
   return (
@@ -272,7 +293,7 @@ function DetailModal({ uuid, onClose }: { uuid: string; onClose: () => void }) {
               <Summary label="Primeiro vencimento" value={date(s.first_due_on)} />
             </div>
             <ul className="flex flex-col gap-3" aria-label="Cobranças">
-              {(s.invoices ?? []).map((i) => <InvoiceCard key={i.uuid} invoice={i} onPay={() => setDialog({ kind: 'pay', invoice: i })} onCancel={() => setDialog({ kind: 'cancel-invoice', invoice: i })} onReverse={(p) => setDialog({ kind: 'reverse', payment: p })} />)}
+              {(s.invoices ?? []).map((i) => <InvoiceCard key={i.uuid} invoice={i} busy={charge.isPending || send.isPending} onCharge={(kind) => charge.mutate({ invoice: i.uuid, kind })} onSend={() => send.mutate(i.uuid)} onPay={() => setDialog({ kind: 'pay', invoice: i })} onCancel={() => setDialog({ kind: 'cancel-invoice', invoice: i })} onReverse={(p) => setDialog({ kind: 'reverse', payment: p })} />)}
             </ul>
           </div>
         )}
@@ -302,6 +323,106 @@ function DetailModal({ uuid, onClose }: { uuid: string; onClose: () => void }) {
   )
 }
 
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const { notify } = useToast()
+
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      aria-label={label}
+      onClick={() => navigator.clipboard.writeText(value).then(() => notify('success', 'Copiado.'), () => notify('error', 'Não foi possível copiar.'))}
+    >
+      <Copy className="size-4" /> Copiar
+    </Button>
+  )
+}
+
+/** PIX (QR e copia e cola) ou link de pagamento já gerado; vencido não mostra o código. */
+function ChargeBox({ charge }: { charge: Charge }) {
+  const label = charge.kind === 'pix' ? 'PIX' : 'Link de pagamento'
+  const until = charge.expires_at ? new Date(charge.expires_at).toLocaleString('pt-BR') : null
+
+  return (
+    <div className="bg-muted/40 rounded-md p-2 text-xs" aria-label={label}>
+      <p className="font-medium">
+        {label} · {chargeSituation(charge)}
+        {charge.usable && until ? ` até ${until}` : ''}
+        {charge.sent_at ? ' · enviado por e-mail' : ''}
+      </p>
+      {charge.usable && charge.kind === 'pix' && charge.qr_code && (
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          {charge.qr_code_base64 && <img className="size-28 rounded bg-white p-1" alt="QR Code do PIX" src={`data:image/png;base64,${charge.qr_code_base64}`} />}
+          <div className="min-w-0 flex-1">
+            <p className="break-all font-mono">{charge.qr_code}</p>
+            <CopyButton value={charge.qr_code} label="Copiar código PIX" />
+          </div>
+        </div>
+      )}
+      {charge.usable && charge.kind === 'link' && charge.checkout_url && (
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <a className="text-primary break-all underline" href={charge.checkout_url} target="_blank" rel="noopener noreferrer">{charge.checkout_url}</a>
+          <CopyButton value={charge.checkout_url} label="Copiar link de pagamento" />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Credenciais do Mercado Pago: o token e o segredo só entram aqui; depois aparecem mascarados. */
+function ProviderDialog({ onClose }: { onClose: () => void }) {
+  const client = useQueryClient()
+  const { notify } = useToast()
+  const query = useQuery({ queryKey: [...KEY, 'provider'], queryFn: subscriptionsApi.provider })
+  const [token, setToken] = useState('')
+  const [secret, setSecret] = useState('')
+  const done = (message: string) => {
+    client.invalidateQueries({ queryKey: [...KEY, 'provider'] })
+    setToken('')
+    setSecret('')
+    notify('success', message)
+  }
+  const save = useMutation({
+    mutationFn: () => subscriptionsApi.saveProvider({ ...(token.trim() ? { access_token: token.trim() } : {}), ...(secret.trim() ? { webhook_secret: secret.trim() } : {}) }),
+    onSuccess: () => done('Mercado Pago salvo.'),
+  })
+  const remove = useMutation({ mutationFn: subscriptionsApi.removeProvider, onSuccess: () => done('Credenciais removidas.') })
+  const status = query.data
+
+  return (
+    <FormModal id="provider" title="Mercado Pago" description="Cobrança por PIX e link de cartão, com baixa automática." submitLabel="Salvar"
+      pending={save.isPending} error={save.error ?? remove.error} onClose={onClose}
+      onSubmit={() => (token.trim() || secret.trim()) && save.mutate()}>
+      {status && (
+        <Alert tone={status.configured && status.webhook_secret_set ? 'success' : 'warning'}>
+          {status.configured
+            ? `Conta ${status.account_label ?? ''} · token ${status.token_hint ?? ''} · segredo do aviso ${status.webhook_secret_set ? 'cadastrado' : 'não cadastrado (sem ele a baixa automática não funciona)'}.`
+            : 'Ainda não configurado. Sem o Mercado Pago, só a baixa manual está disponível.'}
+        </Alert>
+      )}
+      {status && (
+        <FormField label="Endereço de aviso (webhook)" hint="Cadastre este endereço no painel do Mercado Pago, em Webhooks, marcando o evento Pagamentos.">
+          <div className="flex items-center gap-2">
+            <TextInput readOnly value={status.webhook_url} />
+            <CopyButton value={status.webhook_url} label="Copiar endereço de aviso" />
+          </div>
+        </FormField>
+      )}
+      <FormField label="Access Token" hint="Do painel do Mercado Pago (credenciais de produção). Fica cifrado e nunca é mostrado de novo.">
+        <TextInput type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={status?.configured ? 'Deixe em branco para manter o atual' : 'APP_USR-…'} />
+      </FormField>
+      <FormField label="Segredo do aviso (assinatura secreta)" hint="Gerado no painel ao cadastrar o webhook. Sem ele, os avisos são recusados.">
+        <TextInput type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={status?.webhook_secret_set ? 'Deixe em branco para manter o atual' : ''} />
+      </FormField>
+      {status?.configured && (
+        <div>
+          <Button type="button" variant="outline" disabled={remove.isPending} onClick={() => remove.mutate()}>Remover credenciais</Button>
+        </div>
+      )}
+    </FormModal>
+  )
+}
+
 function Summary({ label, value }: { label: string; value: string }) {
   return (
     <div className="bg-muted/40 rounded-lg px-3 py-2">
@@ -311,7 +432,15 @@ function Summary({ label, value }: { label: string; value: string }) {
   )
 }
 
-function InvoiceCard({ invoice, onPay, onCancel, onReverse }: { invoice: Invoice; onPay: () => void; onCancel: () => void; onReverse: (p: Payment) => void }) {
+function InvoiceCard({ invoice, busy, onCharge, onSend, onPay, onCancel, onReverse }: {
+  invoice: Invoice
+  busy: boolean
+  onCharge: (kind: ChargeKind) => void
+  onSend: () => void
+  onPay: () => void
+  onCancel: () => void
+  onReverse: (p: Payment) => void
+}) {
   const info = invoiceSituation(invoice)
   const hasActivePayment = invoice.payments.some((p) => !p.reversed)
 
@@ -337,6 +466,16 @@ function InvoiceCard({ invoice, onPay, onCancel, onReverse }: { invoice: Invoice
           )}
         </div>
       </div>
+      {invoice.status === 'pending' && (
+        <div className="border-border mt-2 flex flex-col gap-2 border-t pt-2">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => onCharge('pix')} aria-label={`Gerar PIX de ${invoice.description}`}><QrCode className="size-4" /> Gerar PIX</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => onCharge('link')} aria-label={`Gerar link de pagamento de ${invoice.description}`}><CreditCard className="size-4" /> Link de cartão</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={onSend} aria-label={`Enviar ${invoice.description} por e-mail`}><Mail className="size-4" /> Enviar por e-mail</Button>
+          </div>
+          {(invoice.charges ?? []).map((c) => <ChargeBox key={c.uuid} charge={c} />)}
+        </div>
+      )}
       {invoice.status === 'cancelled' && invoice.cancel_reason && <p className="text-muted-foreground mt-2 text-xs">Motivo: {invoice.cancel_reason}</p>}
       {invoice.payments.length > 0 && (
         <ul className="border-border mt-2 flex flex-col gap-1 border-t pt-2 text-xs" aria-label="Baixas">

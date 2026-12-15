@@ -7,3 +7,4 @@ Schedule::command('viaobras:invitations:expire')->hourly()->withoutOverlapping()
 
 // Assinaturas: emite as cobranças que vencem nos próximos dias (nunca duplica).
 Schedule::command('viaobras:subscriptions:issue')->dailyAt('06:00')->timezone('America/Sao_Paulo')->withoutOverlapping();
+Schedule::command('viaobras:subscriptions:reconcile')->dailyAt('06:30')->timezone('America/Sao_Paulo')->withoutOverlapping();

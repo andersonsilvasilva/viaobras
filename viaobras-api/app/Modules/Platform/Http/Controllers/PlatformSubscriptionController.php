@@ -8,7 +8,9 @@ use App\Models\SubscriptionInvoice;
 use App\Models\SubscriptionPayment;
 use App\Models\Tenant;
 use App\Modules\Platform\Services\Billing\BillingPresenter;
+use App\Modules\Platform\Services\Billing\ChargeService;
 use App\Modules\Platform\Services\Billing\InvoiceService;
+use App\Modules\Platform\Services\Billing\PaymentProviderSettings;
 use App\Modules\Platform\Services\Billing\SubscriptionService;
 use App\Modules\Shared\Exceptions\ApiException;
 use Illuminate\Http\JsonResponse;
@@ -23,11 +25,13 @@ class PlatformSubscriptionController extends Controller
     public function __construct(
         private readonly SubscriptionService $subscriptions,
         private readonly InvoiceService $invoices,
+        private readonly ChargeService $charges,
+        private readonly PaymentProviderSettings $provider,
     ) {}
 
     public function index(): JsonResponse
     {
-        $rows = Subscription::query()->with(['organization', 'invoices.payments'])->orderByRaw("status = 'active' DESC")->orderByDesc('id')->get();
+        $rows = Subscription::query()->with(['organization', 'invoices.payments', 'invoices.charges'])->orderByRaw("status = 'active' DESC")->orderByDesc('id')->get();
         $taken = $rows->where('status', 'active')->pluck('organization_id')->all();
 
         $available = Tenant::query()->whereNotNull('plan')->whereNotIn('id', $taken)->orderBy('name')->get()
@@ -120,6 +124,46 @@ class PlatformSubscriptionController extends Controller
         return response()->json(['data' => $this->present($this->subscription($invoice->subscription->uuid))], 201);
     }
 
+    /** Mercado Pago: situação das credenciais (sem token nem segredo). */
+    public function provider(): JsonResponse
+    {
+        return response()->json(['data' => $this->provider->status()]);
+    }
+
+    public function saveProvider(Request $request): JsonResponse
+    {
+        $data = $request->validate(['access_token' => ['nullable', 'string', 'min:20', 'max:300'], 'webhook_secret' => ['nullable', 'string', 'min:8', 'max:200']]);
+        $this->provider->save($request->user(), $data['access_token'] ?? null, $data['webhook_secret'] ?? null);
+
+        return response()->json(['data' => $this->provider->status()]);
+    }
+
+    public function removeProvider(Request $request): JsonResponse
+    {
+        $this->provider->remove($request->user());
+
+        return response()->json(['data' => $this->provider->status()]);
+    }
+
+    /** Gera o PIX ou o link de pagamento da cobrança. */
+    public function charge(Request $request, string $uuid): JsonResponse
+    {
+        $kind = $request->validate(['kind' => ['required', Rule::in(['pix', 'link'])]])['kind'];
+        $invoice = SubscriptionInvoice::query()->whereHas('subscription')->where('uuid', $uuid)->firstOrFail();
+        $this->charges->create($request->user(), $invoice, $kind);
+
+        return response()->json(['data' => $this->present($this->subscription($invoice->subscription->uuid))], 201);
+    }
+
+    /** Envia a cobrança por e-mail à organização (gera o PIX e o link que faltarem). */
+    public function sendInvoice(Request $request, string $uuid): JsonResponse
+    {
+        $invoice = SubscriptionInvoice::query()->whereHas('subscription')->where('uuid', $uuid)->firstOrFail();
+        $this->charges->send($request->user(), $invoice);
+
+        return response()->json(['data' => $this->present($this->subscription($invoice->subscription->uuid))]);
+    }
+
     public function reversePayment(Request $request, string $uuid): JsonResponse
     {
         $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:300']])['reason'];
@@ -131,12 +175,12 @@ class PlatformSubscriptionController extends Controller
 
     private function subscription(string $uuid): Subscription
     {
-        return Subscription::query()->with(['organization', 'invoices.payments'])->where('uuid', $uuid)->firstOrFail();
+        return Subscription::query()->with(['organization', 'invoices.payments', 'invoices.charges'])->where('uuid', $uuid)->firstOrFail();
     }
 
     /** @return array<string, mixed> */
     private function present(Subscription $subscription): array
     {
-        return BillingPresenter::subscription($subscription->refresh()->load(['organization', 'invoices.payments']), withInvoices: true);
+        return BillingPresenter::subscription($subscription->refresh()->load(['organization', 'invoices.payments', 'invoices.charges']), withInvoices: true);
     }
 }

@@ -29,6 +29,11 @@ class SubscriptionInvoice extends Model
         return $this->belongsTo(Subscription::class);
     }
 
+    public function charges(): HasMany
+    {
+        return $this->hasMany(SubscriptionCharge::class, 'invoice_id')->orderBy('id');
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(SubscriptionPayment::class, 'invoice_id')->orderBy('id');

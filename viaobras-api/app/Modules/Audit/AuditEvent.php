@@ -229,6 +229,18 @@ final class AuditEvent
 
     public const BILLING_PAYMENT_REVERSED = 'billing.payment_reversed';
 
+    public const BILLING_PROVIDER_CONFIGURED = 'billing.provider_configured';
+
+    public const BILLING_PROVIDER_REMOVED = 'billing.provider_removed';
+
+    public const BILLING_CHARGE_CREATED = 'billing.charge_created';
+
+    public const BILLING_CHARGE_SENT = 'billing.charge_sent';
+
+    public const BILLING_PAYMENT_RECEIVED = 'billing.payment_received';
+
+    public const BILLING_PAYMENT_DIVERGENT = 'billing.payment_divergent';
+
     /** Eventos do Financeiro (cobertura verificada pelos testes do Financeiro). @return list<string> */
     public static function finance(): array
     {

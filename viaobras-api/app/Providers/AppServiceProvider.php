@@ -125,6 +125,7 @@ use App\Modules\Core\Health\HealthReport;
 use App\Modules\Core\Health\RedisCheck;
 use App\Modules\Finance\Console\LoadBankBranchesCommand;
 use App\Modules\Platform\Console\IssueSubscriptionInvoicesCommand;
+use App\Modules\Platform\Console\ReconcileSubscriptionChargesCommand;
 use App\Modules\Platform\Console\SeedTenantDefaultsCommand;
 use App\Modules\Platform\Mail\PlainTextMail;
 use App\Modules\Platform\Services\MailTemplates;
@@ -306,6 +307,7 @@ class AppServiceProvider extends ServiceProvider
                 TenantStatusCommand::class,
                 ExpireInvitationsCommand::class,
                 IssueSubscriptionInvoicesCommand::class,
+                ReconcileSubscriptionChargesCommand::class,
                 SeedTenantDefaultsCommand::class,
             ]);
         }
