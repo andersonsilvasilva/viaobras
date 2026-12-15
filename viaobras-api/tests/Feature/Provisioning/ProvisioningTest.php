@@ -189,7 +189,7 @@ it('a área de plataforma é só e-mail, organizações e assinaturas, restrita 
 
     expect($rotas)->not->toBeEmpty();
     foreach ($rotas as $rota) {
-        expect($rota->uri())->toMatch('#^api/v1/platform/(mail|organizations|subscriptions)#')
+        expect($rota->uri())->toMatch('#^api/v1/platform/(mail|organizations|subscriptions|ai)#')
             ->and($rota->gatherMiddleware())->toContain('authenticated', 'platform.admin');
     }
 });

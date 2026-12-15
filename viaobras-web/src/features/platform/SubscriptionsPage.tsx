@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, CreditCard, FilePlus2, Loader2, Mail, QrCode, Settings2 } from 'lucide-react'
+import { Copy, CreditCard, FilePlus2, Loader2, Mail, QrCode, Settings2, Sparkles } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useToast } from '@/app/providers/ToastProvider'
 import { DataTable, Panel, type Column } from '@/components/data-display/DataTable'
@@ -54,6 +54,7 @@ export function SubscriptionsPage() {
   const [openUuid, setOpenUuid] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [provider, setProvider] = useState(false)
+  const [ai, setAi] = useState(false)
   const client = useQueryClient()
   const { notify } = useToast()
 
@@ -90,12 +91,14 @@ export function SubscriptionsPage() {
         description="Contratos dos clientes: valor combinado, cobranças emitidas e baixas."
         actions={
           <>
+            <Button variant="outline" onClick={() => setAi(true)}><Sparkles className="size-4" /> IA</Button>
             <Button variant="outline" onClick={() => setProvider(true)}><Settings2 className="size-4" /> Mercado Pago</Button>
             <Button onClick={() => setCreating(true)}><FilePlus2 className="size-4" /> Nova assinatura</Button>
           </>
         }
       />
       {provider && <ProviderDialog onClose={() => setProvider(false)} />}
+      {ai && <AiDialog onClose={() => setAi(false)} />}
       <QueryBoundary query={query}>
         {(list) => (
           <>
@@ -417,6 +420,50 @@ function ProviderDialog({ onClose }: { onClose: () => void }) {
       {status?.configured && (
         <div>
           <Button type="button" variant="outline" disabled={remove.isPending} onClick={() => remove.mutate()}>Remover credenciais</Button>
+        </div>
+      )}
+    </FormModal>
+  )
+}
+
+/** Chave da IA (Anthropic) do planejamento com IA: cifrada, mascarada e nunca mostrada de novo. */
+function AiDialog({ onClose }: { onClose: () => void }) {
+  const client = useQueryClient()
+  const { notify } = useToast()
+  const query = useQuery({ queryKey: [...KEY, 'ai'], queryFn: subscriptionsApi.ai })
+  const [key, setKey] = useState('')
+  const [model, setModel] = useState('')
+  const done = (message: string) => {
+    client.invalidateQueries({ queryKey: [...KEY, 'ai'] })
+    setKey('')
+    setModel('')
+    notify('success', message)
+  }
+  const save = useMutation({
+    mutationFn: () => subscriptionsApi.saveAi({ ...(key.trim() ? { api_key: key.trim() } : {}), ...(model.trim() ? { model: model.trim() } : {}) }),
+    onSuccess: () => done('IA salva.'),
+  })
+  const remove = useMutation({ mutationFn: subscriptionsApi.removeAi, onSuccess: () => done('Chave removida.') })
+  const status = query.data
+
+  return (
+    <FormModal id="ai-settings" title="IA do planejamento" description="Planejamento da obra com inteligência artificial, a partir do plano Pro." submitLabel="Salvar"
+      pending={save.isPending} error={save.error ?? remove.error} onClose={onClose}
+      onSubmit={() => (key.trim() || model.trim()) && save.mutate()}>
+      {status && (
+        <Alert tone={status.configured ? 'success' : 'warning'}>
+          {status.configured ? `Chave ${status.key_hint ?? ''} · modelo ${status.model}.` : 'Ainda não configurada. Sem a chave, o botão "Planejamento com IA" fica indisponível para os clientes.'}
+        </Alert>
+      )}
+      <FormField label="Chave da API (Anthropic)" hint="Criada no console da Anthropic. Fica cifrada e nunca é mostrada de novo. Defina lá um limite de gasto mensal.">
+        <TextInput type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder={status?.configured ? 'Deixe em branco para manter a atual' : 'sk-ant-…'} />
+      </FormField>
+      <FormField label="Modelo" hint="Opcional. Em branco, usa o modelo padrão.">
+        <TextInput value={model} onChange={(e) => setModel(e.target.value)} placeholder={status?.model ?? ''} />
+      </FormField>
+      {status?.configured && (
+        <div>
+          <Button type="button" variant="outline" disabled={remove.isPending} onClick={() => remove.mutate()}>Remover chave</Button>
         </div>
       )}
     </FormModal>

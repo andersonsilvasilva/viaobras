@@ -241,6 +241,22 @@ final class AuditEvent
 
     public const BILLING_PAYMENT_DIVERGENT = 'billing.payment_divergent';
 
+    public const AI_PROVIDER_CONFIGURED = 'ai.provider_configured';
+
+    public const AI_PROVIDER_REMOVED = 'ai.provider_removed';
+
+    public const AI_SCHEDULE_PROPOSED = 'ai.schedule_proposed';
+
+    public const AI_SCHEDULE_APPLIED = 'ai.schedule_applied';
+
+    public const AI_SCHEDULE_DISCARDED = 'ai.schedule_discarded';
+
+    /** Eventos da IA assistiva (cobertura verificada pelos testes da IA). @return list<string> */
+    public static function ai(): array
+    {
+        return array_values(array_filter(self::all(), fn (string $e) => str_starts_with($e, 'ai.')));
+    }
+
     /** Eventos do Financeiro (cobertura verificada pelos testes do Financeiro). @return list<string> */
     public static function finance(): array
     {

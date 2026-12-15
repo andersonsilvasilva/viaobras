@@ -102,6 +102,65 @@ final class ScheduleService
         });
     }
 
+    /**
+     * A partir de uma sugestão da IA JÁ REVISADA pela pessoa (D-P68d): etapas → etapas, atividades → atividades com a
+     * duração proposta e dependências término→início. `$stages` vem validado do SchedulePlanner; as atividades que a
+     * pessoa recusou já foram retiradas. A IA nunca grava sozinha: quem chama exige a aprovação.
+     *
+     * @param  list<array{name: string, activities: list<array{key: string, name: string, duration_days: int, predecessors: list<string>}>}>  $stages
+     */
+    public function createFromProposal(Project $project, array $stages, User $actor): Schedule
+    {
+        return DB::transaction(function () use ($project, $stages, $actor) {
+            $existing = Schedule::query()->where('project_id', $project->id)->lockForUpdate()->first();
+            if ($existing !== null && DB::table('schedule_tasks')->where('schedule_id', $existing->id)->exists()) {
+                throw new DomainRuleException('A obra já tem planejamento com atividades. Para recomeçar, apague o atual ("Deletar tudo").');
+            }
+            if ($existing === null) {
+                $schedule = $this->newSchedule($project, 'ai', null, $actor, recompute: false);
+            } else {
+                $schedule = $existing;
+                $schedule->forceFill(['origin' => 'ai', 'budget_version_id' => null])->save();
+            }
+            $calendar = WorkingCalendar::forMode($project, $schedule->duration_mode ?? 'calendar');
+            $first = $calendar->next($this->startOf($project))->toDateString();
+            $now = now();
+            $ids = [];
+
+            foreach (array_values($stages) as $s => $stage) {
+                $stageId = DB::table('schedule_tasks')->insertGetId([
+                    'tenant_id' => $schedule->tenant_id, 'schedule_id' => $schedule->id, 'parent_id' => null, 'wbs_code' => (string) ($s + 1),
+                    'name' => Str::limit($stage['name'], 250, ''), 'kind' => 'summary', 'planned_start' => $first, 'planned_end' => $first,
+                    'duration_days' => 1, 'sort_order' => $s + 1, 'created_at' => $now, 'updated_at' => $now,
+                ]);
+                foreach (array_values($stage['activities']) as $a => $activity) {
+                    $ids[$activity['key']] = DB::table('schedule_tasks')->insertGetId([
+                        'tenant_id' => $schedule->tenant_id, 'schedule_id' => $schedule->id, 'parent_id' => $stageId, 'wbs_code' => ($s + 1).'.'.($a + 1),
+                        'name' => Str::limit($activity['name'], 250, ''), 'kind' => 'task', 'planned_start' => $first, 'planned_end' => $first,
+                        'duration_days' => max(1, min(365, $activity['duration_days'])), 'sort_order' => $a + 1, 'created_at' => $now, 'updated_at' => $now,
+                    ]);
+                }
+            }
+            $links = [];
+            foreach ($stages as $stage) {
+                foreach ($stage['activities'] as $activity) {
+                    foreach ($activity['predecessors'] as $pred) {
+                        if (isset($ids[$pred], $ids[$activity['key']]) && $pred !== $activity['key']) {
+                            $links[] = ['tenant_id' => $schedule->tenant_id, 'schedule_id' => $schedule->id, 'predecessor_id' => $ids[$pred],
+                                'successor_id' => $ids[$activity['key']], 'type' => 'FS', 'lag_days' => 0, 'created_at' => $now, 'updated_at' => $now];
+                        }
+                    }
+                }
+            }
+            foreach (array_chunk($links, 500) as $chunk) {
+                DB::table('schedule_dependencies')->insert($chunk);
+            }
+            $this->scheduler->recompute($schedule);
+
+            return $schedule;
+        });
+    }
+
     /** "Deletar tudo": apaga o planejamento (atividade com avanço registrado impede — histórico preservado). */
     public function delete(Schedule $schedule, User $actor): void
     {

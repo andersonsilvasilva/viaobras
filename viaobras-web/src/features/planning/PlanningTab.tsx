@@ -17,6 +17,7 @@ import { getErrorMessage } from '@/lib/api-error'
 import { cn } from '@/lib/utils'
 import { formatCurrency, formatDateOrDash } from '@/utils/format'
 import { fromGanttLink, isoWeek, planningApi, toGanttLink, toGanttTasks, toYmd, type ImportPreview, type PlanData, type PlanItem, type PlanTask } from './api'
+import { AiPlanDialog } from './AiPlanDialog'
 import { PeriodNotice } from './PeriodNotice'
 import { TaskDialog } from './TaskDialog'
 import { AddItemDialog, type AddMode } from './costs/AddItemDialog'
@@ -173,7 +174,7 @@ export function PlanningTab({ project, canEditProject, onOpenCalendar }: { proje
           <Button size="sm" variant="outline" onClick={onOpenCalendar} title="Feriados, paradas e fins de semana da obra (aba Calendário)">
             <CalendarClock className="size-3.5" /> Exceções
           </Button>
-          <Button size="sm" variant="outline" disabled title="Fase 9 — IA assistiva, com revisão humana">
+          <Button size="sm" variant="outline" disabled title="A IA cria o planejamento do zero: para usá-la, apague o atual (Deletar tudo) e escolha Inteligência artificial.">
             <Sparkles className="size-3.5" /> Planejamento com IA
           </Button>
         </div>
@@ -871,7 +872,8 @@ function clampRange(start: string, end: string): [string, string] {
 
 function StartPanel({ uuid, canEdit, onCreated }: { uuid: string; canEdit: boolean; onCreated: (d: PlanData) => void }) {
   const { notify } = useToast()
-  const [dialog, setDialog] = useState<'budget' | 'import' | null>(null)
+  const [dialog, setDialog] = useState<'budget' | 'import' | 'ai' | null>(null)
+  const ai = useQuery({ queryKey: ['planning', uuid, 'ai'], queryFn: () => planningApi.aiStatus(uuid), enabled: canEdit })
   const blank = useMutation({ mutationFn: () => planningApi.create(uuid, { origin: 'blank' }), onSuccess: (d) => (onCreated(d), notify('success', 'Planejamento criado.')), onError: (e) => notify('error', getErrorMessage(e)) })
 
   return (
@@ -885,10 +887,17 @@ function StartPanel({ uuid, canEdit, onCreated }: { uuid: string; canEdit: boole
           <Option icon={FileStack} title="Do orçamento aprovado" text="Etapas e itens do orçamento aprovado da obra, com quantidades." onClick={() => setDialog('budget')} />
           <Option icon={FileSpreadsheet} title="Importar planilha" text="Planilha no modelo do planejamento (com pré-visualização)." onClick={() => setDialog('import')} />
           <Option icon={Plus} title="Criar do zero" text="Começa vazio: inclua etapas, atividades e marcos." onClick={() => blank.mutate()} />
-          <Option icon={Sparkles} title="Inteligência artificial" text="Em breve (Fase 9 — IA assistiva, com revisão humana)." disabled />
+          <Option
+            icon={Sparkles}
+            title="Inteligência artificial"
+            text={ai.data && !ai.data.available ? (ai.data.message ?? 'Indisponível no momento.') : 'Descreva a obra e a IA sugere etapas e atividades. Você revisa antes de criar.'}
+            disabled={!ai.data?.available}
+            onClick={() => setDialog('ai')}
+          />
         </div>
       )}
       {dialog === 'budget' && <BudgetDialog uuid={uuid} onClose={() => setDialog(null)} onCreated={(d) => (onCreated(d), setDialog(null), notify('success', 'Planejamento criado a partir do orçamento.'))} />}
+      {dialog === 'ai' && <AiPlanDialog uuid={uuid} onClose={() => setDialog(null)} onDone={() => planningApi.get(uuid).then((d) => (onCreated(d), setDialog(null)))} />}
       {dialog === 'import' && <ImportDialog uuid={uuid} onClose={() => setDialog(null)} onDone={(d) => (onCreated(d), setDialog(null))} />}
     </div>
   )

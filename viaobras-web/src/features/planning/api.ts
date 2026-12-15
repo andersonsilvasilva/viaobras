@@ -91,7 +91,7 @@ export interface PlanCosts {
 export interface PlanData {
   schedule: {
     uuid: string
-    origin: 'budget' | 'spreadsheet' | 'blank'
+    origin: 'budget' | 'spreadsheet' | 'blank' | 'ai'
     duration_mode: 'calendar' | 'working'
     /** 6B: BDI e desconto do planejamento; regime de encargos da obra (escolhe o valor da composição própria e a base SINAPI). */
     bdi_percent: string
@@ -108,6 +108,28 @@ export interface PlanData {
   items?: PlanItem[]
   costs?: PlanCosts
   abilities: { edit: boolean }
+}
+
+/** Planejamento com IA (Fase 9): proposta para revisar antes de criar. */
+export interface AiAvailability {
+  available: boolean
+  reason: 'plan' | 'not_configured' | null
+  message: string | null
+}
+
+export interface AiActivity {
+  key: string
+  name: string
+  duration_days: number
+  predecessors: string[]
+}
+
+export interface AiProposal {
+  uuid: string
+  summary: string
+  assumptions: string[]
+  start_date: string
+  stages: { key: string; name: string; activities: AiActivity[] }[]
 }
 
 export interface ImportPreview {
@@ -140,6 +162,10 @@ export const planningApi = {
   /** Orçamento sintético (D-P96): XLSX com 28 colunas + recursos + cronograma, ou PDF. Nada é gravado. */
   exportFile: (uuid: string, format: 'xlsx' | 'pdf') => httpDownload(`${s(uuid)}/export`, { query: { format } }),
   itemsFromBudget: (uuid: string) => http<{ data: PlanData }>(`${s(uuid)}/items/from-budget`, { method: 'POST' }).then(data),
+  aiStatus: (uuid: string) => http<{ data: AiAvailability }>(`${s(uuid)}/ai`).then(data),
+  aiPropose: (uuid: string, body: { description: string; target_days?: number }) => http<{ data: AiProposal }>(`${s(uuid)}/ai/proposals`, { method: 'POST', body }).then(data),
+  aiApply: (uuid: string, suggestion: string, exclude: string[]) => http<{ data: { applied: boolean } }>(`${s(uuid)}/ai/proposals/${suggestion}/apply`, { method: 'POST', body: { exclude } }).then(data),
+  aiDiscard: (uuid: string, suggestion: string) => http<unknown>(`${s(uuid)}/ai/proposals/${suggestion}`, { method: 'DELETE' }),
   importPreview: (uuid: string, file: File) => {
     const form = new FormData()
     form.append('file', file)

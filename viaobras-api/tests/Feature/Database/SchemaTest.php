@@ -55,6 +55,8 @@ const PHASE5_TABLES = [
     // assinaturas da plataforma (organization_id, sem tenant_id)
     'platform_payment_settings', 'subscription_charges', 'subscription_invoices', 'subscription_payments', 'subscriptions',
     'email_change_requests',
+    // IA assistiva (organization_id, sem tenant_id)
+    'ai_suggestions', 'ai_usage_logs', 'platform_ai_settings',
     // 8A — financeiro
     'accounts_payable', 'accounts_receivable', 'financial_accounts', 'financial_categories', 'financial_transactions',
     // plataforma: caixa postal e mensagens padrão

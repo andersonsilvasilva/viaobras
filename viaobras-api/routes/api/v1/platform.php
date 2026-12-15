@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Platform\Http\Controllers\MercadoPagoWebhookController;
+use App\Modules\Platform\Http\Controllers\PlatformAiController;
 use App\Modules\Platform\Http\Controllers\PlatformMailController;
 use App\Modules\Platform\Http\Controllers\PlatformOrganizationController;
 use App\Modules\Platform\Http\Controllers\PlatformSubscriptionController;
@@ -62,6 +63,17 @@ Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/subscri
         Route::post('invoices/{uuid}/charges', [PlatformSubscriptionController::class, 'charge'])->whereUuid('uuid')->name('invoices.charge');
         Route::post('invoices/{uuid}/send', [PlatformSubscriptionController::class, 'sendInvoice'])->whereUuid('uuid')->name('invoices.send');
         Route::post('payments/{uuid}/reverse', [PlatformSubscriptionController::class, 'reversePayment'])->whereUuid('uuid')->name('payments.reverse');
+    });
+});
+
+/*
+| IA assistiva: chave da Anthropic e modelo (só o administrador da plataforma).
+*/
+Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/ai')->name('platform.ai.')->group(function (): void {
+    Route::get('/', [PlatformAiController::class, 'show'])->name('show');
+    Route::middleware('throttle:20,1')->group(function (): void {
+        Route::put('/', [PlatformAiController::class, 'save'])->name('save');
+        Route::delete('/', [PlatformAiController::class, 'remove'])->name('remove');
     });
 });
 

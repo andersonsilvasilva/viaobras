@@ -96,6 +96,14 @@ export interface SubscriptionList {
   setup_fee: string
 }
 
+export interface AiStatus {
+  configured: boolean
+  active: boolean
+  key_hint: string | null
+  model: string
+  last_checked_at: string | null
+}
+
 const base = '/platform/subscriptions'
 type One = { data: Subscription }
 
@@ -111,6 +119,9 @@ export const subscriptionsApi = {
   provider: () => http<{ data: ProviderStatus }>(`${base}/provider`).then((r) => r.data),
   saveProvider: (body: { access_token?: string; webhook_secret?: string }) => http<{ data: ProviderStatus }>(`${base}/provider`, { method: 'PUT', body }).then((r) => r.data),
   removeProvider: () => http<{ data: ProviderStatus }>(`${base}/provider`, { method: 'DELETE' }).then((r) => r.data),
+  ai: () => http<{ data: AiStatus }>('/platform/ai').then((r) => r.data),
+  saveAi: (body: { api_key?: string; model?: string }) => http<{ data: AiStatus }>('/platform/ai', { method: 'PUT', body }).then((r) => r.data),
+  removeAi: () => http<{ data: AiStatus }>('/platform/ai', { method: 'DELETE' }).then((r) => r.data),
   charge: (uuid: string, kind: ChargeKind) => http<One>(`${base}/invoices/${uuid}/charges`, { method: 'POST', body: { kind } }).then((r) => r.data),
   send: (uuid: string) => http<One>(`${base}/invoices/${uuid}/send`, { method: 'POST' }).then((r) => r.data),
   reverse: (uuid: string, reason: string) => http<One>(`${base}/payments/${uuid}/reverse`, { method: 'POST', body: { reason } }).then((r) => r.data),

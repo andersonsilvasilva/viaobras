@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Planning\Http\Controllers\ScheduleAiController;
 use App\Modules\Planning\Http\Controllers\ScheduleController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,4 +37,10 @@ Route::middleware('tenant.required')->prefix('projects/{uuid}/schedule')->whereU
     Route::get('import/template', [ScheduleController::class, 'importTemplate'])->middleware('can:schedules.view')->name('schedules.import.template');
     Route::post('import/preview', [ScheduleController::class, 'importPreview'])->middleware('can:schedules.manage')->name('schedules.import.preview');
     Route::post('import', [ScheduleController::class, 'import'])->middleware('can:schedules.manage')->name('schedules.import');
+
+    // Fase 9 — planejamento com IA: a proposta só vira planejamento depois de aprovada pela pessoa
+    Route::get('ai', [ScheduleAiController::class, 'status'])->middleware('can:schedules.manage')->name('schedules.ai.status');
+    Route::post('ai/proposals', [ScheduleAiController::class, 'propose'])->middleware(['can:schedules.manage', 'throttle:10,1'])->name('schedules.ai.propose');
+    Route::post('ai/proposals/{suggestion}/apply', [ScheduleAiController::class, 'apply'])->whereUuid('suggestion')->middleware('can:schedules.manage')->name('schedules.ai.apply');
+    Route::delete('ai/proposals/{suggestion}', [ScheduleAiController::class, 'discard'])->whereUuid('suggestion')->middleware('can:schedules.manage')->name('schedules.ai.discard');
 });

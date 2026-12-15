@@ -73,7 +73,16 @@ class ScheduleRequest extends TenantRequest
                 'description' => ['sometimes', 'string', 'max:500'],
                 'unit_code' => ['sometimes', 'string', 'max:20'],
                 'unit_cost' => ['sometimes', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
-            ],            'schedules.import.preview', 'schedules.import' => ['file' => ['required', 'file', 'mimes:xlsx', 'max:5120']],
+            ],
+            'schedules.import.preview', 'schedules.import' => ['file' => ['required', 'file', 'mimes:xlsx', 'max:5120']],
+            'schedules.ai.propose' => [
+                'description' => ['required', 'string', 'min:30', 'max:'.(int) config('viaobras.ai.description_max_chars')],
+                'target_days' => ['nullable', 'integer', 'between:7,3650'],
+            ],
+            'schedules.ai.apply' => [
+                'exclude' => ['sometimes', 'array', 'max:400'],
+                'exclude.*' => ['string', 'max:20'],
+            ],
             default => [],
         };
     }
