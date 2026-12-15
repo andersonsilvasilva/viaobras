@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planBody, usage } from './organizations'
+import { confirmsName, planBody, usage } from './organizations'
 
 describe('plano da organização', () => {
   it('só o Enterprise envia limites digitados; vazio ou inválido = sem limite', () => {
@@ -10,5 +10,9 @@ describe('plano da organização', () => {
 
   it('mostra o uso em relação ao limite', () => {
     expect([usage(1, 2), usage(7, null)]).toEqual(['1 de 2', '7 (sem limite)'])
+  })
+
+  it('a exclusão só vale com o nome digitado, sem diferenciar maiúsculas', () => {
+    expect([confirmsName(' demo construtora ', 'DEMO Construtora'), confirmsName('outra', 'DEMO Construtora'), confirmsName('', '')]).toEqual([true, false, false])
   })
 })

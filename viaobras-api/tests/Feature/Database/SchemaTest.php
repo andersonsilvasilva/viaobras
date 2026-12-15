@@ -52,6 +52,9 @@ const PHASE5_TABLES = [
     // 7C — recebimento e estoque
     'goods_receipt_items', 'goods_receipts', 'inventory_balances', 'inventory_items', 'inventory_movement_items', 'inventory_movements',
     'stock_adjustments', 'warehouses',
+    // assinaturas da plataforma (organization_id, sem tenant_id)
+    'subscription_invoices', 'subscription_payments', 'subscriptions',
+    'email_change_requests',
     // 8A — financeiro
     'accounts_payable', 'accounts_receivable', 'financial_accounts', 'financial_categories', 'financial_transactions',
     // plataforma: caixa postal e mensagens padrão
@@ -143,7 +146,7 @@ it('os CHECK constraints estão ativos (e aplicados) e as colunas geradas existe
         'company_branch_contacts.primary_marker', 'company_branches.active_marker', 'company_contacts.primary_marker', 'construction_diaries.active_marker',
         'customer_addresses.main_marker', 'customer_contacts.primary_marker', 'customers.active_marker',
         'employees.active_marker', 'equipment.active_marker', 'own_compositions.active_marker', 'project_addresses.main_marker', 'project_members.open_marker',
-        'projects.active_marker', 'resource_groups.parent_key', 'resources.active_marker',
+        'projects.active_marker', 'resource_groups.parent_key', 'resources.active_marker', 'subscriptions.active_organization_id',
         'supplier_addresses.main_marker', 'supplier_contacts.primary_marker', 'suppliers.active_marker',
         'tenant_domains.primary_marker', 'user_invitations.pending_email',
     ]);

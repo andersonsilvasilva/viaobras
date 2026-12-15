@@ -28,10 +28,21 @@ return [
     | Mudar aqui vale só para quem contratar depois: os limites ficam gravados na organização.
     */
     'plans' => [
-        'start' => ['label' => 'Start', 'max_users' => 2, 'max_active_projects' => 2, 'advanced_dashboard' => false],
-        'pro' => ['label' => 'Pro', 'max_users' => 5, 'max_active_projects' => 5],
-        'business' => ['label' => 'Business', 'max_users' => 15, 'max_active_projects' => 15],
+        'start' => ['label' => 'Start', 'max_users' => 2, 'max_active_projects' => 2, 'advanced_dashboard' => false, 'price' => ['monthly' => '149.00', 'annual' => '1490.00']],
+        'pro' => ['label' => 'Pro', 'max_users' => 5, 'max_active_projects' => 5, 'price' => ['monthly' => '299.00', 'annual' => '2990.00']],
+        'business' => ['label' => 'Business', 'max_users' => 15, 'max_active_projects' => 15, 'price' => ['monthly' => '599.00', 'annual' => '5990.00']],
         'enterprise' => ['label' => 'Enterprise', 'max_users' => null, 'max_active_projects' => null],
+    ],
+
+    /*
+    | Cobrança das assinaturas (ASSINATURAS_DASHBOARD_MODELO.md). Preços iguais aos da página de planos; Enterprise tem
+    | valor sob proposta. Implantação: cobrada uma vez no plano mensal e isenta no anual.
+    | `issue_lead_days`: com quantos dias de antecedência a cobrança é emitida sozinha.
+    */
+    'billing' => [
+        'setup_fee' => '1199.00',
+        'issue_lead_days' => 10,
+        'grace_days' => 10,
     ],
 
     /*

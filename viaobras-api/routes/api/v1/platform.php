@@ -2,6 +2,7 @@
 
 use App\Modules\Platform\Http\Controllers\PlatformMailController;
 use App\Modules\Platform\Http\Controllers\PlatformOrganizationController;
+use App\Modules\Platform\Http\Controllers\PlatformSubscriptionController;
 use App\Modules\Platform\Services\MailTemplates;
 use Illuminate\Support\Facades\Route;
 
@@ -34,7 +35,26 @@ Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/organiz
 
     Route::middleware('throttle:10,1')->group(function (): void {
         Route::post('/', [PlatformOrganizationController::class, 'store'])->name('store');
+        Route::put('{uuid}', [PlatformOrganizationController::class, 'update'])->whereUuid('uuid')->name('update');
+        Route::delete('{uuid}', [PlatformOrganizationController::class, 'destroy'])->whereUuid('uuid')->name('destroy');
+        Route::post('{uuid}/suspend', [PlatformOrganizationController::class, 'suspend'])->whereUuid('uuid')->name('suspend');
+        Route::post('{uuid}/reactivate', [PlatformOrganizationController::class, 'reactivate'])->whereUuid('uuid')->name('reactivate');
         Route::put('{uuid}/plan', [PlatformOrganizationController::class, 'updatePlan'])->whereUuid('uuid')->name('plan');
         Route::post('{uuid}/admin-invitation', [PlatformOrganizationController::class, 'inviteAdmin'])->whereUuid('uuid')->name('invite-admin');
+    });
+});
+
+Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/subscriptions')->name('platform.subscriptions.')->group(function (): void {
+    Route::get('/', [PlatformSubscriptionController::class, 'index'])->name('index');
+    Route::get('{uuid}', [PlatformSubscriptionController::class, 'show'])->whereUuid('uuid')->name('show');
+
+    Route::middleware('throttle:20,1')->group(function (): void {
+        Route::post('/', [PlatformSubscriptionController::class, 'store'])->name('store');
+        Route::post('{uuid}/cancel', [PlatformSubscriptionController::class, 'cancel'])->whereUuid('uuid')->name('cancel');
+        Route::delete('{uuid}', [PlatformSubscriptionController::class, 'destroy'])->whereUuid('uuid')->name('destroy');
+        Route::post('{uuid}/invoices', [PlatformSubscriptionController::class, 'issue'])->whereUuid('uuid')->name('invoices.issue');
+        Route::post('invoices/{uuid}/cancel', [PlatformSubscriptionController::class, 'cancelInvoice'])->whereUuid('uuid')->name('invoices.cancel');
+        Route::post('invoices/{uuid}/payments', [PlatformSubscriptionController::class, 'pay'])->whereUuid('uuid')->name('invoices.pay');
+        Route::post('payments/{uuid}/reverse', [PlatformSubscriptionController::class, 'reversePayment'])->whereUuid('uuid')->name('payments.reverse');
     });
 });

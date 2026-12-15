@@ -35,6 +35,40 @@ class PlatformOrganizationController extends Controller
         return response()->json(['data' => $this->organizations->summary($tenant), 'email_sent' => $sent], 201);
     }
 
+    public function update(Request $request, string $uuid): JsonResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'min:3', 'max:150'], 'email' => ['nullable', 'string', 'email', 'max:190']]);
+        $tenant = $this->find($uuid);
+        $this->organizations->rename($request->user(), $tenant, $data['name'], $data['email'] ?? null);
+
+        return response()->json(['data' => $this->organizations->summary($tenant->refresh())]);
+    }
+
+    public function destroy(Request $request, string $uuid): JsonResponse
+    {
+        $data = $request->validate(['confirm_name' => ['required', 'string', 'max:150']]);
+        $this->organizations->delete($request->user(), $this->find($uuid), $data['confirm_name']);
+
+        return response()->json(['message' => 'Organização excluída.']);
+    }
+
+    public function suspend(Request $request, string $uuid): JsonResponse
+    {
+        $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:300']])['reason'];
+        $tenant = $this->find($uuid);
+        $this->organizations->setAccess($request->user(), $tenant, false, trim($reason));
+
+        return response()->json(['data' => $this->organizations->summary($tenant->refresh())]);
+    }
+
+    public function reactivate(Request $request, string $uuid): JsonResponse
+    {
+        $tenant = $this->find($uuid);
+        $this->organizations->setAccess($request->user(), $tenant, true, null);
+
+        return response()->json(['data' => $this->organizations->summary($tenant->refresh())]);
+    }
+
     public function updatePlan(Request $request, string $uuid): JsonResponse
     {
         $tenant = $this->find($uuid);

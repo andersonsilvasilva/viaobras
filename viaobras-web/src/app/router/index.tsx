@@ -4,6 +4,7 @@ import { ErrorState } from '@/components/feedback/states'
 import { AcceptInvitationPage } from '@/features/auth/AcceptInvitationPage'
 import { AuthRoot } from '@/features/auth/AuthRoot'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
+import { ConfirmEmailPage } from '@/features/auth/ConfirmEmailPage'
 import { GuestOnly, RequireAuth } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { NoPermissionPage } from '@/features/auth/NoPermissionPage'
@@ -25,6 +26,7 @@ import { FinancePage } from '@/features/finance/FinancePage'
 import { ReportPrintPage } from '@/features/finance/ReportPrintPage'
 import { EmailSettingsPage } from '@/features/platform/EmailSettingsPage'
 import { OrganizationsPage } from '@/features/platform/OrganizationsPage'
+import { SubscriptionsPage } from '@/features/platform/SubscriptionsPage'
 import { registryRoutes } from '@/features/registry/routes'
 import { RequestDetailPage } from '@/features/supplies/RequestDetailPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
@@ -44,6 +46,7 @@ export const router = createBrowserRouter([
       { path: '/organizacao', element: <SelectTenantPage /> },
       // destinos dos links de e-mail: valem com ou sem sessão
       { path: '/reset-password', element: <ResetPasswordPage /> },
+      { path: '/confirm-email', element: <ConfirmEmailPage /> },
       { path: '/accept-invitation', element: <AcceptInvitationPage /> },
       {
         element: <RequireAuth />,
@@ -90,6 +93,7 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'plataforma/email', element: <EmailSettingsPage /> },
                   { path: 'plataforma/organizacoes', element: <OrganizationsPage /> },
+                  { path: 'plataforma/assinaturas', element: <SubscriptionsPage /> },
                 ],
               },
               {

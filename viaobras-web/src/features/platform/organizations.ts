@@ -12,6 +12,8 @@ export interface Plan {
 export interface Organization {
   uuid: string
   name: string
+  /** E-mail de contato da organização (não é o login de ninguém). */
+  email: string | null
   status: 'trial' | 'active' | 'suspended' | 'canceled'
   plan: string | null
   max_users: number | null
@@ -20,6 +22,8 @@ export interface Organization {
   active_projects: number
   /** Sem nenhum usuário ainda: só então a plataforma pode (re)enviar o convite. */
   awaiting_admin: boolean
+  /** Por que NÃO pode ser excluída (null = pode: nunca foi usada). */
+  delete_block: string | null
   admin_invitation: { email: string; expires_at: string; expired: boolean } | null
   created_at: string
 }
@@ -37,6 +41,10 @@ type Saved = { data: Organization; email_sent: boolean }
 export const organizationsApi = {
   list: () => http<{ data: Organization[]; plans: Plan[] }>(base),
   create: (body: Record<string, unknown>) => http<Saved>(base, { method: 'POST', body }),
+  rename: (uuid: string, name: string, email: string) => http<{ data: Organization }>(`${base}/${uuid}`, { method: 'PUT', body: { name, email: email.trim() || null } }),
+  suspend: (uuid: string, reason: string) => http<{ data: Organization }>(`${base}/${uuid}/suspend`, { method: 'POST', body: { reason } }),
+  reactivate: (uuid: string) => http<{ data: Organization }>(`${base}/${uuid}/reactivate`, { method: 'POST' }),
+  remove: (uuid: string, confirm_name: string) => http<{ message: string }>(`${base}/${uuid}`, { method: 'DELETE', body: { confirm_name } }),
   changePlan: (uuid: string, body: Record<string, unknown>) => http<{ data: Organization }>(`${base}/${uuid}/plan`, { method: 'PUT', body }),
   invite: (uuid: string, email: string) => http<Saved>(`${base}/${uuid}/admin-invitation`, { method: 'POST', body: { email } }),
 }
@@ -49,5 +57,8 @@ export const planBody = (c: PlanChoice) => ({
   max_users: c.plan === 'enterprise' ? positive(c.max_users) : null,
   max_active_projects: c.plan === 'enterprise' ? positive(c.max_active_projects) : null,
 })
+
+/** A exclusão só vale com o nome digitado (sem diferenciar maiúsculas e espaços nas pontas), como a API confere. */
+export const confirmsName = (typed: string, name: string) => typed.trim().toLowerCase() === name.trim().toLowerCase() && name.trim() !== ''
 
 export const usage = (used: number, max: number | null) => (max === null ? `${used} (sem limite)` : `${used} de ${max}`)

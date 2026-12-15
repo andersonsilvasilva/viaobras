@@ -21,7 +21,7 @@ export interface MailboxStatus {
 }
 
 export interface MailTemplate {
-  key: 'invitation' | 'password_reset'
+  key: 'invitation' | 'password_reset' | 'email_change'
   label: string
   customized: boolean
   variables: { name: string; description: string }[]

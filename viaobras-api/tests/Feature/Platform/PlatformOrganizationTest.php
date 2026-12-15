@@ -1,12 +1,15 @@
 <?php
 
 use App\Enums\MembershipStatus;
+use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\Role;
+use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\UserInvitation;
 use App\Modules\Access\Mail\InvitationMail;
+use App\Modules\Audit\AuditEvent;
 use App\Modules\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -160,4 +163,121 @@ it('limita obras ativas na criação e na reabertura; concluir libera a vaga', f
 it('organização sem plano não tem limite', function () {
     $this->b->post('/api/v1/platform/organizations', novaOrganizacao(['plan' => null]))
         ->assertCreated()->assertJsonPath('data.max_users', null)->assertJsonPath('data.max_active_projects', null);
+});
+
+it('só o administrador da plataforma edita ou exclui organização', function () {
+    Scenario::member($this->A, 'admin', ['email' => 'dono@cliente.test']);
+    $other = new Browser($this);
+    $other->login('dono@cliente.test')->assertOk();
+
+    $other->put("/api/v1/platform/organizations/{$this->A->uuid}", ['name' => 'DEMO Invadida'])->assertForbidden();
+    $other->delete("/api/v1/platform/organizations/{$this->A->uuid}", ['confirm_name' => $this->A->name])->assertForbidden();
+    expect($this->A->refresh()->name)->not->toBe('DEMO Invadida')->and(Tenant::query()->count())->toBe(1);
+});
+
+it('edita o nome: recusa nome repetido ou curto, aceita o próprio nome e audita a troca', function () {
+    $this->b->post('/api/v1/platform/organizations', novaOrganizacao())->assertCreated();
+    $uuid = Tenant::query()->where('name', 'DEMO Construtora Nova')->value('uuid');
+    $url = "/api/v1/platform/organizations/{$uuid}";
+
+    $this->b->put($url, ['name' => 'ab'])->assertUnprocessable();
+    $this->b->put($url, ['name' => mb_strtolower($this->A->name)])->assertConflict()->assertJsonPath('error.code', 'organization_exists');
+    $this->b->put($url, ['name' => 'DEMO Construtora Nova'])->assertOk();
+    $this->b->put($url, ['name' => '  DEMO Construtora Renomeada  '])->assertOk()->assertJsonPath('data.name', 'DEMO Construtora Renomeada');
+
+    $audit = AuditLog::query()->where('event', AuditEvent::TENANT_UPDATED)->where('entity_id', Tenant::query()->where('uuid', $uuid)->value('id'))->sole();
+    expect($audit->old_values)->toBe(['name' => 'DEMO Construtora Nova', 'email' => null])->and($audit->new_values)->toBe(['name' => 'DEMO Construtora Renomeada', 'email' => null])
+        ->and(Tenant::query()->where('uuid', $uuid)->value('slug'))->toBe('demo-construtora-nova');
+});
+
+it('exclui a organização que nunca foi usada: pede o nome, revoga o convite, some da lista e fica auditada', function () {
+    $this->b->post('/api/v1/platform/organizations', novaOrganizacao())->assertCreated()->assertJsonPath('data.delete_block', null);
+    $tenant = Tenant::query()->where('name', 'DEMO Construtora Nova')->firstOrFail();
+    $url = "/api/v1/platform/organizations/{$tenant->uuid}";
+    $token = Mail::sent(InvitationMail::class)->last()->token;
+
+    $this->b->delete($url, ['confirm_name' => 'outro nome'])->assertUnprocessable()->assertJsonPath('error.code', 'confirmation_mismatch');
+    $this->b->delete($url, [])->assertUnprocessable();
+    expect(Tenant::query()->count())->toBe(2);
+
+    $this->b->delete($url, ['confirm_name' => 'demo construtora nova'])->assertOk();
+
+    expect(Tenant::query()->count())->toBe(1)->and(Tenant::query()->withTrashed()->count())->toBe(2)
+        ->and(UserInvitation::query()->withoutGlobalScopes()->pending()->count())->toBe(0);
+    $this->postJson('/api/v1/invitations/accept', aceiteDoConvite($token))->assertStatus(410);
+    $this->b->get('/api/v1/platform/organizations')->assertOk()->assertJsonCount(1, 'data');
+    expect(AuditLog::query()->where('event', AuditEvent::TENANT_DELETED)->where('entity_id', $tenant->id)->sole()->user_id)->toBe($this->root->id);
+    $this->b->delete($url, ['confirm_name' => 'DEMO Construtora Nova'])->assertNotFound();
+});
+
+it('não exclui organização em uso: com usuários (e portanto obras) ou com assinatura, nem a que só tem assinatura já excluída', function () {
+    $this->b->get('/api/v1/platform/organizations')->assertOk()->assertJsonPath('data.0.delete_block', fn ($m) => str_contains($m, 'usuários'));
+    $this->b->delete("/api/v1/platform/organizations/{$this->A->uuid}", ['confirm_name' => $this->A->name])
+        ->assertConflict()->assertJsonPath('error.code', 'organization_in_use');
+
+    $semUso = Tenant::factory()->create(['name' => 'DEMO Com Assinatura']);
+    $semUso->forceFill(['plan' => 'pro'])->save();
+    $this->b->post('/api/v1/platform/subscriptions', ['organization_uuid' => $semUso->uuid, 'cycle' => 'monthly', 'first_due_on' => now()->addDays(5)->toDateString()])->assertCreated();
+    $this->b->delete("/api/v1/platform/organizations/{$semUso->uuid}", ['confirm_name' => 'DEMO Com Assinatura'])
+        ->assertConflict()->assertJsonPath('error.code', 'organization_in_use');
+
+    // a assinatura excluída (lógica) continua protegendo o histórico de cobranças
+    $uuid = Subscription::query()->value('uuid');
+    $this->b->post("/api/v1/platform/subscriptions/{$uuid}/cancel", ['reason' => 'Cliente encerrou o contrato'])->assertOk();
+    $this->b->delete("/api/v1/platform/subscriptions/{$uuid}", ['reason' => 'Cadastro de teste'])->assertOk();
+    $this->b->delete("/api/v1/platform/organizations/{$semUso->uuid}", ['confirm_name' => 'DEMO Com Assinatura'])
+        ->assertConflict()->assertJsonPath('error.code', 'organization_in_use');
+
+    expect(Tenant::query()->count())->toBe(2);
+});
+
+it('suspende a organização com motivo e ela perde o acesso na hora; reativar devolve; tudo auditado', function () {
+    [$tenant, $owner] = organizacaoAceita($this);
+    $url = "/api/v1/platform/organizations/{$tenant->uuid}";
+    $owner->get('/api/v1/members')->assertOk();
+
+    $this->b->post("{$url}/suspend", ['reason' => 'abc'])->assertUnprocessable();
+    $this->b->post("{$url}/suspend", [])->assertUnprocessable();
+    $this->b->post("{$url}/suspend", ['reason' => 'Falta de pagamento'])->assertOk()->assertJsonPath('data.status', 'suspended');
+
+    $owner->get('/api/v1/members')->assertForbidden();
+    $this->b->post("{$url}/suspend", ['reason' => 'Falta de pagamento'])->assertConflict()->assertJsonPath('error.code', 'tenant_already_suspended');
+
+    $this->b->post("{$url}/reactivate")->assertOk()->assertJsonPath('data.status', 'active');
+    $owner->get('/api/v1/members')->assertOk();
+    $this->b->post("{$url}/reactivate")->assertConflict()->assertJsonPath('error.code', 'tenant_not_suspended');
+
+    $events = AuditLog::query()->where('tenant_id', $tenant->id)->whereIn('event', [AuditEvent::TENANT_SUSPENDED, AuditEvent::TENANT_REACTIVATED])->orderBy('id')->get();
+    expect($events->pluck('event')->all())->toBe([AuditEvent::TENANT_SUSPENDED, AuditEvent::TENANT_REACTIVATED])
+        ->and($events[0]->metadata['reason'])->toBe('Falta de pagamento')->and($events->pluck('user_id')->unique()->all())->toBe([$this->root->id]);
+});
+
+it('a plataforma não suspende a organização da qual o próprio administrador é membro, e só o administrador suspende', function () {
+    $this->b->post("/api/v1/platform/organizations/{$this->A->uuid}/suspend", ['reason' => 'Teste de bloqueio'])
+        ->assertConflict()->assertJsonPath('error.code', 'cannot_suspend_own_organization');
+    expect($this->A->refresh()->status->value)->toBe('active');
+
+    Scenario::member($this->A, 'admin', ['email' => 'dono@cliente.test']);
+    $other = new Browser($this);
+    $other->login('dono@cliente.test')->assertOk();
+    $other->post("/api/v1/platform/organizations/{$this->A->uuid}/suspend", ['reason' => 'Teste de bloqueio'])->assertForbidden();
+    $other->post("/api/v1/platform/organizations/{$this->A->uuid}/reactivate")->assertForbidden();
+});
+
+it('edita o e-mail de contato: guarda em minúsculas, valida o formato, limpa quando vazio e audita', function () {
+    $this->b->post('/api/v1/platform/organizations', novaOrganizacao())->assertCreated()->assertJsonPath('data.email', null);
+    $tenant = Tenant::query()->where('name', 'DEMO Construtora Nova')->firstOrFail();
+    $url = "/api/v1/platform/organizations/{$tenant->uuid}";
+
+    $this->b->put($url, ['name' => 'DEMO Construtora Nova', 'email' => 'nao-e-email'])->assertUnprocessable();
+    $this->b->put($url, ['name' => 'DEMO Construtora Nova', 'email' => 'Contato@Nova.TEST'])->assertOk()->assertJsonPath('data.email', 'contato@nova.test');
+    expect($tenant->refresh()->email)->toBe('contato@nova.test');
+
+    $this->b->put($url, ['name' => 'DEMO Construtora Nova', 'email' => 'contato@nova.test'])->assertOk();
+    expect(AuditLog::query()->where('event', AuditEvent::TENANT_UPDATED)->where('entity_id', $tenant->id)->count())->toBe(1);
+
+    $this->b->put($url, ['name' => 'DEMO Construtora Nova', 'email' => ''])->assertOk()->assertJsonPath('data.email', null);
+    $this->b->put($url, ['name' => 'DEMO Construtora Nova'])->assertOk();
+    $last = AuditLog::query()->where('event', AuditEvent::TENANT_UPDATED)->where('entity_id', $tenant->id)->orderByDesc('id')->first();
+    expect($last->old_values['email'])->toBe('contato@nova.test')->and($last->new_values['email'])->toBeNull();
 });

@@ -11,7 +11,7 @@ import { FormField, SelectInput, TextInput } from '@/components/forms/fields'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
-import { organizationsApi, planBody, usage, type Organization, type Plan, type PlanChoice } from './organizations'
+import { confirmsName, organizationsApi, planBody, usage, type Organization, type Plan, type PlanChoice } from './organizations'
 
 const KEY = ['platform', 'organizations']
 const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
@@ -20,7 +20,7 @@ const errorText = (e: unknown) => {
   return details.length ? details.join(' ') : getErrorMessage(e)
 }
 
-type Dialog = { kind: 'create' } | { kind: 'plan' | 'invite'; organization: Organization }
+type Dialog = { kind: 'create' } | { kind: 'plan' | 'invite' | 'edit' | 'delete' | 'suspend' | 'reactivate'; organization: Organization }
 
 /** Plataforma → Organizações: entrada de cliente novo, plano e convite do primeiro administrador. */
 export function OrganizationsPage() {
@@ -66,11 +66,28 @@ export function OrganizationsPage() {
           <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'plan', organization: o })} aria-label={`Alterar o plano de ${o.name}`}>
             Plano
           </Button>
+          <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'edit', organization: o })} aria-label={`Editar ${o.name}`}>
+            Editar
+          </Button>
           {o.awaiting_admin && (
             <Button variant="ghost" size="sm" onClick={() => setDialog({ kind: 'invite', organization: o })} aria-label={`Reenviar convite de ${o.name}`}>
               Reenviar convite
             </Button>
           )}
+          {o.status === 'suspended' ? (
+            <Button variant="ghost" size="sm" onClick={() => setDialog({ kind: 'reactivate', organization: o })} aria-label={`Reativar ${o.name}`}>
+              Reativar
+            </Button>
+          ) : (
+            o.status !== 'canceled' && (
+              <Button variant="ghost" size="sm" onClick={() => setDialog({ kind: 'suspend', organization: o })} aria-label={`Suspender ${o.name}`}>
+                Suspender
+              </Button>
+            )
+          )}
+          <Button variant="ghost" size="sm" onClick={() => setDialog({ kind: 'delete', organization: o })} aria-label={`Excluir ${o.name}`}>
+            Excluir
+          </Button>
         </span>
       ),
     },
@@ -91,6 +108,10 @@ export function OrganizationsPage() {
             </Panel>
             {dialog?.kind === 'create' && <CreateDialog plans={plans} onClose={() => setDialog(null)} onDone={done} />}
             {dialog?.kind === 'plan' && <PlanDialog plans={plans} organization={dialog.organization} onClose={() => setDialog(null)} onDone={done} />}
+            {dialog?.kind === 'edit' && <EditDialog organization={dialog.organization} onClose={() => setDialog(null)} onDone={done} />}
+            {dialog?.kind === 'suspend' && <SuspendDialog organization={dialog.organization} onClose={() => setDialog(null)} onDone={done} />}
+            {dialog?.kind === 'reactivate' && <ReactivateDialog organization={dialog.organization} onClose={() => setDialog(null)} onDone={done} />}
+            {dialog?.kind === 'delete' && <DeleteDialog organization={dialog.organization} onClose={() => setDialog(null)} onDone={done} />}
             {dialog?.kind === 'invite' && <InviteDialog organization={dialog.organization} onClose={() => setDialog(null)} onDone={done} />}
           </>
         )}
@@ -228,6 +249,86 @@ function InviteDialog({ organization, onClose, onDone }: DialogProps & { organiz
       <FormField label="E-mail do administrador" required>
         <TextInput type="email" required maxLength={190} autoComplete="off" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
       </FormField>
+    </FormModal>
+  )
+}
+
+function EditDialog({ organization, onClose, onDone }: DialogProps & { organization: Organization }) {
+  const [name, setName] = useState(organization.name)
+  const [email, setEmail] = useState(organization.email ?? '')
+  const save = useMutation({
+    mutationFn: () => organizationsApi.rename(organization.uuid, name.trim(), email),
+    onSuccess: () => onDone('Organização atualizada.'),
+  })
+
+  return (
+    <FormModal title={`Editar ${organization.name}`} description="Nome e e-mail de contato. O plano, o convite e o e-mail de acesso do administrador têm caminhos próprios." submitLabel="Salvar"
+      pending={save.isPending} error={save.error} onClose={onClose} onSubmit={() => save.mutate()}>
+      <FormField label="Nome da organização" required>
+        <TextInput autoFocus required minLength={3} maxLength={150} value={name} onChange={(e) => setName(e.target.value)} />
+      </FormField>
+      <FormField label="E-mail de contato" hint="Opcional. É um contato da empresa; não é o e-mail de login de ninguém.">
+        <TextInput type="email" maxLength={190} autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </FormField>
+    </FormModal>
+  )
+}
+
+function DeleteDialog({ organization, onClose, onDone }: DialogProps & { organization: Organization }) {
+  const [typed, setTyped] = useState('')
+  const blocked = organization.delete_block
+  const remove = useMutation({
+    mutationFn: () => organizationsApi.remove(organization.uuid, typed.trim()),
+    onSuccess: () => onDone('Organização excluída.'),
+  })
+
+  if (blocked) {
+    return (
+      <Modal open onClose={onClose} title={`Excluir ${organization.name}`} size="md" footer={<Button onClick={onClose}>Entendi</Button>}>
+        <Alert tone="warning">{blocked}</Alert>
+      </Modal>
+    )
+  }
+
+  return (
+    <FormModal title={`Excluir ${organization.name}`} description="Só é possível porque a organização nunca foi usada. O convite pendente deixa de valer e a exclusão fica registrada."
+      submitLabel="Excluir organização" pending={remove.isPending} error={remove.error} onClose={onClose}
+      onSubmit={() => confirmsName(typed, organization.name) && remove.mutate()}>
+      <FormField label="Para confirmar, digite o nome da organização" required hint={organization.name}>
+        <TextInput autoFocus required autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      </FormField>
+    </FormModal>
+  )
+}
+
+function SuspendDialog({ organization, onClose, onDone }: DialogProps & { organization: Organization }) {
+  const [reason, setReason] = useState('')
+  const suspend = useMutation({
+    mutationFn: () => organizationsApi.suspend(organization.uuid, reason.trim()),
+    onSuccess: () => onDone('Organização suspensa.'),
+  })
+
+  return (
+    <FormModal title={`Suspender ${organization.name}`} description="Todos os usuários perdem o acesso na hora. Nada é apagado, e “Reativar” devolve o acesso."
+      submitLabel="Suspender acesso" pending={suspend.isPending} error={suspend.error} onClose={onClose}
+      onSubmit={() => reason.trim().length >= 5 && suspend.mutate()}>
+      <FormField label="Motivo" required hint="Mínimo de 5 letras. Fica no registro de auditoria.">
+        <TextInput autoFocus required minLength={5} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </FormField>
+    </FormModal>
+  )
+}
+
+function ReactivateDialog({ organization, onClose, onDone }: DialogProps & { organization: Organization }) {
+  const reactivate = useMutation({
+    mutationFn: () => organizationsApi.reactivate(organization.uuid),
+    onSuccess: () => onDone('Acesso reativado.'),
+  })
+
+  return (
+    <FormModal title={`Reativar ${organization.name}`} description="Os usuários voltam a entrar normalmente, com tudo como estava." submitLabel="Reativar acesso"
+      pending={reactivate.isPending} error={reactivate.error} onClose={onClose} onSubmit={() => reactivate.mutate()}>
+      <p className="text-sm">Confirma a reativação do acesso desta organização?</p>
     </FormModal>
   )
 }

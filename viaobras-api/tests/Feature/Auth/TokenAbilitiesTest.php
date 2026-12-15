@@ -218,8 +218,8 @@ it('a revogação é individual: revogar um token não afeta os outros', functio
 
 // ---------------------------------------------------------------- nenhum token contorna o SetTenantContext
 it('TODA rota de negócio passa pelo SetTenantContext (estrutural: rota nova sem o grupo quebra este teste)', function () {
-    $publicas = ['api/v1/health', 'api/v1/health/ready', 'api/v1/auth/login', 'api/v1/auth/forgot-password', 'api/v1/auth/reset-password', 'api/v1/invitations/accept'];
-    $semTenant = ['api/v1/auth/logout', 'api/v1/auth/me', 'api/v1/auth/tenants', 'api/v1/auth/logout-others', 'api/v1/auth/preferences', 'api/v1/session/tenant'];
+    $publicas = ['api/v1/health', 'api/v1/health/ready', 'api/v1/auth/login', 'api/v1/auth/forgot-password', 'api/v1/auth/reset-password', 'api/v1/invitations/accept', 'api/v1/auth/email-change/confirm'];
+    $semTenant = ['api/v1/auth/logout', 'api/v1/auth/me', 'api/v1/auth/tenants', 'api/v1/auth/logout-others', 'api/v1/auth/preferences', 'api/v1/session/tenant', 'api/v1/auth/email-change'];
 
     $naoProtegidas = [];
     $cobertas = 0;

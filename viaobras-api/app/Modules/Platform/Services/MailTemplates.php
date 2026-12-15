@@ -19,7 +19,7 @@ final class MailTemplates
 {
     private const VARIABLE = '/\{\{\s*([^{}]*?)\s*\}\}/u';
 
-    public const KEYS = ['invitation', 'password_reset'];
+    public const KEYS = ['invitation', 'password_reset', 'email_change'];
 
     public const DEFINITIONS = [
         'invitation' => [
@@ -41,6 +41,13 @@ final class MailTemplates
             'subject' => 'Redefinição de senha no ViaObras',
             'body' => "Olá, {{nome}}.\n\nRecebemos um pedido para redefinir a senha da sua conta no ViaObras.\n\nPara criar uma nova senha, acesse:\n{{link}}\n\nEste link vale por {{validade}}. Se você não pediu, ignore esta mensagem: sua senha continua a mesma.\n\n— ViaObras",
             'sample' => ['nome' => 'Maria Souza', 'link' => 'https://app.viaobras.com.br/reset-password?token=EXEMPLO', 'validade' => '60 minutos'],
+        ],
+        'email_change' => [
+            'label' => 'Confirmação de novo e-mail de acesso',
+            'variables' => ['nome' => 'Nome da pessoa', 'email_novo' => 'O novo e-mail de acesso', 'link' => 'Link para confirmar a troca (obrigatório)', 'validade' => 'Por quanto tempo o link vale'],
+            'subject' => 'Confirme o novo e-mail de acesso ao ViaObras',
+            'body' => "Olá, {{nome}}.\n\nRecebemos um pedido para usar {{email_novo}} como e-mail de acesso à sua conta no ViaObras.\n\nPara confirmar a troca, acesse:\n{{link}}\n\nEste link vale por {{validade}}. Se você não pediu, ignore esta mensagem: nada será alterado.\n\n— ViaObras",
+            'sample' => ['nome' => 'Maria Souza', 'email_novo' => 'maria@exemplo.com.br', 'link' => 'https://app.viaobras.com.br/confirm-email?token=EXEMPLO', 'validade' => '24 horas'],
         ],
     ];
 

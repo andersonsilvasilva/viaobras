@@ -101,6 +101,7 @@ export const navigation: NavNode[] = [
   // só o administrador da plataforma (D-P113)
   { label: 'Plataforma', icon: Settings, children: [
     { label: 'Organizações', path: '/plataforma/organizacoes', permission: 'platform.admin' },
+    { label: 'Assinaturas', path: '/plataforma/assinaturas', permission: 'platform.admin' },
     { label: 'E-mail', path: '/plataforma/email', permission: 'platform.admin' },
   ] },
 ]
@@ -158,6 +159,7 @@ export const routeLabels: Record<string, string> = {
   convites: 'Convites',
   plataforma: 'Plataforma',
   organizacoes: 'Organizações',
+  assinaturas: 'Assinaturas',
   email: 'E-mail',
   estoque: 'Estoque',
   financeiro: 'Financeiro',

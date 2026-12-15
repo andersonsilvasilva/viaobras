@@ -34,6 +34,9 @@ export const authService = {
   forgotPassword: (email: string) => http<{ message: string }>('/auth/forgot-password', { method: 'POST', body: { email } }),
   resetPassword: (body: { token: string; email: string; password: string; password_confirmation: string }) =>
     http<{ message: string }>('/auth/reset-password', { method: 'POST', body }),
+  requestEmailChange: (email: string, current_password: string) =>
+    http<{ message: string }>('/auth/email-change', { method: 'POST', body: { email, current_password } }),
+  confirmEmailChange: (token: string) => http<{ message: string; email: string }>('/auth/email-change/confirm', { method: 'POST', body: { token } }),
   acceptInvitation: (body: { token: string; name?: string; password?: string; password_confirmation?: string }) =>
     http<{ data: AcceptedInvitation }>('/invitations/accept', { method: 'POST', body }).then((r) => r.data),
 }

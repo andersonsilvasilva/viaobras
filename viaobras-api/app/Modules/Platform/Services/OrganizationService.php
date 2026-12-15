@@ -4,7 +4,9 @@ namespace App\Modules\Platform\Services;
 
 use App\Enums\InvitationStatus;
 use App\Enums\TenantStatus;
+use App\Models\Project;
 use App\Models\Role;
+use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\UserInvitation;
@@ -17,7 +19,9 @@ use App\Modules\Audit\AuditLogger;
 use App\Modules\Shared\Exceptions\ApiException;
 use App\Modules\Tenancy\PlanLimits;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Entrada de cliente novo pela PLATAFORMA (ONBOARDING_MODELO.md): cria a organização com o plano, convida o primeiro
@@ -33,6 +37,7 @@ final class OrganizationService
         private readonly PlanLimits $limits,
         private readonly TenantLock $lock,
         private readonly AuditLogger $audit,
+        private readonly TenantDefaults $defaults,
     ) {}
 
     /**
@@ -57,9 +62,18 @@ final class OrganizationService
                 entityType: 'tenant', entityId: $tenant->getKey(), new: ['name' => $name, 'slug' => $tenant->slug, ...$columns],
                 metadata: ['source' => 'platform']);
             $this->roles->create($tenant);
+            $this->defaults->applyLists($tenant, $actor);
 
             return $tenant;
         });
+
+        // o catálogo SINAPI é grande: fica fora da transação e, se falhar, a organização continua criada
+        // (o comando `viaobras:tenant:seed-defaults` completa depois)
+        try {
+            $this->defaults->applyReferences($tenant, $actor);
+        } catch (Throwable $e) {
+            Log::error('Falha ao copiar o catálogo SINAPI para a organização nova', ['tenant_id' => $tenant->getKey(), 'exception' => $e::class]);
+        }
 
         return [$tenant, $this->inviteAdmin($actor, $tenant, $adminEmail)];
     }
@@ -106,6 +120,104 @@ final class OrganizationService
         });
     }
 
+    /** Muda o nome e o e-mail de contato (o endereço interno `slug` não muda; e-mail vazio limpa o contato). */
+    public function rename(User $actor, Tenant $tenant, string $name, ?string $email = null): void
+    {
+        $name = trim($name);
+        $email = $email === null || trim($email) === '' ? null : Str::lower(trim($email));
+
+        $this->lock->run($tenant, function () use ($actor, $tenant, $name, $email): void {
+            $current = Tenant::query()->findOrFail($tenant->getKey());
+
+            if (Tenant::query()->withTrashed()->whereKeyNot($current->getKey())->whereRaw('LOWER(name) = ?', [Str::lower($name)])->exists()) {
+                throw ApiException::conflict('organization_exists', 'Já existe uma organização com este nome.');
+            }
+            $new = ['name' => $name, 'email' => $email];
+            $old = ['name' => $current->name, 'email' => $current->email];
+            if ($old === $new) {
+                return;
+            }
+
+            $current->forceFill($new)->save();
+            $this->audit->record(AuditEvent::TENANT_UPDATED, tenantId: $current->getKey(), userId: $actor->getKey(),
+                entityType: 'tenant', entityId: $current->getKey(), old: $old, new: $new, metadata: ['source' => 'platform']);
+        });
+    }
+
+    /**
+     * Só sai do ar a organização que nunca foi usada: sem usuários, sem obras e sem assinatura. Quem já tem dados do
+     * cliente (ou cobranças) é suspenso/cancelado, nunca excluído. A exclusão é lógica (o registro e a auditoria ficam).
+     */
+    public function delete(User $actor, Tenant $tenant, string $confirmName): void
+    {
+        $this->lock->run($tenant, function () use ($actor, $tenant, $confirmName): void {
+            $current = Tenant::query()->findOrFail($tenant->getKey());
+
+            if (Str::lower(trim($confirmName)) !== Str::lower($current->name)) {
+                throw ApiException::unprocessable('confirmation_mismatch', 'Digite o nome da organização para confirmar a exclusão.');
+            }
+            if (($block = $this->deleteBlock($current)) !== null) {
+                throw ApiException::conflict('organization_in_use', $block);
+            }
+
+            foreach (UserInvitation::query()->withoutGlobalScopes()->where('tenant_id', $current->getKey())->pending()->get() as $invitation) {
+                UserInvitation::query()->withoutGlobalScopes()->whereKey($invitation->getKey())
+                    ->update(['status' => InvitationStatus::Revoked->value, 'revoked_at' => now(), 'updated_at' => now()]);
+                $this->audit->record(AuditEvent::INVITATION_REVOKED, tenantId: $current->getKey(), userId: $actor->getKey(),
+                    entityType: 'invitation', entityId: $invitation->getKey(),
+                    old: ['status' => 'pending'], new: ['status' => 'revoked'], metadata: ['email' => $invitation->email, 'source' => 'platform']);
+            }
+
+            $this->audit->record(AuditEvent::TENANT_DELETED, tenantId: $current->getKey(), userId: $actor->getKey(),
+                entityType: 'tenant', entityId: $current->getKey(), old: ['name' => $current->name, 'plan' => $current->plan], metadata: ['source' => 'platform']);
+            $current->delete();
+        });
+    }
+
+    /**
+     * Suspende (bloqueia o acesso de todos, com efeito imediato) ou reativa. Nada é apagado. A plataforma não suspende
+     * a organização em que o próprio administrador é membro: ele ficaria sem como voltar.
+     */
+    public function setAccess(User $actor, Tenant $tenant, bool $active, ?string $reason): void
+    {
+        $this->lock->run($tenant, function () use ($actor, $tenant, $active, $reason): void {
+            $current = Tenant::query()->findOrFail($tenant->getKey());
+            $from = $current->status;
+
+            if ($active && $from !== TenantStatus::Suspended) {
+                throw ApiException::conflict('tenant_not_suspended', 'Só uma organização suspensa pode ser reativada.');
+            }
+            if (! $active && ! $from->allowsAccess()) {
+                throw ApiException::conflict('tenant_already_suspended', 'Esta organização já está suspensa ou cancelada.');
+            }
+            if (! $active && $current->memberships()->where('user_id', $actor->getKey())->exists()) {
+                throw ApiException::conflict('cannot_suspend_own_organization', 'Você é membro desta organização: suspendê-la tiraria o seu próprio acesso.');
+            }
+
+            $to = $active ? TenantStatus::Active : TenantStatus::Suspended;
+            $current->forceFill(['status' => $to])->save();
+            $this->audit->record($active ? AuditEvent::TENANT_REACTIVATED : AuditEvent::TENANT_SUSPENDED, tenantId: $current->getKey(), userId: $actor->getKey(),
+                entityType: 'tenant', entityId: $current->getKey(), old: ['status' => $from->value], new: ['status' => $to->value],
+                metadata: ['source' => 'platform', 'reason' => $reason]);
+        });
+    }
+
+    /** Por que a organização NÃO pode ser excluída (null = pode). */
+    public function deleteBlock(Tenant $tenant): ?string
+    {
+        if ($tenant->memberships()->exists()) {
+            return 'Esta organização já tem usuários. Para tirá-la de uso, suspenda ou cancele o acesso.';
+        }
+        if (Project::query()->withoutGlobalScopes()->where('tenant_id', $tenant->getKey())->exists()) {
+            return 'Esta organização já tem obras cadastradas.';
+        }
+        if (Subscription::query()->withTrashed()->where('organization_id', $tenant->getKey())->exists()) {
+            return 'Esta organização tem assinatura registrada, e o histórico de cobranças não pode ser apagado.';
+        }
+
+        return null;
+    }
+
     /** @return array<string, mixed> só dados do contrato com a plataforma: nada de obras, valores ou pessoas */
     public function summary(Tenant $tenant): array
     {
@@ -114,11 +226,12 @@ final class OrganizationService
             ->where('tenant_id', $tenant->getKey())->pending()->latest('id')->first();
 
         return [
-            'uuid' => $tenant->uuid, 'name' => $tenant->name, 'status' => $tenant->status->value,
+            'uuid' => $tenant->uuid, 'name' => $tenant->name, 'email' => $tenant->email, 'status' => $tenant->status->value,
             'plan' => $tenant->plan, 'max_users' => $tenant->max_users, 'max_active_projects' => $tenant->max_active_projects,
             'active_users' => $this->limits->activeUsers($tenant),
             'active_projects' => $this->limits->activeProjects($tenant),
             'awaiting_admin' => ! $hasMembers,
+            'delete_block' => $this->deleteBlock($tenant),
             'admin_invitation' => $invitation === null ? null : [
                 'email' => $invitation->email, 'expires_at' => $invitation->expires_at->toIso8601String(), 'expired' => $invitation->isExpired(),
             ],

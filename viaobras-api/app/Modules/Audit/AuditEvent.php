@@ -35,6 +35,14 @@ final class AuditEvent
 
     public const TENANT_UPDATED = 'tenant.updated';
 
+    public const TENANT_DELETED = 'tenant.deleted';
+
+    public const TENANT_DEFAULTS_APPLIED = 'tenant.defaults_applied';
+
+    public const ACCOUNT_EMAIL_CHANGE_REQUESTED = 'account.email_change_requested';
+
+    public const ACCOUNT_EMAIL_CHANGED = 'account.email_changed';
+
     public const TENANT_SUSPENDED = 'tenant.suspended';
 
     public const TENANT_REACTIVATED = 'tenant.reactivated';
@@ -206,6 +214,21 @@ final class AuditEvent
 
     public const PLATFORM_MAIL_TEMPLATE_RESTORED = 'platform.mail_template_restored';
 
+    /** Assinaturas e cobranças da plataforma. */
+    public const BILLING_SUBSCRIPTION_CREATED = 'billing.subscription_created';
+
+    public const BILLING_SUBSCRIPTION_CANCELLED = 'billing.subscription_cancelled';
+
+    public const BILLING_SUBSCRIPTION_DELETED = 'billing.subscription_deleted';
+
+    public const BILLING_INVOICE_ISSUED = 'billing.invoice_issued';
+
+    public const BILLING_INVOICE_CANCELLED = 'billing.invoice_cancelled';
+
+    public const BILLING_PAYMENT_REGISTERED = 'billing.payment_registered';
+
+    public const BILLING_PAYMENT_REVERSED = 'billing.payment_reversed';
+
     /** Eventos do Financeiro (cobertura verificada pelos testes do Financeiro). @return list<string> */
     public static function finance(): array
     {
@@ -216,6 +239,24 @@ final class AuditEvent
     public static function measurements(): array
     {
         return array_values(array_filter(self::all(), fn (string $e) => str_starts_with($e, 'measurement.')));
+    }
+
+    /** Troca do e-mail de acesso pelo usuário (cobertura verificada pelos testes de troca de e-mail). @return list<string> */
+    public static function account(): array
+    {
+        return [self::ACCOUNT_EMAIL_CHANGE_REQUESTED, self::ACCOUNT_EMAIL_CHANGED];
+    }
+
+    /** Exclusão de organização sem uso, pela plataforma (cobertura verificada pelos testes de organizações). @return list<string> */
+    public static function organizations(): array
+    {
+        return [self::TENANT_DELETED, self::TENANT_DEFAULTS_APPLIED];
+    }
+
+    /** Eventos de assinaturas e cobranças (cobertura verificada pelos testes de assinaturas). @return list<string> */
+    public static function billing(): array
+    {
+        return array_values(array_filter(self::all(), fn (string $e) => str_starts_with($e, 'billing.')));
     }
 
     /** Eventos da administração da plataforma (cobertura verificada pelos testes de e-mail). @return list<string> */

@@ -1,6 +1,6 @@
 # Dashboard avançado (Pro) e assinaturas
 
-> **Situação:** parte B (dashboard) aprovada e publicada em 2026-12-14. Parte A (assinaturas): proposta, não implementada.
+> **Situação:** parte B (dashboard) aprovada e publicada em 2026-12-14. Parte A (assinaturas): etapa 1 (assinatura, cobrança e baixa manual) desenvolvida em 2026-12-15, ainda sem commit e sem publicação; etapas 2 (Mercado Pago) e 3 (atraso, somente consulta e "Minha assinatura") não iniciadas.
 
 ## Parte A — Assinaturas (controle, emissão e baixa)
 
@@ -29,6 +29,7 @@
 - **Referência:** `D:\dev\Zeloo.net` (`src/lib/mercadopago/mercadopago-client.ts`, `app/api/webhooks/mercadopago/route.ts`, `src/modules/platform/billing/`). Reescrito em PHP, sem dependência nova (cliente HTTP do Laravel).
 - **Diferenças em relação à cobrança de plataforma do Zeloo:** (1) enviar o endereço de aviso em cada cobrança; (2) recusar aviso sem assinatura válida, inclusive antes de o segredo ser cadastrado; (3) chave de idempotência fixa por cobrança e tentativa, para não duplicar; (4) antes de dar baixa, consultar o pagamento e conferir situação, valor e referência; (5) rotina diária que confere as cobranças pendentes, caso o aviso não chegue; (6) cancelar a cobrança não apaga o registro.
 - **A confirmar na documentação do Mercado Pago antes de programar:** validade do PIX (e como gerar de novo depois de vencido) e campos do link de cartão.
+- **Etapa 1 pronta (local):** tabelas `subscriptions`, `subscription_invoices`, `subscription_payments` (ligadas por `organization_id`, nada é apagado); tela Plataforma → Assinaturas; emissão automática diária (`viaobras:subscriptions:issue`, 10 dias antes do vencimento, nunca duplica) e botão "Emitir próxima cobrança"; baixa manual parcial ou total, estorno e cancelamento com motivo, tudo auditado (`billing.*`); serviço `scheduler` no `docker-compose.yml` (a validar no servidor antes de publicar). Sem e-mail ao cliente nesta etapa (vem com o Mercado Pago).
 - Ordem: (1) assinatura, cobrança e baixa manual; (2) integração com o Mercado Pago; (3) atraso, somente consulta e "Minha assinatura".
 
 ## Parte B — Dashboard avançado (Pro, Business e Enterprise)
