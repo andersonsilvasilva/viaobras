@@ -112,8 +112,8 @@ it('acesso: só membro ativo do tenant; concessão, alteração e revogação au
 
     $logs = AuditLog::query()->whereIn('event', [AuditEvent::PROJECT_ACCESS_GRANTED, AuditEvent::PROJECT_ACCESS_REVOKED])->orderBy('id')->get();
     expect($logs->pluck('event')->all())->toBe([AuditEvent::PROJECT_ACCESS_GRANTED, AuditEvent::PROJECT_ACCESS_GRANTED, AuditEvent::PROJECT_ACCESS_REVOKED])
-        ->and($logs[1]->old_values)->toBe(['user_id' => $this->memberA->id, 'access_level' => 'view'])
-        ->and($logs[1]->new_values)->toBe(['user_id' => $this->memberA->id, 'access_level' => 'edit'])
+        ->and($logs[1]->old_values)->toEqual(['user_id' => $this->memberA->id, 'access_level' => 'view', 'function' => null])
+        ->and($logs[1]->new_values)->toEqual(['user_id' => $this->memberA->id, 'access_level' => 'edit', 'function' => null, 'automatic' => false])
         ->and($logs->pluck('tenant_id')->unique()->all())->toBe([$this->A->id]);
 });
 
@@ -363,4 +363,44 @@ it('encargo social da obra (A-47, D-P03): orçamento manual herda; base SINAPI c
     $ref = ['company_uuid' => $this->co, 'project_uuid' => $this->obra, 'title' => 'DEMO', 'mode' => 'reference'];
     $this->b->post('/api/v1/budgets', $ref + ['reference_dataset_id' => $nao])->assertUnprocessable()->assertJsonPath('error.code', 'domain_rule');
     $this->b->post('/api/v1/budgets', $ref + ['reference_dataset_id' => $des])->assertCreated()->assertJsonPath('data.social_charges_regime', 'with_relief');
+});
+
+it('função na obra: concedida com o acesso, listada, limitada às funções existentes e auditada', function () {
+    $url = "/api/v1/projects/{$this->obra}/access";
+    $this->b->post($url, ['user_uuid' => $this->memberA->uuid, 'access_level' => 'edit', 'project_function' => 'storekeeper'])
+        ->assertOk()->assertJsonPath('data.project_function', 'storekeeper');
+    $this->b->get($url)->assertOk()->assertJsonPath('data.0.project_function', 'storekeeper')->assertJsonPath('data.0.is_automatic', false);
+    $this->b->post($url, ['user_uuid' => $this->memberA->uuid, 'access_level' => 'edit', 'project_function' => 'chefe'])
+        ->assertUnprocessable()->assertJsonValidationErrors('project_function', 'error.details');
+
+    $log = AuditLog::query()->where('event', AuditEvent::PROJECT_ACCESS_GRANTED)->latest('id')->first();
+    expect($log->new_values)->toEqual(['user_id' => $this->memberA->id, 'access_level' => 'edit', 'function' => 'storekeeper', 'automatic' => false]);
+});
+
+it('responsável técnico e encarregado ligados a um usuário ganham acesso sozinhos e o perdem ao deixarem a obra', function () {
+    $eng = $this->b->post('/api/v1/employees', ['company_uuid' => $this->co, 'name' => 'DEMO Engenheira', 'user_uuid' => $this->memberA->uuid])->assertCreated()->json('data.uuid');
+    $semUsuario = $this->b->post('/api/v1/employees', ['company_uuid' => $this->co, 'name' => 'DEMO Sem usuário'])->json('data.uuid');
+    $url = "/api/v1/projects/{$this->obra}/access";
+
+    $this->b->put("/api/v1/projects/{$this->obra}", ['technical_manager_uuid' => $eng, 'foreman_uuid' => $semUsuario])->assertOk();
+    $this->b->get($url)->assertOk()->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.user.uuid', $this->memberA->uuid)->assertJsonPath('data.0.access_level', 'edit')
+        ->assertJsonPath('data.0.project_function', 'engineer')->assertJsonPath('data.0.is_automatic', true);
+    $this->mb->get("/api/v1/projects/{$this->obra}")->assertOk()->assertJsonPath('data.access_level', 'edit');
+
+    // trocar o responsável retira o acesso automático
+    $this->b->put("/api/v1/projects/{$this->obra}", ['technical_manager_uuid' => $semUsuario])->assertOk();
+    $this->b->get($url)->assertJsonCount(0, 'data');
+    $this->mb->get("/api/v1/projects/{$this->obra}")->assertNotFound();
+});
+
+it('acesso concedido à mão não é alterado nem removido pela troca de responsável', function () {
+    $eng = $this->b->post('/api/v1/employees', ['company_uuid' => $this->co, 'name' => 'DEMO Engenheira', 'user_uuid' => $this->memberA->uuid])->json('data.uuid');
+    $outro = $this->b->post('/api/v1/employees', ['company_uuid' => $this->co, 'name' => 'DEMO Outro'])->json('data.uuid');
+    grantTo($this, $this->memberA, 'manage');
+
+    $this->b->put("/api/v1/projects/{$this->obra}", ['technical_manager_uuid' => $eng])->assertOk();
+    $this->b->get("/api/v1/projects/{$this->obra}/access")->assertJsonPath('data.0.access_level', 'manage')->assertJsonPath('data.0.is_automatic', false);
+    $this->b->put("/api/v1/projects/{$this->obra}", ['technical_manager_uuid' => $outro])->assertOk();
+    $this->b->get("/api/v1/projects/{$this->obra}/access")->assertJsonCount(1, 'data')->assertJsonPath('data.0.access_level', 'manage');
 });

@@ -13,9 +13,14 @@ class UserProjectAccess extends Model
 
     public const LEVELS = ['view', 'edit', 'manage'];
 
+    /** Funções na obra (papel por obra): rótulo e nível sugerido; o nível pode ser trocado pela pessoa que concede. */
+    public const FUNCTIONS = ['engineer', 'foreman', 'finance', 'hr', 'purchasing', 'storekeeper'];
+
     protected $table = 'user_project_access';
 
-    protected $fillable = ['user_id', 'project_id', 'access_level', 'granted_by'];
+    protected $fillable = ['user_id', 'project_id', 'access_level', 'project_function', 'is_automatic', 'granted_by'];
+
+    protected $casts = ['is_automatic' => 'boolean'];
 
     public function user(): BelongsTo
     {

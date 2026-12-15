@@ -56,6 +56,7 @@ class ProjectDetailRequest extends TenantRequest
                     Rule::exists('users', 'uuid')->where(fn ($q) => $q->whereIn('id', fn ($m) => $m->select('user_id')
                         ->from('tenant_users')->where('tenant_id', $this->tenantId())->where('membership_status', 'active')))],
                 'access_level' => ['required', Rule::in(UserProjectAccess::LEVELS)],
+                'project_function' => ['nullable', Rule::in(UserProjectAccess::FUNCTIONS)],
             ],
             default => [],
         };

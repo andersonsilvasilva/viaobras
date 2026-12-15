@@ -102,9 +102,23 @@ export interface StatusHistoryEntry {
   changed_by: { uuid: string; name: string } | null
 }
 
+/** Função da pessoa NA OBRA (papel por obra) e o nível de acesso que costuma combinar com ela. */
+export const PROJECT_FUNCTIONS = [
+  { value: 'engineer', label: 'Engenheiro de obra', level: 'edit' },
+  { value: 'foreman', label: 'Encarregado / mestre', level: 'edit' },
+  { value: 'finance', label: 'Financeiro', level: 'edit' },
+  { value: 'hr', label: 'RH', level: 'view' },
+  { value: 'purchasing', label: 'Compras', level: 'edit' },
+  { value: 'storekeeper', label: 'Almoxarife', level: 'edit' },
+] as const
+export type ProjectFunction = (typeof PROJECT_FUNCTIONS)[number]['value']
+export const functionLabel = (v: string | null | undefined) => PROJECT_FUNCTIONS.find((f) => f.value === v)?.label ?? null
+
 export interface AccessEntry {
   user: { uuid: string; name: string; email: string } | null
   access_level: AccessLevel
+  project_function: ProjectFunction | null
+  is_automatic: boolean
 }
 
 const base = '/projects'
@@ -137,8 +151,8 @@ export const projectsApi = {
   },
   access: {
     list: (uuid: string) => http<{ data: AccessEntry[] }>(`${p(uuid)}/access`).then(data),
-    grant: (uuid: string, userUuid: string, level: AccessLevel) =>
-      http(`${p(uuid)}/access`, { method: 'POST', body: { user_uuid: userUuid, access_level: level } }),
+    grant: (uuid: string, userUuid: string, level: AccessLevel, projectFunction: ProjectFunction | null = null) =>
+      http(`${p(uuid)}/access`, { method: 'POST', body: { user_uuid: userUuid, access_level: level, project_function: projectFunction } }),
     revoke: (uuid: string, userUuid: string) => http<void>(`${p(uuid)}/access/${userUuid}`, { method: 'DELETE' }),
   },
 }

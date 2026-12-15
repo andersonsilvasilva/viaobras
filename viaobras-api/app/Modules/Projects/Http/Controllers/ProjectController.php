@@ -114,6 +114,7 @@ class ProjectController extends Controller
             }
             $this->registry->create($project, $this->withDeliveryDate($project, $data), $request->user());
             $this->saveSiteAddress($project, $site, $request->user());
+            $this->grants->syncResponsibles($project, $request->user());
         });
 
         return $this->respond($request, $project->load(self::RELATIONS), 201);
@@ -127,6 +128,7 @@ class ProjectController extends Controller
         DB::transaction(function () use ($project, $data, $site, $request) {
             $this->registry->update($project, $this->withDeliveryDate($project, $data), $request->user());
             $this->saveSiteAddress($project, $site, $request->user());
+            $this->grants->syncResponsibles($project, $request->user());
         });
 
         return $this->respond($request, $project->load(self::RELATIONS));
@@ -262,7 +264,8 @@ class ProjectController extends Controller
     {
         $project = $this->find($request, $uuid, 'manage');
         $rows = UserProjectAccess::query()->where('project_id', $project->id)->with('user:id,uuid,name,email')->get()
-            ->map(fn ($a) => ['user' => $a->user?->only(['uuid', 'name', 'email']), 'access_level' => $a->access_level]);
+            ->map(fn ($a) => ['user' => $a->user?->only(['uuid', 'name', 'email']), 'access_level' => $a->access_level,
+                'project_function' => $a->project_function, 'is_automatic' => $a->is_automatic]);
 
         return response()->json(['data' => $rows]);
     }
@@ -271,9 +274,9 @@ class ProjectController extends Controller
     {
         $project = $this->find($request, $uuid, 'manage');
         $data = $request->payload();
-        $row = $this->grants->grant($project, (int) $data['user_id'], $data['access_level'], $request->user());
+        $row = $this->grants->grant($project, (int) $data['user_id'], $data['access_level'], $request->user(), $data['project_function'] ?? null);
 
-        return response()->json(['data' => ['user_uuid' => $request->validated('user_uuid'), 'access_level' => $row->access_level]]);
+        return response()->json(['data' => ['user_uuid' => $request->validated('user_uuid'), 'access_level' => $row->access_level, 'project_function' => $row->project_function]]);
     }
 
     public function revokeAccess(Request $request, string $uuid, string $userUuid): JsonResponse

@@ -32,6 +32,9 @@ import {
   costPercent,
   healthOf,
   levelOptions,
+  functionLabel,
+  PROJECT_FUNCTIONS,
+  type ProjectFunction,
   projectsApi,
   statusName,
   statusTone,
@@ -599,7 +602,7 @@ function AccessTab({ uuid, onGrant, onRevoke }: { uuid: string; onGrant: () => v
   return (
     <section aria-label="Acesso à obra">
       <Alert tone="info" className="mb-3">
-        Quem administra obras na organização vê todas. Os demais só veem as obras liberadas aqui; o nível limita o que podem fazer.
+        Quem administra obras na organização vê todas. Os demais só veem as obras liberadas aqui; o nível limita o que podem fazer. A função diz o que a pessoa faz nesta obra. O responsável técnico e o encarregado da obra ganham acesso automático (editar).
       </Alert>
       <div className="mb-3 flex justify-end">
         <Button onClick={onGrant}>
@@ -619,6 +622,7 @@ function AccessTab({ uuid, onGrant, onRevoke }: { uuid: string; onGrant: () => v
               <span className="flex-1">
                 <span className="font-medium">{a.user?.name}</span> <span className="text-muted-foreground">{a.user?.email}</span>
               </span>
+              {a.project_function && <StatusBadge tone="neutral">{functionLabel(a.project_function)}{a.is_automatic ? ' (automático)' : ''}</StatusBadge>}
               <StatusBadge tone="primary">{levelOptions.find((l) => l.value === a.access_level)?.label}</StatusBadge>
               <Button variant="ghost" size="icon" aria-label={`Remover acesso de ${a.user?.name}`} onClick={() => a.user && onRevoke(a.user.uuid, a.user.name)}>
                 <UserMinus className="size-4" />
@@ -641,6 +645,7 @@ function GrantDialog({ uuid, onClose, onDone }: { uuid: string; onClose: () => v
   const users = (members.data?.data ?? []).filter((m) => m.status === 'active').map((m) => ({ value: m.user.uuid, label: `${m.user.name} (${m.user.email})` }))
   const fields: FieldDef[] = [
     { name: 'user_uuid', label: 'Usuário', type: 'select', options: users, required: true, full: true, help: 'Membro ativo da organização.' },
+    { name: 'project_function', label: 'Função na obra', type: 'select', options: PROJECT_FUNCTIONS.map((f) => ({ value: f.value, label: `${f.label} (nível sugerido: ${levelOptions.find((l) => l.value === f.level)?.label})` })), full: true, help: 'Opcional. Só identifica o que a pessoa faz nesta obra.' },
     { name: 'access_level', label: 'Nível', type: 'radio', options: levelOptions, required: true, full: true },
   ]
   return (
@@ -652,7 +657,7 @@ function GrantDialog({ uuid, onClose, onDone }: { uuid: string; onClose: () => v
       lookups={{}}
       initial={{}}
       onClose={onClose}
-      onSubmit={(b) => projectsApi.access.grant(uuid, String(b.user_uuid), b.access_level as AccessLevel)}
+      onSubmit={(b) => projectsApi.access.grant(uuid, String(b.user_uuid), b.access_level as AccessLevel, (b.project_function || null) as ProjectFunction | null)}
       onSaved={onDone}
     />
   )
