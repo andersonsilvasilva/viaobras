@@ -164,16 +164,18 @@ export const planningApi = {
   itemsFromBudget: (uuid: string) => http<{ data: PlanData }>(`${s(uuid)}/items/from-budget`, { method: 'POST' }).then(data),
   aiStatus: (uuid: string) => http<{ data: AiAvailability }>(`${s(uuid)}/ai`).then(data),
   aiPropose: (uuid: string, body: { description: string; target_days?: number }) => http<{ data: AiProposal }>(`${s(uuid)}/ai/proposals`, { method: 'POST', body }).then(data),
-  aiApply: (uuid: string, suggestion: string, exclude: string[]) => http<{ data: { applied: boolean } }>(`${s(uuid)}/ai/proposals/${suggestion}/apply`, { method: 'POST', body: { exclude } }).then(data),
+  aiApply: (uuid: string, suggestion: string, exclude: string[], createPhases = false) =>
+    http<{ data: { applied: boolean } }>(`${s(uuid)}/ai/proposals/${suggestion}/apply`, { method: 'POST', body: { exclude, create_phases: createPhases } }).then(data),
   aiDiscard: (uuid: string, suggestion: string) => http<unknown>(`${s(uuid)}/ai/proposals/${suggestion}`, { method: 'DELETE' }),
   importPreview: (uuid: string, file: File) => {
     const form = new FormData()
     form.append('file', file)
     return http<{ data: ImportPreview }>(`${s(uuid)}/import/preview`, { method: 'POST', body: form }).then(data)
   },
-  importFile: (uuid: string, file: File) => {
+  importFile: (uuid: string, file: File, createPhases = false) => {
     const form = new FormData()
     form.append('file', file)
+    if (createPhases) form.append('create_phases', '1')
     return http(`${s(uuid)}/import`, { method: 'POST', body: form })
   },
   /** Download direto (link): o navegador envia o cookie de sessão da API. */

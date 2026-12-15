@@ -68,10 +68,11 @@ class ScheduleAiController extends Controller
             if ($row->status !== 'proposed') {
                 throw ApiException::conflict('ai_suggestion_closed', 'Esta proposta já foi usada ou descartada.');
             }
-            $this->schedules->createFromProposal($project, $stages, $request->user());
+            $schedule = $this->schedules->createFromProposal($project, $stages, $request->user());
+            $phases = $request->boolean('create_phases') ? $this->schedules->createPhases($project, $schedule, $request->user()) : 0;
             $row->forceFill(['status' => 'applied', 'reviewed_by' => $request->user()->getKey(), 'reviewed_at' => now()])->save();
             $this->audit->record(AuditEvent::AI_SCHEDULE_APPLIED, tenantId: $this->context->idOrFail(), userId: $request->user()->getKey(), entityType: 'project', entityId: $project->id,
-                metadata: ['suggestion' => $row->uuid, 'activities' => SchedulePlanner::countActivities($stages), 'excluded' => count($exclude)]);
+                metadata: ['suggestion' => $row->uuid, 'activities' => SchedulePlanner::countActivities($stages), 'excluded' => count($exclude), 'phases' => $phases]);
         });
 
         return response()->json(['data' => ['applied' => true]], 201);

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { getErrorMessage } from '@/lib/api-error'
 import { excludedKeys, proposalDays } from './ai'
 import { planningApi, type AiProposal } from './api'
+import { PhasesOption } from './PhasesOption'
 
 const MIN = 30
 const MAX = 4000
@@ -17,12 +18,13 @@ const MAX = 4000
  * Planejamento com IA (Fase 9): a pessoa descreve a obra, a IA propõe etapas e atividades e só depois da revisão
  * (com caixas para desmarcar) o planejamento é criado. Nada entra sem aprovação.
  */
-export function AiPlanDialog({ uuid, onClose, onDone }: { uuid: string; onClose: () => void; onDone: () => void }) {
+export function AiPlanDialog({ uuid, hasPhases, onClose, onDone }: { uuid: string; hasPhases: boolean; onClose: () => void; onDone: () => void }) {
   const { notify } = useToast()
   const [description, setDescription] = useState('')
   const [days, setDays] = useState('')
   const [proposal, setProposal] = useState<AiProposal | null>(null)
   const [kept, setKept] = useState<Set<string>>(new Set())
+  const [phases, setPhases] = useState(true)
 
   const propose = useMutation({
     mutationFn: () => planningApi.aiPropose(uuid, { description: description.trim(), ...(days.trim() ? { target_days: Number(days) } : {}) }),
@@ -32,7 +34,7 @@ export function AiPlanDialog({ uuid, onClose, onDone }: { uuid: string; onClose:
     },
   })
   const apply = useMutation({
-    mutationFn: () => planningApi.aiApply(uuid, proposal!.uuid, excludedKeys(proposal!, kept)),
+    mutationFn: () => planningApi.aiApply(uuid, proposal!.uuid, excludedKeys(proposal!, kept), !hasPhases && phases),
     onSuccess: () => (notify('success', 'Planejamento criado a partir da proposta.'), onDone()),
   })
   const discard = useMutation({
@@ -103,6 +105,7 @@ export function AiPlanDialog({ uuid, onClose, onDone }: { uuid: string; onClose:
             </Alert>
           )}
           <p className="text-muted-foreground text-xs">Soma das durações marcadas: {proposalDays(proposal, kept)} dias (as atividades em paralelo reduzem o prazo final). Início em {proposal.start_date.split('-').reverse().join('/')}.</p>
+          {!hasPhases && <PhasesOption checked={phases} onChange={setPhases} />}
           <ul className="flex flex-col gap-3">
             {proposal.stages.map((stage) => {
               const keys = stage.activities.map((a) => a.key)

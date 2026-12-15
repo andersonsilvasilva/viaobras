@@ -314,3 +314,41 @@ it('importação reconhece a unidade cadastrada por código, nome ou apelido; de
     expect(array_column(array_column($prev, 'task'), 'unit'))->toBe(['UN', 'M3', 'M3', 'saco'])
         ->and($prev[3]['warnings'][0])->toContain('Unidade "saco" não cadastrada');
 });
+
+it('fases da obra: etapas de primeiro nível viram fases (orçamento e planilha) só se pedido e só se a obra ainda não tem fases', function () {
+    $fases = fn () => $this->b->get("/api/v1/projects/{$this->obra}")->assertOk()->json('data.phases');
+
+    // planilha SEM pedir: nenhuma fase
+    $rows = [
+        ['A' => 'Etapa', 'B' => '1', 'C' => 'DEMO Fundação', 'D' => '02/03/2026', 'E' => '06/03/2026'],
+        ['A' => 'Etapa', 'B' => '1.1', 'C' => 'DEMO Escavação', 'D' => '02/03/2026', 'E' => '03/03/2026'],
+        ['A' => 'Etapa', 'B' => '2', 'C' => 'DEMO Estrutura', 'D' => '09/03/2026', 'E' => '13/03/2026'],
+    ];
+    $this->b->request('POST', "{$this->url}/import", ['file' => planilhaPlanejamento($rows)])->assertCreated()->assertJsonMissingPath('data.import.phases_created');
+    expect($fases())->toBeEmpty();
+
+    // recomeça pedindo as fases: só as etapas de primeiro nível, com as datas do cronograma
+    $this->b->delete($this->url)->assertNoContent();
+    $this->b->request('POST', "{$this->url}/import", ['file' => planilhaPlanejamento($rows), 'create_phases' => '1'])->assertCreated()->assertJsonPath('data.import.phases_created', 2);
+    $lista = $fases();
+    expect(collect($lista)->pluck('name')->all())->toBe(['DEMO Fundação', 'DEMO Estrutura'])
+        ->and($lista[0])->toMatchArray(['planned_start' => '2026-03-02', 'planned_end' => '2026-03-03']) // a etapa cobre as filhas
+        ->and($lista[1])->toMatchArray(['planned_start' => '2026-03-09']);
+
+    // obra que já tem fases: nada é criado nem apagado
+    $this->b->delete($this->url)->assertNoContent();
+    $this->b->request('POST', "{$this->url}/import", ['file' => planilhaPlanejamento($rows), 'create_phases' => '1'])->assertCreated()->assertJsonPath('data.import.phases_created', 0);
+    expect($fases())->toHaveCount(2);
+});
+
+it('fases da obra: o planejamento do orçamento aprovado também cria as fases quando pedido', function () {
+    $orc = $this->b->post('/api/v1/budgets', ['company_uuid' => $this->co, 'project_uuid' => $this->obra, 'title' => 'DEMO', 'mode' => 'manual'])->json('data.uuid');
+    $base = "/api/v1/budgets/{$orc}/versions/1";
+    $g = $this->b->post("{$base}/groups", ['code' => '1', 'name' => 'DEMO Infraestrutura'])->json('data.id');
+    $this->b->post("{$base}/items", ['group_id' => $g, 'code' => '1.1', 'description' => 'DEMO Estaca', 'unit_code' => 'm', 'quantity' => '10', 'unit_cost' => '80'])->assertCreated();
+    $this->b->post("/api/v1/budgets/{$orc}/workflow/submit")->assertOk();
+    $this->b->post("/api/v1/budgets/{$orc}/workflow/approve")->assertOk();
+
+    $this->b->post($this->url, ['origin' => 'budget', 'budget_uuid' => $orc, 'version' => 1, 'create_phases' => true])->assertCreated();
+    expect(collect($this->b->get("/api/v1/projects/{$this->obra}")->json('data.phases'))->pluck('name')->all())->toBe(['DEMO Infraestrutura']);
+});

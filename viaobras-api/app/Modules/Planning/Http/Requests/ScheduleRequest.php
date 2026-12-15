@@ -20,6 +20,7 @@ class ScheduleRequest extends TenantRequest
                 'origin' => ['required', Rule::in(['blank', 'budget'])],
                 'budget_uuid' => ['required_if:origin,budget', 'nullable', 'uuid'],
                 'version' => ['required_if:origin,budget', 'nullable', 'integer', 'min:1'],
+                'create_phases' => ['sometimes', 'boolean'],
             ],
             'schedules.tasks.store', 'schedules.tasks.update' => [
                 'parent_id' => [$creating ? 'nullable' : 'prohibited', 'integer'],
@@ -74,12 +75,14 @@ class ScheduleRequest extends TenantRequest
                 'unit_code' => ['sometimes', 'string', 'max:20'],
                 'unit_cost' => ['sometimes', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
             ],
-            'schedules.import.preview', 'schedules.import' => ['file' => ['required', 'file', 'mimes:xlsx', 'max:5120']],
+            'schedules.import.preview' => ['file' => ['required', 'file', 'mimes:xlsx', 'max:5120']],
+            'schedules.import' => ['file' => ['required', 'file', 'mimes:xlsx', 'max:5120'], 'create_phases' => ['sometimes', 'boolean']],
             'schedules.ai.propose' => [
                 'description' => ['required', 'string', 'min:30', 'max:'.(int) config('viaobras.ai.description_max_chars')],
                 'target_days' => ['nullable', 'integer', 'between:7,3650'],
             ],
             'schedules.ai.apply' => [
+                'create_phases' => ['sometimes', 'boolean'],
                 'exclude' => ['sometimes', 'array', 'max:400'],
                 'exclude.*' => ['string', 'max:20'],
             ],

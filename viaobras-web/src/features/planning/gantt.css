@@ -30,8 +30,8 @@
 }
 
 /* o tema (Willow) redefine as cores no próprio elemento: por isso as variáveis acima valem também nele.
-   O tema e o Gantt ocupam toda a altura da área (60vh, mínimo 24rem). */
-.viaobras-gantt > .wx-willow-theme {
+   O tema (há dois níveis dele, um dentro do outro) e o Gantt ocupam toda a altura da área (60vh, mínimo 24rem); se o de dentro crescer com as linhas, a barra de rolagem horizontal vai para o fim da lista. */
+.viaobras-gantt .wx-willow-theme {
     height: 100%;
 }
 

@@ -19,6 +19,7 @@ import { formatCurrency, formatDateOrDash } from '@/utils/format'
 import { fromGanttLink, isoWeek, planningApi, toGanttLink, toGanttTasks, toYmd, type ImportPreview, type PlanData, type PlanItem, type PlanTask } from './api'
 import { AiPlanDialog } from './AiPlanDialog'
 import { PeriodNotice } from './PeriodNotice'
+import { PhasesOption } from './PhasesOption'
 import { TaskDialog } from './TaskDialog'
 import { AddItemDialog, type AddMode } from './costs/AddItemDialog'
 import { ExportMenu } from './costs/ExportMenu'
@@ -85,11 +86,12 @@ const CELL: Record<Zoom, number> = { day: 44, week: 160, month: 130 }
  * pelas dependências e caminho crítico (D-P66/D-P67). O Gantt (SVAR, MIT — D-P69) só desenha e captura as ações
  * (arrastar barra, ligar atividades, abrir edição), que viram chamadas à API.
  */
-export function PlanningTab({ project, canEditProject, onOpenCalendar }: { project: { uuid: string; code?: string | null; start_date: string | null; expected_end_date: string | null }; canEditProject: boolean; onOpenCalendar: () => void }) {
+export function PlanningTab({ project, canEditProject, onOpenCalendar }: { project: { uuid: string; code?: string | null; start_date: string | null; expected_end_date: string | null; phases?: unknown[] }; canEditProject: boolean; onOpenCalendar: () => void }) {
   const { can } = useAuth()
   const { notify } = useToast()
   const client = useQueryClient()
   const uuid = project.uuid
+  const hasPhases = (project.phases?.length ?? 0) > 0
   const [pref, setPrefState] = useState(() => readPref(uuid))
   const [compare, setCompare] = useState<number | null>(null)
   const [editing, setEditing] = useState<{ task?: PlanTask; parentId?: number | null; kind?: PlanTask['kind'] } | null>(null)
@@ -144,7 +146,7 @@ export function PlanningTab({ project, canEditProject, onOpenCalendar }: { proje
   if (!can('schedules.view')) return <EmptyState title="Sem acesso ao planejamento" description="Peça a permissão de consulta do planejamento ao administrador." />
   if (query.isPending) return <LoadingState />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
-  if (!plan!.schedule) return <StartPanel uuid={uuid} canEdit={canEdit} onCreated={apply} />
+  if (!plan!.schedule) return <StartPanel uuid={uuid} canEdit={canEdit} hasPhases={hasPhases} onCreated={apply} />
 
   const tasks = plan!.tasks ?? []
   const summary = plan!.summary!
@@ -361,8 +363,9 @@ export function PlanningTab({ project, canEditProject, onOpenCalendar }: { proje
       {importing && (
         <ImportDialog
           uuid={uuid}
+          hasPhases={hasPhases}
           onClose={() => setImporting(false)}
-          onDone={(d) => (apply(d), setImporting(false))}
+          onDone={(d) => (client.invalidateQueries({ queryKey: ['project', uuid] }), apply(d), setImporting(false))}
         />
       )}
       {editing && (
@@ -870,8 +873,10 @@ function clampRange(start: string, end: string): [string, string] {
 
 // ------------------------------------------------------------------ criação (D-P68)
 
-function StartPanel({ uuid, canEdit, onCreated }: { uuid: string; canEdit: boolean; onCreated: (d: PlanData) => void }) {
+function StartPanel({ uuid, canEdit, hasPhases, onCreated }: { uuid: string; canEdit: boolean; hasPhases: boolean; onCreated: (d: PlanData) => void }) {
   const { notify } = useToast()
+  const client = useQueryClient()
+  const created = (d: PlanData) => (client.invalidateQueries({ queryKey: ['project', uuid] }), onCreated(d))
   const [dialog, setDialog] = useState<'budget' | 'import' | 'ai' | null>(null)
   const ai = useQuery({ queryKey: ['planning', uuid, 'ai'], queryFn: () => planningApi.aiStatus(uuid), enabled: canEdit })
   const blank = useMutation({ mutationFn: () => planningApi.create(uuid, { origin: 'blank' }), onSuccess: (d) => (onCreated(d), notify('success', 'Planejamento criado.')), onError: (e) => notify('error', getErrorMessage(e)) })
@@ -896,9 +901,9 @@ function StartPanel({ uuid, canEdit, onCreated }: { uuid: string; canEdit: boole
           />
         </div>
       )}
-      {dialog === 'budget' && <BudgetDialog uuid={uuid} onClose={() => setDialog(null)} onCreated={(d) => (onCreated(d), setDialog(null), notify('success', 'Planejamento criado a partir do orçamento.'))} />}
-      {dialog === 'ai' && <AiPlanDialog uuid={uuid} onClose={() => setDialog(null)} onDone={() => planningApi.get(uuid).then((d) => (onCreated(d), setDialog(null)))} />}
-      {dialog === 'import' && <ImportDialog uuid={uuid} onClose={() => setDialog(null)} onDone={(d) => (onCreated(d), setDialog(null))} />}
+      {dialog === 'budget' && <BudgetDialog uuid={uuid} hasPhases={hasPhases} onClose={() => setDialog(null)} onCreated={(d) => (created(d), setDialog(null), notify('success', 'Planejamento criado a partir do orçamento.'))} />}
+      {dialog === 'ai' && <AiPlanDialog uuid={uuid} hasPhases={hasPhases} onClose={() => setDialog(null)} onDone={() => planningApi.get(uuid).then((d) => (created(d), setDialog(null)))} />}
+      {dialog === 'import' && <ImportDialog uuid={uuid} hasPhases={hasPhases} onClose={() => setDialog(null)} onDone={(d) => (created(d), setDialog(null))} />}
     </div>
   )
 }
@@ -920,12 +925,13 @@ function Option({ icon: Icon, title, text, onClick, disabled }: { icon: typeof P
   )
 }
 
-function BudgetDialog({ uuid, onClose, onCreated }: { uuid: string; onClose: () => void; onCreated: (d: PlanData) => void }) {
+function BudgetDialog({ uuid, hasPhases, onClose, onCreated }: { uuid: string; hasPhases: boolean; onClose: () => void; onCreated: (d: PlanData) => void }) {
+  const [phases, setPhases] = useState(true)
   const budgets = useQuery({ queryKey: ['budgets', 'approved', uuid], queryFn: () => budgetsApi.list({ project_uuid: uuid, status: 'approved', per_page: 100 }) })
   const options = (budgets.data?.data ?? []).filter((b) => b.current_version?.status === 'approved')
   const [selected, setSelected] = useState('')
   const chosen = options.find((b) => b.uuid === selected)
-  const run = useMutation({ mutationFn: () => planningApi.create(uuid, { origin: 'budget', budget_uuid: chosen!.uuid, version: chosen!.current_version!.number }), onSuccess: onCreated })
+  const run = useMutation({ mutationFn: () => planningApi.create(uuid, { origin: 'budget', budget_uuid: chosen!.uuid, version: chosen!.current_version!.number, create_phases: !hasPhases && phases }), onSuccess: onCreated })
   return (
     <Modal
       open
@@ -965,18 +971,24 @@ function BudgetDialog({ uuid, onClose, onCreated }: { uuid: string; onClose: () 
           </SelectInput>
         </FormField>
       )}
+      {!hasPhases && options.length > 0 && (
+        <div className="mt-4">
+          <PhasesOption checked={phases} onChange={setPhases} />
+        </div>
+      )}
     </Modal>
   )
 }
 
-function ImportDialog({ uuid, onClose, onDone }: { uuid: string; onClose: () => void; onDone: (d: PlanData) => void }) {
+function ImportDialog({ uuid, hasPhases, onClose, onDone }: { uuid: string; hasPhases: boolean; onClose: () => void; onDone: (d: PlanData) => void }) {
   const { notify } = useToast()
+  const [phases, setPhases] = useState(true)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const check = useMutation({ mutationFn: (f: File) => planningApi.importPreview(uuid, f), onSuccess: setPreview })
   const run = useMutation({
     mutationFn: async () => {
-      await planningApi.importFile(uuid, file!)
+      await planningApi.importFile(uuid, file!, !hasPhases && phases)
       return planningApi.get(uuid)
     },
     onSuccess: (d) => (notify('success', 'Planejamento importado.'), onDone(d)),
@@ -1022,6 +1034,11 @@ function ImportDialog({ uuid, onClose, onDone }: { uuid: string; onClose: () => 
           <Download className="size-3.5" /> Baixar a planilha-modelo
         </a>
       </div>
+      {!hasPhases && (
+        <div className="mb-3">
+          <PhasesOption checked={phases} onChange={setPhases} />
+        </div>
+      )}
       {check.isPending && <LoadingState label="Lendo a planilha…" />}
       {preview && (
         <>

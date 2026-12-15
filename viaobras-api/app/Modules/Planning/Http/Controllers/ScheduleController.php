@@ -59,7 +59,10 @@ class ScheduleController extends Controller
                 throw ApiException::notFound();
             }
             $version = BudgetVersion::query()->where('budget_id', $budget->id)->where('version_number', $request->validated('version'))->firstOrFail();
-            $this->schedules->createFromBudget($project, $version, $request->user());
+            $schedule = $this->schedules->createFromBudget($project, $version, $request->user());
+            if ($request->boolean('create_phases')) {
+                $this->schedules->createPhases($project, $schedule, $request->user());
+            }
         } else {
             $this->schedules->createBlank($project, $request->user());
         }
@@ -233,6 +236,9 @@ class ScheduleController extends Controller
         $project = $this->project($request, $uuid, 'edit');
         $file = $request->file('file');
         $summary = $importer->import($file->getRealPath(), $file->getClientOriginalName(), $project, $request->user());
+        if ($request->boolean('create_phases')) {
+            $summary['phases_created'] = $this->schedules->createPhases($project, $this->schedule($project), $request->user());
+        }
 
         return response()->json(['data' => ['import' => $summary]], 201);
     }

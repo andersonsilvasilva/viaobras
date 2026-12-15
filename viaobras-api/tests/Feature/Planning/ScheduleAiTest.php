@@ -275,3 +275,27 @@ it('acesso: quem só consulta não gera nem aprova, e outra organização não a
     $this->b->post("{$this->url}/ai/proposals/{$sug}/apply")->assertNotFound();
     $this->b->post("{$this->url}/ai/proposals", ['description' => AI_DESC])->assertNotFound();
 });
+
+it('fases da obra: com o pedido, as etapas aprovadas viram fases; sem fases novas se a obra já tem', function () {
+    iaConfigurar($this);
+    $fases = fn () => collect($this->b->get("/api/v1/projects/{$this->obra}")->assertOk()->json('data.phases'))->pluck('name')->all();
+
+    $sug = iaPropor($this)->assertCreated()->json('data.uuid');
+    $this->b->post("{$this->url}/ai/proposals/{$sug}/apply", ['create_phases' => true, 'exclude' => ['2']])->assertCreated(); // sem a etapa Alvenaria
+    expect($fases())->toBe(['Fundação', 'Cobertura'])
+        ->and(AuditLog::query()->where('event', AuditEvent::AI_SCHEDULE_APPLIED)->first()->metadata['phases'])->toBe(2);
+
+    // recomeça: a obra já tem fases, nada é duplicado
+    $this->b->delete($this->url)->assertNoContent();
+    $sug = iaPropor($this)->assertCreated()->json('data.uuid');
+    $this->b->post("{$this->url}/ai/proposals/{$sug}/apply", ['create_phases' => true])->assertCreated();
+    expect($fases())->toBe(['Fundação', 'Cobertura']);
+
+    // sem pedir: nenhuma fase
+    $outra = $this->b->post('/api/v1/projects', ['company_uuid' => DB::table('companies')->value('uuid'), 'name' => 'DEMO Outra', 'start_date' => '2026-03-02'])->assertCreated()->json('data.uuid');
+    $url = "/api/v1/projects/{$outra}/schedule";
+    iaFake(['api.anthropic.com/v1/messages' => Http::response(iaResposta())]);
+    $sug = $this->b->post("{$url}/ai/proposals", ['description' => AI_DESC])->assertCreated()->json('data.uuid');
+    $this->b->post("{$url}/ai/proposals/{$sug}/apply")->assertCreated();
+    expect($this->b->get("/api/v1/projects/{$outra}")->json('data.phases'))->toBeEmpty();
+});

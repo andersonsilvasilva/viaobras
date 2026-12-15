@@ -161,6 +161,31 @@ final class ScheduleService
         });
     }
 
+    /**
+     * Fases da obra a partir das etapas de primeiro nível do planejamento (cadastro separado, Fase 3). Só quando a obra
+     * ainda não tem nenhuma fase: o que a pessoa cadastrou nunca é apagado nem duplicado. Depois de criadas, as fases
+     * não acompanham mais o planejamento.
+     *
+     * @return int quantidade de fases criadas
+     */
+    public function createPhases(Project $project, Schedule $schedule, User $actor): int
+    {
+        return DB::transaction(function () use ($project, $schedule, $actor) {
+            if ($project->phases()->exists()) {
+                return 0;
+            }
+            $roots = ScheduleTask::query()->where('schedule_id', $schedule->id)->whereNull('parent_id')->orderBy('sort_order')->orderBy('id')->get();
+            foreach ($roots as $i => $task) {
+                $this->registry->create($project->phases()->make(), [
+                    'name' => Str::limit($task->name, 150, ''), 'sort_order' => $i + 1,
+                    'planned_start' => $task->planned_start->toDateString(), 'planned_end' => $task->planned_end->toDateString(),
+                ], $actor);
+            }
+
+            return $roots->count();
+        });
+    }
+
     /** "Deletar tudo": apaga o planejamento (atividade com avanço registrado impede — histórico preservado). */
     public function delete(Schedule $schedule, User $actor): void
     {
