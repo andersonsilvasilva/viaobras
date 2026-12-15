@@ -3,6 +3,7 @@
 use App\Modules\Tenancy\TenantContext;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Support\Browser;
+use Tests\Support\Concerns;
 use Tests\Support\Scenario;
 
 /* Relatório de efetivos a partir do RDO: diárias, horas, hora extra, valores, permissões e isolamento. Dados "DEMO". */
@@ -241,4 +242,17 @@ it('conta as faltas do mês, desconta do salário e paga a diária da abonada', 
         ->assertJsonPath('data.employees.0.salary_discount', '200.00')
         ->assertJsonPath('data.employees.0.diary_excused', '150.00')
         ->assertJsonPath('data.employees.0.diary_total', '300.00');
+});
+
+it('hr.attendance deixa lançar a presença do dia sem abrir salários nem pagamentos', function () {
+    workedDay($this, '2026-12-02', '8', submit: false);
+    Concerns::role($this->A, 'demo-encarregado', ['tenant.view', 'projects.view', 'hr.attendance']);
+    $foreman = new Browser($this);
+    $foreman->login(Scenario::member($this->A, 'demo-encarregado')->email)->assertOk();
+
+    $day = $foreman->get('/api/v1/hr/attendance?date=2026-12-02')->assertOk()->json('data.0');
+    expect($day)->not->toHaveKey('daily_rate');
+    $foreman->put('/api/v1/hr/attendance', ['employee_uuid' => $this->employee, 'date' => '2026-12-03', 'note' => 'DEMO ok'])->assertOk();
+    $foreman->get('/api/v1/hr/timesheet?from=2026-12-01&to=2026-12-31')->assertForbidden();
+    $foreman->get('/api/v1/hr/payments')->assertForbidden();
 });

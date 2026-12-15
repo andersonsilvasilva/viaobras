@@ -190,6 +190,24 @@ it('segue o acesso por obra; saldo e extrato só para quem vê todas as obras', 
         'description' => 'DEMO', 'amount' => '1', 'due_date' => '2026-12-10'])->assertForbidden();
 });
 
+it('finance.all dá o financeiro de todas as obras sem permitir editar as obras', function () {
+    $mine = $this->b->post('/api/v1/projects', ['company_uuid' => $this->co, 'name' => 'DEMO Primeira', 'start_date' => '2026-03-02'])->json('data.uuid');
+    $other = $this->b->post('/api/v1/projects', ['company_uuid' => $this->co, 'name' => 'DEMO Segunda', 'start_date' => '2026-03-02'])->json('data.uuid');
+    payable($this, ['project_uuid' => $mine, 'description' => 'DEMO um']);
+    $second = payable($this, ['project_uuid' => $other, 'description' => 'DEMO dois']);
+    Concerns::role($this->A, 'demo-financeiro', ['finance.view', 'finance.manage', 'finance.pay', 'finance.all', 'projects.view']);
+    $user = Scenario::member($this->A, 'demo-financeiro');
+    $browser = new Browser($this);
+    $browser->login($user->email)->assertOk();
+
+    expect($user->can('projects.manage'))->toBeFalse();
+    $browser->get('/api/v1/finance/payables')->assertOk()->assertJsonCount(2, 'data');
+    $browser->get("/api/v1/finance/payables/{$second['uuid']}")->assertOk()->assertJsonPath('data.abilities.settle', true);
+    $browser->get('/api/v1/finance/accounts')->assertOk()->assertJsonPath('data.0.balance', '1000.00');
+    $browser->get('/api/v1/finance/transactions')->assertOk();
+    $browser->post('/api/v1/projects', ['company_uuid' => $this->co, 'name' => 'DEMO Nova', 'start_date' => '2026-03-02'])->assertForbidden();
+});
+
 it('o papel Membro não vê o Financeiro e cada ação exige a própria permissão', function () {
     $title = payable($this);
     $member = new Browser($this);

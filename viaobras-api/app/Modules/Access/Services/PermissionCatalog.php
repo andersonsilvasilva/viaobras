@@ -83,9 +83,13 @@ final class PermissionCatalog
         'finance.view' => 'finance',
         'finance.manage' => 'finance',
         'finance.pay' => 'finance',
+        // financeiro de TODAS as obras sem precisar poder editar todas as obras (papel Financeiro)
+        'finance.all' => 'finance',
         // RH (valores de diária e hora extra são dados salariais: só o administrador por padrão)
         'hr.view' => 'hr',
         'hr.manage' => 'hr',
+        // lançar a presença do dia (controle diário) sem ver salários, diárias nem dados bancários (papel Encarregado)
+        'hr.attendance' => 'hr',
     ];
 
     public const ADMIN_ROLE = 'admin';
@@ -125,6 +129,31 @@ final class PermissionCatalog
                 // Fase 6C: RDO (consulta)
                 'diary.view'],
             'viewer' => ['tenant.view'],
+        ];
+    }
+
+    /**
+     * Papéis de função criados (editáveis, NÃO de sistema) em cada organização NOVA. Organizações existentes não mudam
+     * sozinhas: o administrador cria o papel pelos modelos da tela Membros (lista espelhada em
+     * viaobras-web/src/features/members/permissions.ts, ROLE_TEMPLATES).
+     *
+     * @return array<string, list<string>>
+     */
+    public static function starterRoles(): array
+    {
+        $consult = self::systemRoles()['member'];
+
+        return [
+            'Engenheiro de obra' => array_values(array_unique([...$consult, 'budgets.manage', 'schedules.manage', 'measurements.manage',
+                'diary.manage', 'diary.approve', 'supplies.request', 'supplies.approve', 'documents.manage'])),
+            'Encarregado' => ['tenant.view', 'units.view', 'equipment.view', 'documents.view', 'projects.view', 'schedules.view',
+                'supplies.view', 'supplies.request', 'stock.view', 'diary.view', 'diary.manage', 'hr.attendance'],
+            'Financeiro' => ['tenant.view', 'units.view', 'companies.view', 'customers.view', 'suppliers.view', 'documents.view', 'projects.view',
+                'budgets.view', 'contracts.view', 'measurements.view', 'finance.view', 'finance.manage', 'finance.pay', 'finance.all'],
+            'RH' => ['tenant.view', 'units.view', 'companies.view', 'documents.view', 'documents.manage', 'equipment.view', 'projects.view',
+                'employees.view', 'employees.manage', 'hr.view', 'hr.manage', 'hr.attendance'],
+            'Compras' => array_values(array_unique([...$consult, 'suppliers.manage', 'supplies.quote', 'supplies.order'])),
+            'Almoxarife' => array_values(array_unique([...$consult, 'supplies.receive', 'stock.manage'])),
         ];
     }
 

@@ -43,7 +43,7 @@ function base(array $extra = []): array
 }
 
 // ---------------------------------------------------------------- provisionamento
-it('cria tenant, administrador, papéis de sistema e vínculo, audita tudo e o admin consegue entrar', function () {
+it('cria tenant, administrador, papéis de sistema e de função, vínculo, audita tudo e o admin consegue entrar', function () {
     [$code, $out] = provision(base());
 
     expect($code)->toBe(0)->and($out)->toContain('Tenant "Construtora Horizonte Demo" criado');
@@ -52,8 +52,8 @@ it('cria tenant, administrador, papéis de sistema e vínculo, audita tudo e o a
     $admin = User::query()->where('email', 'admin@horizonte.test')->firstOrFail();
 
     expect($tenant->status->value)->toBe('active')
-        ->and(Role::query()->forTenant($tenant->id)->orderBy('name')->pluck('name')->all())->toBe(['admin', 'member', 'viewer'])
-        ->and(Role::query()->forTenant($tenant->id)->where('is_system', false)->count())->toBe(0)
+        ->and(Role::query()->forTenant($tenant->id)->where('is_system', true)->orderBy('name')->pluck('name')->all())->toBe(['admin', 'member', 'viewer'])
+        ->and(Role::query()->forTenant($tenant->id)->where('is_system', false)->orderBy('name')->pluck('name')->all())->toBe(['Almoxarife', 'Compras', 'Encarregado', 'Engenheiro de obra', 'Financeiro', 'RH'])
         ->and(TenantUser::query()->where('tenant_id', $tenant->id)->where('user_id', $admin->id)->value('membership_status')->value)->toBe('active')
         ->and(DB::table('permissions')->count())->toBe(count(PermissionCatalog::PERMISSIONS));
 
@@ -63,7 +63,7 @@ it('cria tenant, administrador, papéis de sistema e vínculo, audita tudo e o a
 
     $eventos = AuditLog::query()->where('tenant_id', $tenant->id)->pluck('event')->all();
     expect($eventos)->toContain(AuditEvent::TENANT_PROVISIONED, AuditEvent::MEMBERSHIP_CREATED, AuditEvent::ROLE_CREATED, AuditEvent::ROLE_ASSIGNED, AuditEvent::PERMISSION_GRANTED)
-        ->and(collect($eventos)->filter(fn ($e) => $e === AuditEvent::ROLE_CREATED)->count())->toBe(3);
+        ->and(collect($eventos)->filter(fn ($e) => $e === AuditEvent::ROLE_CREATED)->count())->toBe(9);
 
     // a senha gerada (única exibição) permite o login
     $senha = collect(explode("\n", trim($out)))->last();

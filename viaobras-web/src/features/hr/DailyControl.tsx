@@ -30,7 +30,7 @@ const today = () => {
 export function DailyControl({ search }: { search: string }) {
   const { can } = useAuth()
   const client = useQueryClient()
-  const canEdit = can('hr.manage')
+  const canEdit = can('hr.manage') || can('hr.attendance')
   const [date, setDate] = useState(today)
   const [presence, setPresence] = useState<(typeof PRESENCE)[number]['id']>('all')
   const [type, setType] = useState('')

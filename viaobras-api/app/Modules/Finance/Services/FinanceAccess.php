@@ -19,9 +19,21 @@ final class FinanceAccess
 {
     public function __construct(private readonly ProjectAccess $projects) {}
 
+    /** Financeiro de todas as obras: quem edita todas as obras (`projects.manage`) ou tem `finance.all` (papel Financeiro). */
+    public function allProjects(User $user): bool
+    {
+        return $user->can('projects.manage') || $user->can('finance.all');
+    }
+
+    /** Obras que a pessoa pode escolher e ver nos relatórios do Financeiro. */
+    public function projectsFor(User $user): Builder
+    {
+        return $this->allProjects($user) ? Project::query() : $this->projects->visible(Project::query(), $user);
+    }
+
     public function seesWholeOrganization(User $user): bool
     {
-        return $user->can('finance.view') && $user->can('projects.manage');
+        return $user->can('finance.view') && $this->allProjects($user);
     }
 
     /**
@@ -35,7 +47,7 @@ final class FinanceAccess
         if (! $user->can('finance.view')) {
             return $query->whereRaw('1 = 0');
         }
-        if ($user->can('projects.manage')) {
+        if ($this->allProjects($user)) {
             return $query;
         }
         $column = $query->getModel()->getTable().'.project_id';
@@ -46,13 +58,13 @@ final class FinanceAccess
 
     public function canView(User $user, AccountTitle $title): bool
     {
-        return $user->can('finance.view') && $this->onProject($user, $title->project_id, 'view');
+        return $user->can('finance.view') && ($this->allProjects($user) || $this->onProject($user, $title->project_id, 'view'));
     }
 
     /** Lançar, editar e cancelar (`finance.manage`) ou baixar e estornar (`finance.pay`) num título desta obra. */
     public function canAct(User $user, string $permission, ?int $projectId): bool
     {
-        return $user->can('finance.view') && $user->can($permission) && $this->onProject($user, $projectId, 'edit');
+        return $user->can('finance.view') && $user->can($permission) && ($this->allProjects($user) || $this->onProject($user, $projectId, 'edit'));
     }
 
     private function onProject(User $user, ?int $projectId, string $level): bool

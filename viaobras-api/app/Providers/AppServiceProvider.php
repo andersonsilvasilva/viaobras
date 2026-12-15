@@ -136,6 +136,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -162,6 +163,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // RH: o controle diário de presença não mostra valores; quem lança presença (`hr.attendance`) não precisa de `hr.*`
+        Gate::define('hr-attendance-view', fn (User $user) => $user->can('hr.attendance') || $user->can('hr.view'));
+        Gate::define('hr-attendance-save', fn (User $user) => $user->can('hr.attendance') || $user->can('hr.manage'));
+
         // OBRIGATÓRIO (D-19): model_type/tokenable_type = 'user' satisfaz os CHECK das tabelas de acesso.
         // enforceMorphMap faz qualquer classe fora do mapa lançar erro em vez de gravar o nome completo.
         Relation::enforceMorphMap([

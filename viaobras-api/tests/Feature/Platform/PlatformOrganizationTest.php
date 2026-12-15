@@ -77,7 +77,7 @@ it('cria a organização com o plano, envia o convite e o convidado entra como a
 
     Mail::assertSent(InvitationMail::class, fn (InvitationMail $m) => $m->hasTo('dono@nova.test') && $m->tenantName === 'DEMO Construtora Nova');
     $tenant = Tenant::query()->where('name', 'DEMO Construtora Nova')->firstOrFail();
-    expect(Role::query()->forTenant($tenant->id)->pluck('name')->sort()->values()->all())->toBe(['admin', 'member', 'viewer'])
+    expect(Role::query()->forTenant($tenant->id)->where('is_system', true)->pluck('name')->sort()->values()->all())->toBe(['admin', 'member', 'viewer'])
         ->and(TenantUser::query()->where('tenant_id', $tenant->id)->count())->toBe(0);
 
     $this->postJson('/api/v1/invitations/accept', aceiteDoConvite(Mail::sent(InvitationMail::class)->last()->token))->assertCreated();

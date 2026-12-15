@@ -55,6 +55,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { name: 'finance.view', label: 'Consultar', hint: 'Saldos, extrato e fluxo de caixa também exigem ver todas as obras.' },
       { name: 'finance.manage', label: 'Lançar, editar e cancelar' },
       { name: 'finance.pay', label: 'Baixar e estornar' },
+      { name: 'finance.all', label: 'Ver o financeiro de todas as obras', hint: 'Para o papel Financeiro: não precisa poder editar todas as obras.' },
     ],
   },
   {
@@ -91,6 +92,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     items: [
       { name: 'hr.view', label: 'Consultar', hint: 'Mostra salários, diárias, dados bancários e o relatório de efetivos.' },
       { name: 'hr.manage', label: 'Alterar salários e dados bancários' },
+      { name: 'hr.attendance', label: 'Lançar a presença do dia', hint: 'Controle diário sem ver salários, diárias nem dados bancários (Encarregado).' },
     ],
   },
   {
@@ -123,7 +125,8 @@ export function requiredBy(name: string): string[] {
   const [module = '', action = ''] = name.split('.')
   const required: string[] = []
   const view = `${module}.view`
-  if (action !== 'view' && ALL_PERMISSIONS.includes(view)) required.push(view)
+  // hr.attendance NÃO exige hr.view: a presença do dia não mostra valores
+  if (action !== 'view' && name !== 'hr.attendance' && ALL_PERMISSIONS.includes(view)) required.push(view)
   if (name === 'tenant.update') required.push('tenant.view')
   if (name === 'members.invite' || name === 'roles.manage') required.push('members.view', 'roles.view') // as telas precisam das duas listas
   return [...new Set(required)]
@@ -162,9 +165,38 @@ export const ROLE_TEMPLATES: { id: string; name: string; description: string; pe
   { id: 'budgeting', name: 'Orçamentista', description: 'Consulta, mais criar e editar orçamentos.', permissions: [...CONSULTATION, 'budgets.manage'] },
   {
     id: 'engineering',
-    name: 'Engenharia de obra',
-    description: 'Consulta, mais orçamentos, planejamento, diário de obra e solicitação de materiais.',
-    permissions: [...CONSULTATION, 'budgets.manage', 'schedules.manage', 'diary.manage', 'supplies.request'],
+    name: 'Engenheiro de obra',
+    description: 'Consulta, mais orçamentos, planejamento, medições, diário (e aprovação) e materiais. Sem RH nem Financeiro.',
+    permissions: [...CONSULTATION, 'budgets.manage', 'schedules.manage', 'measurements.manage', 'diary.manage', 'diary.approve', 'supplies.request', 'supplies.approve', 'documents.manage'],
   },
-  { id: 'purchasing', name: 'Compras', description: 'Consulta, mais aprovar solicitações, cotar, fazer pedidos e receber material.', permissions: [...CONSULTATION, 'supplies.approve', 'supplies.quote', 'supplies.order', 'supplies.receive'] },
+  {
+    id: 'foreman',
+    name: 'Encarregado',
+    description: 'Diário de obra, pedidos de material e presença do dia. Não vê valores.',
+    permissions: ['tenant.view', 'units.view', 'equipment.view', 'documents.view', 'projects.view', 'schedules.view', 'supplies.view', 'supplies.request', 'stock.view', 'diary.view', 'diary.manage', 'hr.attendance'],
+  },
+  {
+    id: 'finance',
+    name: 'Financeiro',
+    description: 'Contas a pagar e receber de todas as obras, com baixa e estorno.',
+    permissions: ['tenant.view', 'units.view', 'companies.view', 'customers.view', 'suppliers.view', 'documents.view', 'projects.view', 'budgets.view', 'contracts.view', 'measurements.view', 'finance.view', 'finance.manage', 'finance.pay', 'finance.all'],
+  },
+  {
+    id: 'hr',
+    name: 'RH',
+    description: 'Funcionários, salários, pagamentos, documentos e presença.',
+    permissions: ['tenant.view', 'units.view', 'companies.view', 'documents.view', 'documents.manage', 'equipment.view', 'projects.view', 'employees.view', 'employees.manage', 'hr.view', 'hr.manage', 'hr.attendance'],
+  },
+  {
+    id: 'purchasing',
+    name: 'Compras',
+    description: 'Consulta, mais fornecedores, cotações e pedidos de compra.',
+    permissions: [...CONSULTATION, 'suppliers.manage', 'supplies.quote', 'supplies.order'],
+  },
+  {
+    id: 'storekeeper',
+    name: 'Almoxarife',
+    description: 'Consulta, mais recebimento de material e movimentos de estoque.',
+    permissions: [...CONSULTATION, 'supplies.receive', 'stock.manage'],
+  },
 ]

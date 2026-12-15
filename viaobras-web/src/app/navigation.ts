@@ -93,6 +93,7 @@ export const navigation: NavNode[] = [
       { label: 'Pagamentos', path: '/rh/pagamentos', permission: 'hr.view' },
       { label: 'Documentos', path: '/rh/documentos', permission: 'hr.view' },
       { label: 'Relatório de efetivos', path: '/rh/efetivos', permission: 'hr.view' },
+      { label: 'Presença do dia', path: '/rh/presenca', permission: 'hr.attendance' },
       { label: 'EPI', path: '/rh/epi', permission: 'employees.view' },
       { label: 'Justificativas de ausência', path: '/rh/justificativas', permission: 'employees.view' },
     ],

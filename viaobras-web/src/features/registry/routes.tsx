@@ -10,6 +10,7 @@ import { DocumentsPage } from '@/features/hr/DocumentsPage'
 import { FolderPage } from '@/features/hr/FolderPage'
 import { NewPaymentPage } from '@/features/hr/NewPaymentPage'
 import { PaymentsPage } from '@/features/hr/PaymentsPage'
+import { AttendancePage } from '@/features/hr/AttendancePage'
 import { TimesheetPage } from '@/features/hr/TimesheetPage'
 import { AbsenceReasonsPage, CompaniesPage, EpiPage, CustomersPage, DepartmentsPage, EmployeesPage, EquipmentPage, GroupsPage, JobTitlesPage, SuppliersPage, UnitsPage } from './pages'
 
@@ -45,6 +46,7 @@ export const registryRoutes: RouteObject[] = [
   p('hr.view', 'rh/documentos', <DocumentsPage />),
   p('hr.view', 'rh/documentos/:uuid', <FolderPage />),
   p('hr.view', 'rh/efetivos', <TimesheetPage />),
+  p('hr.attendance', 'rh/presenca', <AttendancePage />),
   p('hr.view', 'rh/pagamentos', <PaymentsPage />),
   p('hr.manage', 'rh/pagamentos/novo', <NewPaymentPage />),
   p('employees.view', 'rh/epi', <EpiPage />),

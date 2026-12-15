@@ -34,7 +34,9 @@ describe('membros — permissões em português', () => {
 
   it('os modelos partem do papel Membro, são coerentes e o de orçamentista não aprova', () => {
     for (const template of ROLE_TEMPLATES) {
-      expect(template.permissions, template.name).toEqual(expect.arrayContaining(memberRole))
+      if (!['foreman', 'finance', 'hr'].includes(template.id)) {
+        expect(template.permissions, template.name).toEqual(expect.arrayContaining(memberRole))
+      }
       for (const p of template.permissions) {
         expect(ALL_PERMISSIONS).toContain(p)
         expect(template.permissions, `${template.name}: ${p}`).toEqual(expect.arrayContaining(requiredBy(p)))
@@ -104,5 +106,13 @@ describe('membros — o que a tela oferece', () => {
     const find = (permission: string) => filterNavigation(navigation, (p) => p === permission).find((n) => n.label === 'Membros')
     expect(find('members.view')).toMatchObject({ path: '/membros' })
     expect(find('projects.view')).toBeUndefined()
+  })
+})
+
+describe('modelos de papel', () => {
+  it('só usam permissões que existem no catálogo', () => {
+    for (const t of ROLE_TEMPLATES) {
+      expect(t.permissions.filter((p) => !ALL_PERMISSIONS.includes(p)), t.name).toEqual([])
+    }
   })
 })

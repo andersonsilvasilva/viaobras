@@ -85,7 +85,7 @@ class RegisterController extends Controller
     {
         $companies = Company::query()->with('addresses')->orderBy('legal_name')->get();
         $companyUuid = $companies->pluck('uuid', 'id');
-        $visibleProjects = $projects->visible(Project::query(), $request->user())->orderBy('code')->get();
+        $visibleProjects = $this->access->projectsFor($request->user())->orderBy('code')->get();
         $projectUuid = $visibleProjects->pluck('uuid', 'id');
         $suppliers = Supplier::query()->where('status', 'active')->orderBy('legal_name')->get();
         $customers = Customer::query()->where('status', 'active')->orderBy('name')->get();

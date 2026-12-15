@@ -8,14 +8,15 @@ use App\Modules\Hr\Http\Controllers\PunchController;
 use Illuminate\Support\Facades\Route;
 
 /*
-| RH. `hr.*` é separado de `employees.*` porque envolve valores pagos.
+| RH. `hr.*` é separado de `employees.*` porque envolve valores pagos. O controle diário de presença (sem valores) também
+| abre com `hr.attendance` (portas `hr-attendance-view` e `hr-attendance-save`, em AppServiceProvider).
 */
 
 Route::middleware(['tenant.required'])->prefix('hr')->name('hr.')->group(function (): void {
     Route::get('timesheet', [HrController::class, 'timesheet'])->middleware('can:hr.view')->name('timesheet');
-    Route::get('attendance', [AttendanceController::class, 'index'])->middleware('can:hr.view')->name('attendance.index');
-    Route::put('attendance', [AttendanceController::class, 'save'])->middleware('can:hr.manage')->name('attendance.save');
-    Route::delete('attendance/{id}', [AttendanceController::class, 'destroy'])->whereNumber('id')->middleware('can:hr.manage')->name('attendance.destroy');
+    Route::get('attendance', [AttendanceController::class, 'index'])->middleware('can:hr-attendance-view')->name('attendance.index');
+    Route::put('attendance', [AttendanceController::class, 'save'])->middleware('can:hr-attendance-save')->name('attendance.save');
+    Route::delete('attendance/{id}', [AttendanceController::class, 'destroy'])->whereNumber('id')->middleware('can:hr-attendance-save')->name('attendance.destroy');
 
     Route::prefix('folders')->name('folders.')->group(function (): void {
         Route::get('/', [FolderController::class, 'index'])->middleware('can:hr.view')->name('index');

@@ -180,7 +180,7 @@ class ManagementReportController extends Controller
                 return $totals->isEmpty() ? null : $this->sum($totals);
             })->filter(fn ($total) => $total !== null);
 
-        $query = $projects->visible(Project::query(), $request->user())->with('company')->orderBy('name');
+        $query = $this->access->projectsFor($request->user())->with('company')->orderBy('name');
         if (! empty($filters['company_uuid'])) {
             $query->where('company_id', Company::query()->where('uuid', $filters['company_uuid'])->value('id') ?? 0);
         }
