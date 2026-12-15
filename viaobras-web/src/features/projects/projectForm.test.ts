@@ -22,13 +22,29 @@ describe('cadastro da obra (A-47)', () => {
     expect(newProjectDefaults).toEqual({ progress: '0', social_charges_regime: 'without_relief' })
   })
 
-  it('localização: endereço completo; se não achar, cai para a cidade; chamada sem cookies', async () => {
-    const spy = vi.fn().mockResolvedValueOnce(Response.json([])).mockResolvedValueOnce(Response.json([{ lat: '-15.6', lon: '-56.1' }]))
+  it('localização: número antes da rua, estado por extenso, sem cookies; o nível diz a precisão', async () => {
+    const spy = vi.fn().mockResolvedValueOnce(Response.json([{ lat: '-15.6', lon: '-56.1', category: 'highway', addresstype: 'road' }]))
     vi.stubGlobal('fetch', spy)
-    expect(await geocodeAddress({ street: 'Rua DEMO', number: '10', city: 'Cuiabá', state: 'MT' })).toEqual({ point: { lat: -15.6, lng: -56.1 }, precise: false })
-    expect(String(spy.mock.calls[0][0])).toContain('nominatim.openstreetmap.org/search?')
-    expect(String(spy.mock.calls[0][0])).toContain('street=Rua+DEMO%2C+10')
+    expect(await geocodeAddress({ street: 'Rua Cinqüenta', number: '250', city: 'Cuiabá', state: 'MT' })).toEqual({ point: { lat: -15.6, lng: -56.1 }, level: 'street', precise: true })
+    const url = String(spy.mock.calls[0][0])
+    expect(url).toContain('nominatim.openstreetmap.org/search?')
+    expect(url).toContain('street=250+Rua+Cinq%C3%BCenta')
+    expect(url).toContain('state=Mato+Grosso')
     expect((spy.mock.calls[0][1] as RequestInit).credentials).toBe('omit')
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json([{ lat: '-15.7', lon: '-56.2', category: 'building', addresstype: 'house' }])))
+    expect((await geocodeAddress({ street: 'Rua DEMO', number: '10', city: 'Cuiabá', state: 'MT' }))?.level).toBe('house')
+  })
+
+  it('localização: tenta a rua sem acento e, por fim, a cidade; falha de rede → nada', async () => {
+    vi.useFakeTimers()
+    const spy = vi.fn().mockImplementation(() => Promise.resolve(Response.json(spy.mock.calls.length >= 4 ? [{ lat: '-15.6', lon: '-56.1', category: 'boundary', addresstype: 'city' }] : [])))
+    vi.stubGlobal('fetch', spy)
+    const done = geocodeAddress({ street: 'Rua Cinqüenta', number: '250', city: 'Cuiabá', state: 'MT' })
+    await vi.runAllTimersAsync()
+    expect(await done).toEqual({ point: { lat: -15.6, lng: -56.1 }, level: 'city', precise: false })
+    expect(spy.mock.calls.some((c) => String(c[0]).includes('street=250+Rua+Cinquenta'))).toBe(true)
+    vi.useRealTimers()
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
     expect(await geocodeAddress({ city: 'Cuiabá', state: 'MT' })).toBeNull()

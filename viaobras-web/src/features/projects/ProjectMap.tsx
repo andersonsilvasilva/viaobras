@@ -51,7 +51,8 @@ export function ProjectMap({ project, canEdit, onSaved }: { project: Project; ca
     const found = await geocodeAddress(address)
     setBusy(false)
     if (!found) return notify('error', 'Endereço não encontrado no mapa. Arraste o pino até o local da obra.')
-    await save([found.point.lat, found.point.lng], found.precise ? 'Obra localizada no mapa.' : 'Localizada pela cidade: arraste o pino até o local exato.')
+    const msg = { house: 'Obra localizada no mapa.', street: 'Localizada na rua (o mapa não tem o número): arraste o pino até o local exato.', city: 'Localizada só pela região (bairro ou cidade): arraste o pino até o local exato.' }[found.level]
+    await save([found.point.lat, found.point.lng], msg)
   }
 
   return (
