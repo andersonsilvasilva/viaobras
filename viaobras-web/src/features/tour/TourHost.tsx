@@ -143,7 +143,7 @@ function TourRunner({ tour, onClose }: { tour: Tour; onClose: (outcome: 'done' |
         role="dialog"
         aria-modal="true"
         aria-labelledby="tour-title"
-        className="bg-card text-card-foreground shadow-overlay fixed z-[301] w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border p-4"
+        className="bg-card text-card-foreground shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_40%,transparent),0_0_24px_4px_color-mix(in_oklab,var(--primary)_30%,transparent),0_12px_32px_rgba(0,0,0,0.35)] fixed z-[301] w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border p-4"
         style={{ top: pos.top, left: pos.left }}
       >
         <div className="flex items-start justify-between gap-2">
