@@ -3,6 +3,7 @@
 use App\Modules\Platform\Http\Middleware\EnsurePlatformAdmin;
 use App\Modules\Shared\Exceptions\ApiExceptionRenderer;
 use App\Modules\Shared\Http\Middleware\RequestId;
+use App\Modules\Tenancy\Http\Middleware\EnforceSubscriptionState;
 use App\Modules\Tenancy\Http\Middleware\EnsureUserActive;
 use App\Modules\Tenancy\Http\Middleware\SetTenantContext;
 use Illuminate\Foundation\Application;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'platform.admin' => EnsurePlatformAdmin::class,
             'user.active' => EnsureUserActive::class,
             'tenant.context' => SetTenantContext::class,
+            'subscription.state' => EnforceSubscriptionState::class,
         ]);
 
         // Autenticado (com ou sem tenant): grupo `auth/*` e seleção de tenant.
@@ -33,7 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->group('authenticated', ['auth:sanctum', 'user.active']);
 
         // Rotas de NEGÓCIO: exigem tenant ativo validado a cada requisição.
-        $middleware->group('tenant.required', ['authenticated', 'tenant.context']);
+        $middleware->group('tenant.required', ['authenticated', 'tenant.context', 'subscription.state']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         ApiExceptionRenderer::register($exceptions);

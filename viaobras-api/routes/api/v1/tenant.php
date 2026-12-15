@@ -5,6 +5,7 @@ use App\Modules\Access\Http\Controllers\MemberController;
 use App\Modules\Access\Http\Controllers\RoleController;
 use App\Modules\Audit\Http\Controllers\AuditLogController;
 use App\Modules\Auth\Http\Controllers\TokenController;
+use App\Modules\Platform\Http\Controllers\AccountSubscriptionController;
 use App\Modules\Tenancy\Http\Controllers\TenantController;
 use App\Modules\Tenancy\Http\Controllers\TenantSettingController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,15 @@ Route::middleware('tenant.required')->group(function (): void {
 
     Route::get('tenant/settings', [TenantSettingController::class, 'index'])->middleware('can:settings.view')->name('tenant.settings.index');
     Route::put('tenant/settings/{key}', [TenantSettingController::class, 'upsert'])->middleware('can:settings.manage')->name('tenant.settings.upsert');
+
+    // Minha assinatura (só o administrador da organização; continua gravável com a organização somente para consulta)
+    Route::prefix('account/subscription')->name('account.subscription.')->middleware('can:tenant.update')->group(function (): void {
+        Route::get('/', [AccountSubscriptionController::class, 'show'])->name('show');
+        Route::middleware('throttle:10,1')->group(function (): void {
+            Route::post('invoices/{uuid}/charges', [AccountSubscriptionController::class, 'charge'])->whereUuid('uuid')->name('charge');
+            Route::post('invoices/{uuid}/send', [AccountSubscriptionController::class, 'send'])->whereUuid('uuid')->name('send');
+        });
+    });
 
     Route::get('tokens', [TokenController::class, 'index'])->middleware('can:tokens.manage')->name('tokens.index');
     Route::post('tokens', [TokenController::class, 'store'])->middleware('can:tokens.manage')->name('tokens.store');

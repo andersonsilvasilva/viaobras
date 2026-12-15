@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\User;
 use App\Modules\Platform\PlatformAdmin;
+use App\Modules\Platform\Services\Billing\AccountBilling;
 use App\Modules\Shared\Exceptions\ApiException;
 use App\Modules\Tenancy\ActiveTenantResolver;
 use App\Modules\Tenancy\TenantContext;
@@ -32,10 +33,12 @@ final class MePayload
 
         $active = null;
         $permissions = null;
+        $billing = null;
 
         try {
             [$tenant] = $this->resolver->resolve($request, $user);
             $active = $this->tenantArray($tenant);
+            $billing = AccountBilling::state((int) $tenant->getKey());
             $permissions = $this->context->run(
                 $tenant,
                 fn () => $user->effectivePermissionNames(),
@@ -50,6 +53,8 @@ final class MePayload
             'tenants' => $memberships->map(fn (TenantUser $m) => $this->tenantArray($m->tenant))->values()->all(),
             'active_tenant' => $active,
             'permissions' => $permissions,
+            // situação de cobrança da organização ativa (aviso de atraso e modo somente consulta); sem valores
+            'billing' => $billing,
             'preferences' => ['menu_order' => $user->menu_order ?? []],
             'is_platform_admin' => ! $this->resolver->isTokenRequest($user) && PlatformAdmin::is($user),
         ];

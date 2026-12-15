@@ -1,3 +1,4 @@
+import type { BillingState } from '@/features/billing/account'
 import { http } from '@/lib/http'
 
 export interface TenantSummary {
@@ -14,6 +15,8 @@ export interface Me {
   active_tenant: TenantSummary | null
   /** Permissões no tenant ativo (null sem tenant ativo). */
   permissions: string[] | null
+  /** Situação de cobrança da organização ativa: aviso de atraso e modo somente consulta. */
+  billing?: BillingState | null
   /** Administrador da plataforma (lista do servidor): independe da organização. */
   is_platform_admin?: boolean
   /** Preferências pessoais, valem em qualquer organização. */

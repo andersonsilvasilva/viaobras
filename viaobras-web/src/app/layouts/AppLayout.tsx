@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary'
+import { SubscriptionBanner } from '@/components/feedback/SubscriptionBanner'
 import { TenantSyncBanner } from '@/components/feedback/TenantSyncBanner'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
+import { TourHost } from '@/features/tour/TourHost'
 import { cn } from '@/lib/utils'
 
 const STORAGE_KEY = 'viaobras:sidebar-collapsed'
@@ -60,6 +62,7 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TenantSyncBanner />
+        <SubscriptionBanner />
         <Topbar onOpenMenu={() => setDrawerOpen(true)} />
         <main id="conteudo" tabIndex={-1} className="flex-1 overflow-y-auto p-4 sm:p-6">
           {/* telas de trabalho da obra (planejamento/Gantt, contratos) usam a largura toda; as demais, o padrão */}
@@ -70,6 +73,7 @@ export function AppLayout() {
           </div>
         </main>
       </div>
+      <TourHost />
     </div>
   )
 }

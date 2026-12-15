@@ -4,6 +4,7 @@ import {
   Calculator,
   ClipboardList,
   Compass,
+  CreditCard,
   FolderPlus,
   HardHat,
   IdCard,
@@ -98,6 +99,7 @@ export const navigation: NavNode[] = [
   },
   { label: 'Membros', path: '/membros', icon: Users, permission: 'members.view' },
   { label: 'Convites', path: '/convites', icon: UserPlus, permission: 'members.view' },
+  { label: 'Minha assinatura', path: '/minha-assinatura', icon: CreditCard, permission: 'tenant.update' },
   // só o administrador da plataforma (D-P113)
   { label: 'Plataforma', icon: Settings, children: [
     { label: 'Organizações', path: '/plataforma/organizacoes', permission: 'platform.admin' },
@@ -125,6 +127,7 @@ export function firstPath(node: NavNode): string | undefined {
 export const routeLabels: Record<string, string> = {
   'primeiros-passos': 'Primeiros passos',
   configuracoes: 'Configurações',
+  'minha-assinatura': 'Minha assinatura',
   rh: 'RH',
   admissao: 'Admissão',
   efetivos: 'Relatório de efetivos',
