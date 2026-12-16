@@ -69,7 +69,14 @@ Crie três verificações em um serviço de sinal de vida (ex.: Healthchecks.io)
 | integridade | 7 dias | 1 dia |
 | cópia no computador | 1 dia | **7 dias** |
 
-Os dois primeiros endereços vão em `/etc/viaobras-backup/config`; o terceiro, em `D:\Backups\ViaObras\config\monitor.txt`.
+Os dois primeiros endereços vão em `/etc/viaobras-backup/config` (`HEARTBEAT_URL` e `HEARTBEAT_CHECK_URL`); o terceiro, em `D:\Backups\ViaObras\config\monitor.txt`. Os endereços valem como senha (quem os conhece pode fingir que o backup rodou): digite-os você mesmo, nunca em conversa.
+
+No servidor, uma linha por endereço (nada aparece na tela):
+```bash
+read -rs -p 'Endereço do monitor do backup: ' U; echo; grep -q '^HEARTBEAT_URL=' /etc/viaobras-backup/config && sed -i "s|^HEARTBEAT_URL=.*|HEARTBEAT_URL=\"$U\"|" /etc/viaobras-backup/config || echo "HEARTBEAT_URL=\"$U\"" >> /etc/viaobras-backup/config; unset U
+read -rs -p 'Endereço do monitor da integridade: ' U; echo; grep -q '^HEARTBEAT_CHECK_URL=' /etc/viaobras-backup/config && sed -i "s|^HEARTBEAT_CHECK_URL=.*|HEARTBEAT_CHECK_URL=\"$U\"|" /etc/viaobras-backup/config || echo "HEARTBEAT_CHECK_URL=\"$U\"" >> /etc/viaobras-backup/config; unset U
+```
+No computador: `& 'D:\Backups\ViaObras\ferramentas\definir-monitor.ps1'` (copie `windows/definir-monitor.ps1` para a pasta `ferramentas`).
 
 ## Parte B: instalação (feita com autorização)
 

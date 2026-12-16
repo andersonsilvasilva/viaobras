@@ -8,3 +8,5 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 47 4 * * * root timeout 45m /opt/viaobras/backup-tool/viaobras-backup.sh forget >> /var/log/viaobras-backup.log 2>&1
 # integridade, aos domingos
 17 5 * * 0 root timeout 90m /opt/viaobras/backup-tool/viaobras-backup.sh check >> /var/log/viaobras-backup.log 2>&1
+# ponte da tela Plataforma → Backup (atende pedidos "fazer backup agora" e "testar restauração"), a cada minuto
+* * * * * root /opt/viaobras/backup-tool/viaobras-backup-bridge.sh >> /var/log/viaobras-bridge.log 2>&1

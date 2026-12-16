@@ -106,6 +106,7 @@ export const navigation: NavNode[] = [
     { label: 'Organizações', path: '/plataforma/organizacoes', permission: 'platform.admin' },
     { label: 'Assinaturas', path: '/plataforma/assinaturas', permission: 'platform.admin' },
     { label: 'E-mail', path: '/plataforma/email', permission: 'platform.admin' },
+    { label: 'Backup', path: '/plataforma/backup', permission: 'platform.admin' },
   ] },
 ]
 

@@ -2,6 +2,7 @@
 
 use App\Modules\Platform\Http\Controllers\MercadoPagoWebhookController;
 use App\Modules\Platform\Http\Controllers\PlatformAiController;
+use App\Modules\Platform\Http\Controllers\PlatformBackupController;
 use App\Modules\Platform\Http\Controllers\PlatformMailController;
 use App\Modules\Platform\Http\Controllers\PlatformOrganizationController;
 use App\Modules\Platform\Http\Controllers\PlatformSubscriptionController;
@@ -29,6 +30,14 @@ Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/mail')-
         Route::put('/', [PlatformMailController::class, 'updateTemplate'])->name('templates.update');
         Route::delete('/', [PlatformMailController::class, 'restoreTemplate'])->name('templates.restore');
         Route::post('preview', [PlatformMailController::class, 'preview'])->name('templates.preview');
+    });
+});
+
+Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/backup')->name('platform.backup.')->group(function (): void {
+    Route::get('/', [PlatformBackupController::class, 'show'])->name('show');
+    Route::middleware('throttle:10,1')->group(function (): void {
+        Route::post('run', [PlatformBackupController::class, 'run'])->name('run');
+        Route::post('restore-test', [PlatformBackupController::class, 'restoreTest'])->name('restore-test');
     });
 });
 

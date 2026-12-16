@@ -27,6 +27,7 @@ import { ReportPrintPage } from '@/features/finance/ReportPrintPage'
 import { EmailSettingsPage } from '@/features/platform/EmailSettingsPage'
 import { OrganizationsPage } from '@/features/platform/OrganizationsPage'
 import { SubscriptionsPage } from '@/features/platform/SubscriptionsPage'
+import { BackupPage } from '@/features/platform/BackupPage'
 import { registryRoutes } from '@/features/registry/routes'
 import { RequestDetailPage } from '@/features/supplies/RequestDetailPage'
 import { MySubscriptionPage } from '@/features/billing/MySubscriptionPage'
@@ -99,6 +100,7 @@ export const router = createBrowserRouter([
                   { path: 'plataforma/email', element: <EmailSettingsPage /> },
                   { path: 'plataforma/organizacoes', element: <OrganizationsPage /> },
                   { path: 'plataforma/assinaturas', element: <SubscriptionsPage /> },
+                  { path: 'plataforma/backup', element: <BackupPage /> },
                 ],
               },
               {

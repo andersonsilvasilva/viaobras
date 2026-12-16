@@ -38,6 +38,15 @@ return [
     | IA assistiva do planejamento (a partir do plano Pro; sem limite de gerações por plano). Os tetos abaixo existem só
     | para que um erro ou abuso não gere custo alto: valem por usuário e por organização.
     */
+    /*
+    | Ponte com o backup do servidor (Plataforma → Backup): pasta compartilhada onde o app deixa pedidos e lê a situação.
+    */
+    'backup' => [
+        'bridge_path' => env('BACKUP_BRIDGE_PATH', storage_path('app/backup-bridge')),
+        'min_interval_minutes' => 10,
+        'stale_minutes' => 20,
+    ],
+
     'ai' => [
         'model' => env('AI_MODEL', 'claude-sonnet-5-5'),
         'max_output_tokens' => 8000,

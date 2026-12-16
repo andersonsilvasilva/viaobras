@@ -219,6 +219,11 @@ final class AuditEvent
 
     public const PLATFORM_MAIL_TEMPLATE_RESTORED = 'platform.mail_template_restored';
 
+    // Backup da produção: pedidos feitos pela tela Plataforma → Backup
+    public const BACKUP_REQUESTED = 'backup.requested';
+
+    public const BACKUP_RESTORE_TEST_REQUESTED = 'backup.restore_test_requested';
+
     /** Assinaturas e cobranças da plataforma. */
     public const BILLING_SUBSCRIPTION_CREATED = 'billing.subscription_created';
 
@@ -284,6 +289,12 @@ final class AuditEvent
     public static function organizations(): array
     {
         return [self::TENANT_DELETED, self::TENANT_DEFAULTS_APPLIED];
+    }
+
+    /** Pedidos de backup e de teste de restauração (cobertura verificada pelos testes de backup). @return list<string> */
+    public static function backup(): array
+    {
+        return [self::BACKUP_REQUESTED, self::BACKUP_RESTORE_TEST_REQUESTED];
     }
 
     /** Eventos de assinaturas e cobranças (cobertura verificada pelos testes de assinaturas). @return list<string> */
