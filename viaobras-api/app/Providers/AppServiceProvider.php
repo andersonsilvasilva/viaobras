@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\AbsenceReason;
 use App\Models\AccountPayable;
 use App\Models\AccountReceivable;
+use App\Models\AccountTransfer;
 use App\Models\AuditLog;
 use App\Models\Budget;
 use App\Models\BudgetApproval;
@@ -277,6 +278,7 @@ class AppServiceProvider extends ServiceProvider
             'account_payable' => AccountPayable::class,
             'account_receivable' => AccountReceivable::class,
             'financial_transaction' => FinancialTransaction::class,
+            'account_transfer' => AccountTransfer::class,
             // Fase 6C — RDO
             'construction_diary' => ConstructionDiary::class,
             'diary_labor' => DiaryLabor::class,

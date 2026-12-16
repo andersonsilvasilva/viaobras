@@ -59,6 +59,8 @@ const PHASE5_TABLES = [
     'ai_suggestions', 'ai_usage_logs', 'platform_ai_settings',
     // 8A — financeiro
     'accounts_payable', 'accounts_receivable', 'financial_accounts', 'financial_categories', 'financial_transactions',
+    // 8B — transferência entre contas
+    'account_transfers',
     // plataforma: caixa postal e mensagens padrão
     'platform_mail_settings', 'platform_mail_templates',
     // bancos e agências (globais)

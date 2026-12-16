@@ -148,7 +148,7 @@ final class PermissionCatalog
                 'diary.manage', 'diary.approve', 'supplies.request', 'supplies.approve', 'documents.manage'])),
             'Encarregado' => ['tenant.view', 'units.view', 'equipment.view', 'documents.view', 'projects.view', 'schedules.view',
                 'supplies.view', 'supplies.request', 'stock.view', 'diary.view', 'diary.manage', 'hr.attendance'],
-            'Financeiro' => ['tenant.view', 'units.view', 'companies.view', 'customers.view', 'suppliers.view', 'documents.view', 'projects.view',
+            'Financeiro' => ['tenant.view', 'units.view', 'companies.view', 'customers.view', 'suppliers.view', 'documents.view', 'documents.manage', 'projects.view',
                 'budgets.view', 'contracts.view', 'measurements.view', 'finance.view', 'finance.manage', 'finance.pay', 'finance.all'],
             'RH' => ['tenant.view', 'units.view', 'companies.view', 'documents.view', 'documents.manage', 'equipment.view', 'projects.view',
                 'employees.view', 'employees.manage', 'hr.view', 'hr.manage', 'hr.attendance'],

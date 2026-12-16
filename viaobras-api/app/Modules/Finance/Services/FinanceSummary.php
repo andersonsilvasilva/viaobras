@@ -4,6 +4,7 @@ namespace App\Modules\Finance\Services;
 
 use App\Models\AccountPayable;
 use App\Models\AccountReceivable;
+use App\Models\AccountTransfer;
 use App\Models\FinancialAccount;
 use App\Models\FinancialTransaction;
 use App\Models\User;
@@ -47,8 +48,12 @@ final class FinanceSummary
             ->selectRaw("account_id, sum(case when direction = 'in' then amount else -amount end) as net")
             ->groupBy('account_id')->pluck('net', 'account_id');
 
+        // transferências não canceladas: saem da origem e entram no destino (a soma de todas as contas não muda)
+        $out = AccountTransfer::query()->active()->selectRaw('from_account_id as id, sum(amount) as total')->groupBy('from_account_id')->pluck('total', 'id');
+        $in = AccountTransfer::query()->active()->selectRaw('to_account_id as id, sum(amount) as total')->groupBy('to_account_id')->pluck('total', 'id');
+
         return FinancialAccount::query()->get(['id', 'opening_balance'])
-            ->mapWithKeys(fn (FinancialAccount $a) => [$a->id => Dec::round(Dec::add((string) $a->opening_balance, (string) $moved->get($a->id, '0')))])
+            ->mapWithKeys(fn (FinancialAccount $a) => [$a->id => Dec::round(Dec::sub(Dec::add((string) $a->opening_balance, (string) $moved->get($a->id, '0'), (string) $in->get($a->id, '0')), (string) $out->get($a->id, '0')))])
             ->all();
     }
 

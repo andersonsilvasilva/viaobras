@@ -11,6 +11,7 @@ use App\Modules\Finance\Http\Controllers\StageController;
 use App\Modules\Finance\Http\Controllers\StatementController;
 use App\Modules\Finance\Http\Controllers\TitleController;
 use App\Modules\Finance\Http\Controllers\TransactionController;
+use App\Modules\Finance\Http\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -60,6 +61,9 @@ Route::middleware(['tenant.required', 'can:finance.view'])->prefix('finance')->n
         Route::put('report-layouts/{uuid}', [ReportLayoutController::class, 'update'])->whereUuid('uuid')->name('layouts.update');
         Route::delete('report-layouts/{uuid}', [ReportLayoutController::class, 'destroy'])->whereUuid('uuid')->name('layouts.destroy');
     });
+    Route::get('transfers', [TransferController::class, 'index'])->name('transfers.index');
+    Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
+    Route::post('transfers/{uuid}/cancel', [TransferController::class, 'cancel'])->whereUuid('uuid')->name('transfers.cancel');
     Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::post('transactions/{uuid}/reversal', [TransactionController::class, 'reverse'])->whereUuid('uuid')->name('transactions.reverse');
 

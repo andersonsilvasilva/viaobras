@@ -179,7 +179,7 @@ export const ROLE_TEMPLATES: { id: string; name: string; description: string; pe
     id: 'finance',
     name: 'Financeiro',
     description: 'Contas a pagar e receber de todas as obras, com baixa e estorno.',
-    permissions: ['tenant.view', 'units.view', 'companies.view', 'customers.view', 'suppliers.view', 'documents.view', 'projects.view', 'budgets.view', 'contracts.view', 'measurements.view', 'finance.view', 'finance.manage', 'finance.pay', 'finance.all'],
+    permissions: ['tenant.view', 'units.view', 'companies.view', 'customers.view', 'suppliers.view', 'documents.view', 'documents.manage', 'projects.view', 'budgets.view', 'contracts.view', 'measurements.view', 'finance.view', 'finance.manage', 'finance.pay', 'finance.all'],
   },
   {
     id: 'hr',

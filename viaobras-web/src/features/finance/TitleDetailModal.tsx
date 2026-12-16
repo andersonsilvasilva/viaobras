@@ -13,6 +13,7 @@ import { formatDateOrDash } from '@/utils/format'
 import { directionMeta, financeApi, methodLabels, statusMeta, TAX_LABELS, transactionLabels, type Direction, type Title } from './api'
 import { describePartyAccount, money, moneyInput, settlementBody, type SettlementForm } from './form'
 import { TitleFormModal } from './TitleFormModal'
+import { AttachmentsPanel } from '@/features/contracts/AttachmentsPanel'
 
 type Mode = { kind: 'settle' } | { kind: 'cancel' } | { kind: 'reverse'; transaction: string } | null
 
@@ -118,6 +119,11 @@ export function TitleDetailModal({ direction, uuid, initial, onClose }: { direct
                 onDone={refresh}
               />
             )}
+
+            <section>
+              <h3 className="mb-2 text-sm font-semibold">Anexos (boleto, nota, comprovante)</h3>
+              <AttachmentsPanel type={direction === 'payables' ? 'account_payable' : 'account_receivable'} linkKey={title.uuid} canEdit={Boolean(abilities?.edit)} suggestedTitle={`${direction === 'payables' ? 'Boleto' : 'Nota'} — ${title.description}`.slice(0, 200)} compact />
+            </section>
 
             <section>
               <h3 className="mb-2 text-sm font-semibold">Movimentações</h3>

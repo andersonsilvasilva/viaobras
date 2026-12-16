@@ -124,7 +124,7 @@ it('depois de movimentado só muda vencimento e anotações, e só cancela sem v
         ->assertJsonPath('data.status', 'canceled')->assertJsonPath('data.balance', '0.00');
 
     $events = app(TenantContext::class)->run($this->A, fn () => AuditLog::query()->where('event', 'like', 'finance.%')->distinct()->pluck('event')->all());
-    expect($events)->toEqualCanonicalizing(AuditEvent::finance());
+    expect($events)->toEqualCanonicalizing(array_values(array_diff(AuditEvent::finance(), [AuditEvent::FINANCE_TRANSFERRED, AuditEvent::FINANCE_TRANSFER_CANCELED])));
 });
 
 it('confere empresa, parte, categoria e contrato do lançamento', function () {
@@ -549,4 +549,67 @@ it('gera o Excel do relatório com valores numéricos e sem virar fórmula', fun
     $zip->open($response->baseResponse->getFile()->getPathname());
     $xml = $zip->getFromName('xl/worksheets/sheet1.xml');
     expect($xml)->toContain('<v>-100.5</v>')->not->toContain('<f>');
+});
+
+it('transferência entre contas move o saldo sem ser receita nem despesa e pode ser cancelada', function () {
+    $cash = $this->b->post('/api/v1/finance/accounts', ['company_uuid' => $this->co, 'name' => 'DEMO Caixa', 'kind' => 'cash',
+        'opening_balance' => '50.00', 'opening_date' => '2026-01-01'])->assertCreated()->json('data.uuid');
+    $balances = fn () => collect($this->b->get('/api/v1/finance/accounts')->assertOk()->json('data'))->pluck('balance', 'name')->all();
+
+    $transfer = $this->b->post('/api/v1/finance/transfers', ['from_account_uuid' => $this->account, 'to_account_uuid' => $cash, 'amount' => '300.25',
+        'description' => 'DEMO reforço do caixa'])->assertCreated()->assertJsonPath('data.amount', '300.25')->assertJsonPath('data.canceled', false)->json('data');
+    expect($balances())->toBe(['DEMO Banco' => '699.75', 'DEMO Caixa' => '350.25']);
+    $this->b->get('/api/v1/finance/summary')->assertJsonPath('data.balance', '1050.00'); // soma das contas não muda
+    $this->b->get('/api/v1/finance/transfers')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.from_account.name', 'DEMO Banco');
+    $this->b->get('/api/v1/finance/transactions')->assertOk()->assertJsonCount(0, 'data');
+
+    $this->b->post("/api/v1/finance/transfers/{$transfer['uuid']}/cancel", [])->assertUnprocessable();
+    $this->b->post("/api/v1/finance/transfers/{$transfer['uuid']}/cancel", ['reason' => 'DEMO lançada por engano'])->assertOk()->assertJsonPath('data.canceled', true);
+    expect($balances())->toBe(['DEMO Banco' => '1000.00', 'DEMO Caixa' => '50.00']);
+    $this->b->post("/api/v1/finance/transfers/{$transfer['uuid']}/cancel", ['reason' => 'de novo'])->assertUnprocessable();
+
+    expect(AuditLog::query()->whereIn('event', [AuditEvent::FINANCE_TRANSFERRED, AuditEvent::FINANCE_TRANSFER_CANCELED])->orderBy('id')->pluck('event')->all())
+        ->toBe([AuditEvent::FINANCE_TRANSFERRED, AuditEvent::FINANCE_TRANSFER_CANCELED]);
+});
+
+it('transferência: contas diferentes, da mesma empresa, ativas, sem data futura; exige finance.pay e ver todas as obras', function () {
+    $other = $this->b->post('/api/v1/companies', ['legal_name' => 'DEMO Outra', 'document_number' => '11444777000161'])->json('data.uuid');
+    $foreign = $this->b->post('/api/v1/finance/accounts', ['company_uuid' => $other, 'name' => 'DEMO Outra empresa', 'kind' => 'bank', 'opening_date' => '2026-01-01'])->json('data.uuid');
+    $own = $this->b->post('/api/v1/finance/accounts', ['company_uuid' => $this->co, 'name' => 'DEMO Segunda', 'kind' => 'cash', 'opening_date' => '2026-01-01'])->json('data.uuid');
+    $url = '/api/v1/finance/transfers';
+
+    $this->b->post($url, ['from_account_uuid' => $this->account, 'to_account_uuid' => $this->account, 'amount' => '10'])->assertUnprocessable();
+    $this->b->post($url, ['from_account_uuid' => $this->account, 'to_account_uuid' => $foreign, 'amount' => '10'])->assertUnprocessable();
+    $this->b->post($url, ['from_account_uuid' => $this->account, 'to_account_uuid' => $own, 'amount' => '0'])->assertUnprocessable();
+    $this->b->post($url, ['from_account_uuid' => $this->account, 'to_account_uuid' => $own, 'amount' => '10', 'occurred_on' => '2026-12-04'])->assertUnprocessable();
+
+    Concerns::role($this->A, 'demo-leitor', ['finance.view', 'finance.all']);
+    Concerns::role($this->A, 'demo-sem-todas', ['finance.view', 'finance.pay', 'projects.view']);
+    foreach (['demo-leitor' => 403, 'demo-sem-todas' => 403] as $role => $status) {
+        $browser = new Browser($this);
+        $browser->login(Scenario::member($this->A, $role)->email)->assertOk();
+        $browser->post($url, ['from_account_uuid' => $this->account, 'to_account_uuid' => $own, 'amount' => '10'])->assertStatus($status);
+    }
+    $reader = new Browser($this);
+    $reader->login(Scenario::member($this->A, 'demo-leitor')->email)->assertOk();
+    $reader->get($url)->assertOk();
+});
+
+it('anexos do título (boleto, nota) seguem o acesso ao título; anexar exige finance.manage', function () {
+    $title = payable($this, ['description' => 'DEMO com anexo']);
+    $doc = $this->b->post('/api/v1/documents', ['title' => 'DEMO Boleto'])->assertCreated()->json('data.uuid');
+    $this->b->post("/api/v1/documents/{$doc}/links", ['linkable_type' => 'account_payable', 'linkable_key' => $title['uuid']])->assertCreated();
+    $this->b->get("/api/v1/documents?linkable_type=account_payable&linkable_key={$title['uuid']}")->assertOk()->assertJsonPath('meta.total', 1);
+
+    // quem não vê o Financeiro não enxerga os anexos nem anexa
+    $member = new Browser($this);
+    $member->login(Scenario::member($this->A, 'member')->email)->assertOk();
+    $member->get("/api/v1/documents?linkable_type=account_payable&linkable_key={$title['uuid']}")->assertOk()->assertJsonPath('meta.total', 0);
+
+    // consulta (finance.view) vê, mas não anexa
+    Concerns::role($this->A, 'demo-consulta-fin', ['finance.view', 'finance.all', 'documents.view', 'documents.manage']);
+    $reader = new Browser($this);
+    $reader->login(Scenario::member($this->A, 'demo-consulta-fin')->email)->assertOk();
+    $other = $reader->post('/api/v1/documents', ['title' => 'DEMO Outro'])->assertCreated()->json('data.uuid');
+    $reader->post("/api/v1/documents/{$other}/links", ['linkable_type' => 'account_payable', 'linkable_key' => $title['uuid']])->assertNotFound();
 });

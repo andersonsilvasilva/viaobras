@@ -5,6 +5,7 @@ namespace App\Modules\Finance\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\AccountPayable;
 use App\Models\AccountReceivable;
+use App\Models\AccountTransfer;
 use App\Models\Budget;
 use App\Models\Company;
 use App\Models\FinancialAccount;
@@ -520,8 +521,17 @@ class ManagementReportController extends Controller
         $moved = FinancialTransaction::query()->whereIn('account_id', $accounts->pluck('id'))->whereDate('occurred_on', '<', "{$month}-01")
             ->get(['direction', 'amount']);
 
+        $transfers = AccountTransfer::query()->active()->whereDate('occurred_on', '<', "{$month}-01")
+            ->where(fn (Builder $q) => $q->whereIn('from_account_id', $accounts->pluck('id'))->orWhereIn('to_account_id', $accounts->pluck('id')))
+            ->get(['from_account_id', 'to_account_id', 'amount']);
+        $ids = $accounts->pluck('id')->all();
+
         return $this->sum($accounts->map(fn (FinancialAccount $a) => (string) $a->opening_balance)->toBase()
-            ->concat($moved->map(fn (FinancialTransaction $t) => $t->direction === 'in' ? (string) $t->amount : Dec::sub('0', (string) $t->amount))->toBase()));
+            ->concat($moved->map(fn (FinancialTransaction $t) => $t->direction === 'in' ? (string) $t->amount : Dec::sub('0', (string) $t->amount))->toBase())
+            ->concat($transfers->flatMap(fn (AccountTransfer $t) => [
+                in_array($t->to_account_id, $ids, true) ? (string) $t->amount : '0',
+                in_array($t->from_account_id, $ids, true) ? Dec::sub('0', (string) $t->amount) : '0',
+            ])->toBase()));
     }
 
     private function sum(Collection $values): string

@@ -214,7 +214,23 @@ const data = <T,>(r: { data: T }) => r.data
 const send = <T,>(path: string, body: Body, method: 'POST' | 'PUT' = 'POST') => http<{ data: T }>(`/finance${path}`, { method, body }).then(data)
 const get = <T,>(path: string) => http<{ data: T }>(`/finance${path}`).then(data)
 
+export interface Transfer {
+  uuid: string
+  amount: string
+  occurred_on: string
+  description: string | null
+  from_account: { uuid: string; name: string } | null
+  to_account: { uuid: string; name: string } | null
+  created_by: { uuid: string; name: string } | null
+  canceled: boolean
+  canceled_at: string | null
+  cancel_reason: string | null
+}
+
 export const financeApi = {
+  transfers: () => get<Transfer[]>('/transfers'),
+  transfer: (body: Body) => send<Transfer>('/transfers', body),
+  cancelTransfer: (uuid: string, reason: string) => send<Transfer>(`/transfers/${uuid}/cancel`, { reason }),
   summary: () => get<Summary>('/summary'),
   options: () => get<Options>('/options'),
   accounts: () => get<Account[]>('/accounts'),

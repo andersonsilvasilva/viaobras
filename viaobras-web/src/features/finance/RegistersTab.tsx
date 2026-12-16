@@ -16,6 +16,7 @@ import { accountKindLabels, financeApi, transactionLabels, type Account, type Ca
 import { BranchPicker, type BranchChoice } from './BranchPicker'
 import { categoryTree } from './categories'
 import { money, parseMoney } from './form'
+import { TransfersPanel } from './TransfersPanel'
 
 type Editing = { type: 'account'; item?: Account } | { type: 'category'; item?: Category; parent?: Category } | null
 
@@ -88,6 +89,8 @@ export function RegistersTab({ seesOrganization }: { seesOrganization: boolean }
           }
         </QueryBoundary>
       </Panel>
+
+      {seesOrganization && <TransfersPanel />}
 
       {seesOrganization && (
         <Panel title="Últimas movimentações" className="lg:col-span-2">

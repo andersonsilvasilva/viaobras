@@ -3,6 +3,8 @@
 namespace App\Modules\Registry\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountPayable;
+use App\Models\AccountReceivable;
 use App\Models\Company;
 use App\Models\CompanyBranch;
 use App\Models\Contract;
@@ -24,6 +26,8 @@ use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Supplier;
 use App\Modules\Contracts\Services\ContractAccess;
+use App\Modules\Finance\Models\AccountTitle;
+use App\Modules\Finance\Services\FinanceAccess;
 use App\Modules\Projects\Services\ProjectAccess;
 use App\Modules\Registry\Http\Controllers\Concerns\ListsRecords;
 use App\Modules\Registry\Http\Requests\DocumentCategoryRequest;
@@ -77,6 +81,9 @@ class DocumentController extends Controller
         'goods_receipt' => [GoodsReceipt::class, 'uuid'],
         // Fase 5B (D-P55): anexos da medição seguem `measurements.*` e o acesso à obra do contrato
         'measurement' => [Measurement::class, 'uuid'],
+        // Fase 8B: boleto, nota e comprovante do título; ver segue o acesso ao título, anexar exige finance.manage
+        'account_payable' => [AccountPayable::class, 'uuid'],
+        'account_receivable' => [AccountReceivable::class, 'uuid'],
     ];
 
     public function __construct(
@@ -87,6 +94,7 @@ class DocumentController extends Controller
         private readonly ContractAccess $contracts,
         private readonly PurchaseRequestAccess $purchases,
         private readonly PurchasingAccess $purchasing,
+        private readonly FinanceAccess $finance,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -299,6 +307,9 @@ class DocumentController extends Controller
                 && $this->contracts->allows($user, $c, $ability === 'view' ? 'view' : 'edit'),
             $owner instanceof Measurement => $user->can($ability === 'view' ? 'measurements.view' : 'measurements.manage')
                 && $this->contracts->onProject($user, $owner->contract, $ability === 'view' ? 'view' : 'edit'),
+            $owner instanceof AccountTitle => $ability === 'view'
+                ? $this->finance->canView($user, $owner)
+                : $this->finance->canView($user, $owner) && $this->finance->canAct($user, 'finance.manage', $owner->project_id),
             $owner instanceof PurchaseRequest => $ability === 'view'
                 ? $this->purchases->canView($user, $owner)
                 : $this->purchases->canView($user, $owner) && $this->purchases->canChange($user, $owner),

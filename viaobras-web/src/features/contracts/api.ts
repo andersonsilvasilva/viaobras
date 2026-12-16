@@ -119,7 +119,7 @@ export const contractsApi = {
 }
 
 /** Donos de anexos que usam este painel: contrato, aditivo (D-P55) e solicitação de materiais (D-P110). */
-export type AttachmentOwner = 'contract' | 'contract_addendum' | 'purchase_request' | 'purchase_order' | 'goods_receipt' | 'measurement' | 'employee_document' | 'employee_attendance' | 'hr_folder_file'
+export type AttachmentOwner = 'contract' | 'contract_addendum' | 'purchase_request' | 'purchase_order' | 'goods_receipt' | 'measurement' | 'employee_document' | 'employee_attendance' | 'hr_folder_file' | 'account_payable' | 'account_receivable'
 
 /** Documentos ligados a um dono: cria o documento com o arquivo e vincula. */
 export const attachmentsApi = {

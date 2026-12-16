@@ -200,6 +200,11 @@ final class AuditEvent
 
     public const FINANCE_REVERSED = 'finance.reversed';
 
+    // Fase 8B — transferência entre contas
+    public const FINANCE_TRANSFERRED = 'finance.transferred';
+
+    public const FINANCE_TRANSFER_CANCELED = 'finance.transfer_canceled';
+
     // Fase 6C — RDO (CRUD em registry.*, entity_type construction_diary e diary_*)
     public const DIARY_STATUS_CHANGED = 'diary.status_changed';
 
