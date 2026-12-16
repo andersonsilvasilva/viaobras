@@ -7,7 +7,7 @@
 set -uo pipefail
 umask 022
 
-BRIDGE="${BRIDGE:-/var/lib/docker/volumes/viaobras_api_storage/_data/app/backup-bridge}"
+BRIDGE="${BRIDGE:-/var/lib/docker/volumes/viaobras_api_storage/_data/backup-bridge}"
 TOOL="${TOOL:-/opt/viaobras/backup-tool}"
 LOG="${LOG:-/var/log/viaobras-backup.log}"
 CONFIG="${BACKUP_CONFIG:-/etc/viaobras-backup/config}"
