@@ -17,6 +17,8 @@ export interface Transaction {
   kind: 'payment' | 'receipt' | 'reversal'
   direction: 'in' | 'out'
   method: Method | null
+  /** Forma de pagamento cadastrada escolhida na baixa (o tipo continua em `method`). */
+  payment_method?: Ref | null
   /** Para onde foi o pagamento (conta ou PIX do fornecedor), como era na hora da baixa. */
   destination?: string | null
   occurred_on: string
@@ -76,6 +78,9 @@ export interface Title {
   project?: { uuid: string; code: string; name: string } | null
   contract?: { uuid: string; code: string } | null
   category?: Ref | null
+  /** Linha digitável ou código de barras do boleto (só dígitos) e chave ou "copia e cola" do PIX. */
+  boleto_line?: string | null
+  pix_code?: string | null
   /** Rateio entre centros de custo (percentual e valor de cada um). */
   allocations?: TitleAllocation[]
   /** Veio de um pagamento do RH: muda só por lá. */
@@ -89,6 +94,13 @@ export interface TitleAllocation {
   cost_center: { uuid: string; code: string; name: string }
   percent: string
   amount: string
+}
+
+export interface PaymentMethod {
+  uuid: string
+  name: string
+  kind: Method
+  status: 'active' | 'inactive'
 }
 
 export interface CostCenter {
@@ -250,6 +262,8 @@ export const financeApi = {
   options: () => get<Options>('/options'),
   accounts: () => get<Account[]>('/accounts'),
   categories: () => get<Category[]>('/categories'),
+  paymentMethods: () => get<PaymentMethod[]>('/payment-methods'),
+  savePaymentMethod: (body: Body, uuid?: string) => send<PaymentMethod>(uuid ? `/payment-methods/${uuid}` : '/payment-methods', body, uuid ? 'PUT' : 'POST'),
   costCenters: () => get<CostCenter[]>('/cost-centers'),
   saveCostCenter: (body: Body, uuid?: string) => send<CostCenter>(uuid ? `/cost-centers/${uuid}` : '/cost-centers', body, uuid ? 'PUT' : 'POST'),
   stages: (project_uuid: string) => http<{ data: { base: Stage[]; planning: Stage[] } }>('/finance/stages', { query: { project_uuid } }).then(data),

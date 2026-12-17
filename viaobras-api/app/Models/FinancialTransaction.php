@@ -45,6 +45,11 @@ class FinancialTransaction extends Model
         return $this->belongsTo(FinancialAccount::class, 'account_id');
     }
 
+    public function paymentMethod(): BelongsTo
+    {
+        return $this->belongsTo(PaymentMethod::class, 'payment_method_id');
+    }
+
     public function payable(): BelongsTo
     {
         return $this->belongsTo(AccountPayable::class, 'payable_id');

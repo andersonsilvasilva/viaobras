@@ -12,13 +12,13 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { formatDateOrDash } from '@/utils/format'
-import { accountKindLabels, financeApi, transactionLabels, type Account, type Category, type CostCenter } from './api'
+import { accountKindLabels, financeApi, methodLabels, transactionLabels, type Account, type Category, type CostCenter, type PaymentMethod } from './api'
 import { BranchPicker, type BranchChoice } from './BranchPicker'
 import { categoryTree } from './categories'
 import { money, parseMoney } from './form'
 import { TransfersPanel } from './TransfersPanel'
 
-type Editing = { type: 'account'; item?: Account } | { type: 'category'; item?: Category; parent?: Category } | { type: 'center'; item?: CostCenter } | null
+type Editing = { type: 'account'; item?: Account } | { type: 'category'; item?: Category; parent?: Category } | { type: 'center'; item?: CostCenter } | { type: 'payment'; item?: PaymentMethod } | null
 
 /** Contas (com saldo), categorias e as últimas movimentações. */
 export function RegistersTab({ seesOrganization }: { seesOrganization: boolean }) {
@@ -28,6 +28,7 @@ export function RegistersTab({ seesOrganization }: { seesOrganization: boolean }
   const accounts = useQuery({ queryKey: ['finance', 'accounts'], queryFn: financeApi.accounts })
   const categories = useQuery({ queryKey: ['finance', 'categories'], queryFn: financeApi.categories })
   const centers = useQuery({ queryKey: ['finance', 'cost-centers'], queryFn: financeApi.costCenters })
+  const paymentMethods = useQuery({ queryKey: ['finance', 'payment-methods'], queryFn: financeApi.paymentMethods })
   const statement = useQuery({ queryKey: ['finance', 'transactions'], queryFn: () => financeApi.transactions({ per_page: 20 }), enabled: seesOrganization })
   const manage = can('finance.manage')
   const add = (type: 'account' | 'category') =>
@@ -106,6 +107,21 @@ export function RegistersTab({ seesOrganization }: { seesOrganization: boolean }
         </QueryBoundary>
       </Panel>
 
+      <Panel
+        title="Formas de pagamento"
+        actions={manage ? <Button size="sm" variant="outline" onClick={() => setEditing({ type: 'payment' })}><Plus className="size-4" /> Nova forma</Button> : undefined}
+      >
+        <QueryBoundary query={paymentMethods}>
+          {(list) =>
+            list.length === 0 ? <Empty>Nenhuma forma cadastrada: na baixa aparecem os tipos padrão (PIX, boleto, transferência…). Cadastre para separar, por exemplo, "PIX Sicredi" de "Boleto Itaú".</Empty> : (
+              <ul className="divide-y">
+                {list.map((m) => row(m.uuid, m.name, methodLabels[m.kind], null, m.status === 'inactive', () => setEditing({ type: 'payment', item: m })))}
+              </ul>
+            )
+          }
+        </QueryBoundary>
+      </Panel>
+
       {seesOrganization && <TransfersPanel />}
 
       {seesOrganization && (
@@ -142,7 +158,17 @@ export function RegistersTab({ seesOrganization }: { seesOrganization: boolean }
           }}
         />
       )}
-      {editing && editing.type !== 'center' && (
+      {editing?.type === 'payment' && (
+        <PaymentMethodModal
+          item={editing.item}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            void client.invalidateQueries({ queryKey: ['finance'] })
+          }}
+        />
+      )}
+      {editing && editing.type !== 'center' && editing.type !== 'payment' && (
         <RegisterModal
           editing={editing}
           onClose={() => setEditing(null)}
@@ -158,6 +184,44 @@ export function RegistersTab({ seesOrganization }: { seesOrganization: boolean }
 }
 
 const Empty = ({ children }: { children: string }) => <p className="text-muted-foreground p-4 text-sm">{children}</p>
+
+function PaymentMethodModal({ item, onClose, onSaved }: { item?: PaymentMethod; onClose: () => void; onSaved: () => void }) {
+  const { notify } = useToast()
+  const [form, setForm] = useState({ name: item?.name ?? '', kind: item?.kind ?? 'pix', status: item?.status ?? 'active' })
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
+  const save = useMutation({
+    mutationFn: () => financeApi.savePaymentMethod({ name: form.name.trim(), kind: form.kind, status: form.status }, item?.uuid),
+    onSuccess: () => { notify('success', 'Salvo.'); onSaved() },
+  })
+  const details = save.error instanceof ApiError ? Object.values(save.error.details ?? {}).flat() : []
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={`${item ? 'Editar' : 'Nova'} forma de pagamento`}
+      size="md"
+      footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button disabled={!form.name.trim() || save.isPending} onClick={() => save.mutate()}>Salvar</Button></>}
+    >
+      <div className="flex flex-col gap-3">
+        {save.isError && <Alert tone="danger">{details.join(' ') || getErrorMessage(save.error)}</Alert>}
+        <FormField label="Nome" required hint="Ex.: PIX Sicredi, Boleto Itaú"><TextInput value={form.name} onChange={set('name')} maxLength={60} /></FormField>
+        <FormField label="Tipo" required>
+          <SelectInput value={form.kind} onChange={set('kind')}>
+            {Object.entries(methodLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </SelectInput>
+        </FormField>
+        {item && (
+          <FormField label="Situação">
+            <SelectInput value={form.status} onChange={set('status')}>
+              <option value="active">Ativa</option>
+              <option value="inactive">Inativa</option>
+            </SelectInput>
+          </FormField>
+        )}
+      </div>
+    </Modal>
+  )
+}
 
 function CenterModal({ item, onClose, onSaved }: { item?: CostCenter; onClose: () => void; onSaved: () => void }) {
   const { notify } = useToast()
@@ -193,7 +257,7 @@ function CenterModal({ item, onClose, onSaved }: { item?: CostCenter; onClose: (
   )
 }
 
-function RegisterModal({ editing, onClose, onSaved }: { editing: Exclude<NonNullable<Editing>, { type: 'center' }>; onClose: () => void; onSaved: () => void }) {
+function RegisterModal({ editing, onClose, onSaved }: { editing: Exclude<NonNullable<Editing>, { type: 'center' | 'payment' }>; onClose: () => void; onSaved: () => void }) {
   const { notify } = useToast()
   const isAccount = editing.type === 'account'
   const item = editing.item

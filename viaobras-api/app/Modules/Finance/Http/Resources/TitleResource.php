@@ -38,6 +38,8 @@ class TitleResource extends JsonResource
             'direction' => $this->resource instanceof AccountPayable ? 'payables' : 'receivables',
             'description' => $this->description,
             'document_number' => $this->document_number,
+            'boleto_line' => $this->boleto_line,
+            'pix_code' => $this->pix_code,
             'installment_number' => $this->installment_number,
             'installments_total' => $this->installments_total,
             'issue_date' => $this->issue_date->toDateString(),

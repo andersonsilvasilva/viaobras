@@ -32,7 +32,7 @@ abstract class AccountTitle extends Model
 
     protected $fillable = [
         'company_id', 'supplier_id', 'employee_id', 'hr_payment_id', 'customer_id', 'project_id', 'contract_id', 'category_id', 'budget_group_id', 'schedule_task_id', 'description', 'document_number',
-        'issue_date', 'due_date', 'amount', 'notes', 'taxes', 'retention_total',
+        'issue_date', 'due_date', 'amount', 'notes', 'taxes', 'retention_total', 'boleto_line', 'pix_code',
     ];
 
     protected $attributes = ['status' => 'open', 'interest' => '0.00', 'penalty' => '0.00', 'discount' => '0.00', 'amount_paid' => '0.00', 'retention_total' => '0.00'];

@@ -28,7 +28,7 @@ use Illuminate\Support\Str;
 final class TitleService
 {
     /** Campos que continuam editáveis depois da primeira movimentação (D-F05). */
-    private const AFTER_MOVEMENT = ['due_date', 'category_id', 'document_number', 'notes'];
+    private const AFTER_MOVEMENT = ['due_date', 'category_id', 'document_number', 'notes', 'boleto_line', 'pix_code'];
 
     public function __construct(
         private readonly RegistryService $registry,

@@ -9,12 +9,14 @@ use App\Models\CostCenter;
 use App\Models\Customer;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
+use App\Models\PaymentMethod;
 use App\Models\Project;
 use App\Models\Supplier;
 use App\Modules\Contracts\Services\ContractAccess;
 use App\Modules\Finance\Http\Requests\AccountRequest;
 use App\Modules\Finance\Http\Requests\CategoryRequest;
 use App\Modules\Finance\Http\Requests\CostCenterRequest;
+use App\Modules\Finance\Http\Requests\PaymentMethodRequest;
 use App\Modules\Finance\Services\FinanceAccess;
 use App\Modules\Finance\Services\FinanceSummary;
 use App\Modules\Projects\Services\ProjectAccess;
@@ -96,6 +98,25 @@ class RegisterController extends Controller
         $center = CostCenter::query()->where('uuid', $uuid)->firstOrFail();
 
         return response()->json(['data' => $this->registry->update($center, $request->payload(), $request->user())->summary()]);
+    }
+
+    public function paymentMethods(): JsonResponse
+    {
+        return response()->json(['data' => PaymentMethod::query()->orderBy('name')->get()->map(fn (PaymentMethod $m) => $m->summary())->all()]);
+    }
+
+    public function storePaymentMethod(PaymentMethodRequest $request): JsonResponse
+    {
+        $method = $this->registry->create(new PaymentMethod, $request->payload(), $request->user());
+
+        return response()->json(['data' => $method->refresh()->summary()], 201);
+    }
+
+    public function updatePaymentMethod(PaymentMethodRequest $request, string $uuid): JsonResponse
+    {
+        $method = PaymentMethod::query()->where('uuid', $uuid)->firstOrFail();
+
+        return response()->json(['data' => $this->registry->update($method, $request->payload(), $request->user())->summary()]);
     }
 
     /**

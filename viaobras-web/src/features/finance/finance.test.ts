@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { filterNavigation, navigation } from '@/app/navigation'
 import type { Title } from './api'
-import { allocationBody, allocationSum, parseMoney, parsePercent, retentionPreview, settlementBody, toBody, toForm } from './form'
+import { allocationBody, allocationSum, parseMoney, parsePercent, retentionPreview, settlementBody, titleSchema, toBody, toForm } from './form'
 
 describe('Financeiro — valores digitados', () => {
   it.each([
@@ -33,7 +33,7 @@ describe('Financeiro — corpo enviado à API', () => {
   it('depois de movimentado manda só o que ainda pode mudar', () => {
     const moved = { transactions: [{}] } as unknown as Title
 
-    expect(Object.keys(toBody(form, 'payables', moved)).sort()).toEqual(['allocations', 'category_uuid', 'document_number', 'due_date', 'notes'])
+    expect(Object.keys(toBody(form, 'payables', moved)).sort()).toEqual(['allocations', 'boleto_line', 'category_uuid', 'document_number', 'due_date', 'notes', 'pix_code'])
   })
 
   it('a baixa exige conta e valor e ignora os campos em branco', () => {
@@ -81,5 +81,24 @@ describe('Financeiro — rateio por centro de custo', () => {
 
   it('manda só linhas com centro escolhido, com ponto decimal', () => {
     expect(allocationBody([{ cost_center_uuid: 'a', percent: '60,5' }, { cost_center_uuid: '', percent: '' }])).toEqual([{ cost_center_uuid: 'a', percent: '60.5' }])
+  })
+})
+
+describe('Financeiro — forma de pagamento e boleto', () => {
+  const base = { account_uuid: 'a', amount: '50,00', interest: '', penalty: '', discount: '', occurred_on: '', method: '', destination: '' }
+
+  it('tipo fixo vai como method; forma cadastrada vai como payment_method_uuid', () => {
+    expect(settlementBody({ ...base, method: 'pix' })).toEqual({ body: { account_uuid: 'a', amount: '50.00', method: 'pix' } })
+    expect(settlementBody({ ...base, method: '5b1c0e1e-0000-4000-8000-000000000001' })).toEqual({
+      body: { account_uuid: 'a', amount: '50.00', payment_method_uuid: '5b1c0e1e-0000-4000-8000-000000000001' },
+    })
+  })
+
+  it('manda a linha digitável só com dígitos e não aceita tamanho errado', () => {
+    const form = toForm()
+    const linha = '23793.38128 60000.000003 00000.000400 1 84340000010000'
+    expect(toBody({ ...form, boleto_line: linha, pix_code: '  chave@pix  ' }, 'payables').boleto_line).toBe('23793381286000000000300000000400184340000010000')
+    expect(toBody({ ...form, boleto_line: '', pix_code: '' }, 'payables')).toMatchObject({ boleto_line: null, pix_code: null })
+    expect(titleSchema.safeParse({ ...form, boleto_line: '123' }).success).toBe(false)
   })
 })

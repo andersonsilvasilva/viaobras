@@ -163,6 +163,15 @@ export function TitleFormModal({ direction, title, defaults, onClose, onSaved }:
               </FormField>
             </div>
 
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Linha digitável do boleto" hint="Opcional; aceita pontos e espaços" error={errors.boleto_line?.message}>
+                <TextInput inputMode="numeric" {...form.register('boleto_line')} />
+              </FormField>
+              <FormField label="Chave ou código PIX" hint="Opcional; a chave ou o código copia e cola" error={errors.pix_code?.message}>
+                <TextInput {...form.register('pix_code')} maxLength={600} />
+              </FormField>
+            </div>
+
             {(!moved || title?.taxes) && (
               <details className="rounded-lg border" open={!!title?.taxes}>
                 <summary className="cursor-pointer px-3 py-2 text-sm font-medium">Impostos e taxas</summary>

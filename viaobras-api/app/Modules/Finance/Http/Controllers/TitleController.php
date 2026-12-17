@@ -32,7 +32,7 @@ class TitleController extends Controller
 
     private const LIST_RELATIONS = ['party', 'company', 'project', 'category'];
 
-    private const DETAIL_RELATIONS = [...self::LIST_RELATIONS, 'contract', 'transactions.account', 'transactions.creator', 'transactions.reversal', 'allocations.costCenter'];
+    private const DETAIL_RELATIONS = [...self::LIST_RELATIONS, 'contract', 'transactions.account', 'transactions.paymentMethod', 'transactions.creator', 'transactions.reversal', 'allocations.costCenter'];
 
     public function __construct(
         private readonly TitleService $titles,

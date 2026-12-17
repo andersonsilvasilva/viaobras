@@ -69,6 +69,7 @@ use App\Models\JobTitle;
 use App\Models\Measurement;
 use App\Models\MeasurementItem;
 use App\Models\OwnComposition;
+use App\Models\PaymentMethod;
 use App\Models\PersonalAccessToken;
 use App\Models\PlatformMailSetting;
 use App\Models\PlatformMailTemplate;
@@ -277,6 +278,7 @@ class AppServiceProvider extends ServiceProvider
             // Fase 8A — Financeiro
             'financial_category' => FinancialCategory::class,
             'cost_center' => CostCenter::class,
+            'payment_method' => PaymentMethod::class,
             'financial_account' => FinancialAccount::class,
             'account_payable' => AccountPayable::class,
             'account_receivable' => AccountReceivable::class,

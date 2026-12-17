@@ -18,6 +18,7 @@ class TransactionResource extends JsonResource
             'kind' => $this->kind,
             'direction' => $this->direction,
             'method' => $this->method,
+            'payment_method' => $this->whenLoaded('paymentMethod', fn () => $this->paymentMethod?->only(['uuid', 'name'])),
             'destination' => $this->destination,
             'occurred_on' => $this->occurred_on->toDateString(),
             'amount' => (string) $this->amount,

@@ -5,6 +5,7 @@ namespace App\Modules\Finance\Services;
 use App\Models\AccountPayable;
 use App\Models\FinancialAccount;
 use App\Models\FinancialTransaction;
+use App\Models\PaymentMethod;
 use App\Models\User;
 use App\Modules\Audit\AuditEvent;
 use App\Modules\Audit\AuditLogger;
@@ -24,7 +25,7 @@ final class SettlementService
     public function __construct(private readonly AuditLogger $audit, private readonly TenantContext $context) {}
 
     /**
-     * @param  array{account_id: int, amount: string, interest?: ?string, penalty?: ?string, discount?: ?string, occurred_on?: ?string, method?: ?string, destination?: ?string}  $data
+     * @param  array{account_id: int, amount: string, interest?: ?string, penalty?: ?string, discount?: ?string, occurred_on?: ?string, method?: ?string, payment_method_id?: ?int, destination?: ?string}  $data
      */
     public function settle(AccountTitle $title, array $data, User $actor): FinancialTransaction
     {
@@ -57,13 +58,18 @@ final class SettlementService
             }
 
             $payable = $title instanceof AccountPayable;
+            $method = isset($data['payment_method_id']) ? PaymentMethod::query()->find($data['payment_method_id']) : null;
+            if ($method?->status === 'inactive') {
+                throw new DomainRuleException('Esta forma de pagamento está inativa.');
+            }
             $transaction = $this->record([
                 'company_id' => $title->company_id,
                 'account_id' => $account->id,
                 'kind' => $payable ? 'payment' : 'receipt',
                 'direction' => $payable ? 'out' : 'in',
                 $title->transactionColumn() => $title->id,
-                'method' => $data['method'] ?? null,
+                'method' => $method?->kind ?? $data['method'] ?? null,
+                'payment_method_id' => $method?->id,
                 'destination' => $data['destination'] ?? null,
                 'occurred_on' => $on,
                 ...$values,

@@ -724,3 +724,55 @@ it('os relatórios gerenciais também saem por centro de custo, dividindo pelo r
     $previstas = collect($flow)->mapWithKeys(fn ($t) => [$t['title'] => collect($t['rows'])->firstWhere('label', 'Saídas previstas (a pagar)')['cells'][1]])->all();
     expect($previstas['ADM — DEMO Administração'])->toBe('33.33')->and($previstas['FROTA — DEMO Frota'])->toBe('66.68')->and($previstas['Total geral'])->toBe('110.01');
 });
+
+it('cadastra formas de pagamento de um tipo fixo, sem repetir o nome; só quem gerencia altera; não exclui', function () {
+    $pix = $this->b->post('/api/v1/finance/payment-methods', ['name' => 'DEMO PIX Sicredi', 'kind' => 'pix'])->assertCreated()->assertJsonPath('data.kind', 'pix')->json('data.uuid');
+    $this->b->post('/api/v1/finance/payment-methods', ['name' => 'DEMO PIX Sicredi', 'kind' => 'boleto'])->assertUnprocessable();
+    $this->b->post('/api/v1/finance/payment-methods', ['name' => 'DEMO outra', 'kind' => 'fiado'])->assertUnprocessable();
+    $this->b->put("/api/v1/finance/payment-methods/{$pix}", ['name' => 'DEMO PIX Sicredi PJ', 'status' => 'inactive'])->assertOk()->assertJsonPath('data.status', 'inactive');
+    $this->b->get('/api/v1/finance/payment-methods')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'DEMO PIX Sicredi PJ');
+    $this->b->delete("/api/v1/finance/payment-methods/{$pix}")->assertStatus(405);
+
+    Concerns::role($this->A, 'demo-reader', ['finance.view']);
+    $reader = new Browser($this);
+    $reader->login(Scenario::member($this->A, 'demo-reader')->email)->assertOk();
+    $reader->get('/api/v1/finance/payment-methods')->assertOk();
+    $reader->post('/api/v1/finance/payment-methods', ['name' => 'x', 'kind' => 'cash'])->assertForbidden();
+
+    $other = new Browser($this);
+    $other->login(Scenario::member(Scenario::tenant(), 'admin')->email)->assertOk();
+    $other->get('/api/v1/finance/payment-methods')->assertOk()->assertJsonCount(0, 'data');
+    $other->put("/api/v1/finance/payment-methods/{$pix}", ['name' => 'invasão'])->assertNotFound();
+});
+
+it('a baixa com forma de pagamento grava o tipo dela; forma inativa ou de outra organização é recusada', function () {
+    $boleto = $this->b->post('/api/v1/finance/payment-methods', ['name' => 'DEMO Boleto Itaú', 'kind' => 'boleto'])->assertCreated()->json('data.uuid');
+    $velha = $this->b->post('/api/v1/finance/payment-methods', ['name' => 'DEMO Antiga', 'kind' => 'cash'])->assertCreated()->json('data.uuid');
+    $this->b->put("/api/v1/finance/payment-methods/{$velha}", ['status' => 'inactive'])->assertOk();
+    $title = payable($this, ['amount' => '100.00']);
+    $url = "/api/v1/finance/payables/{$title['uuid']}";
+
+    $this->b->post("{$url}/settlements", ['account_uuid' => $this->account, 'amount' => '10.00', 'payment_method_uuid' => $velha])->assertUnprocessable();
+    $this->b->post("{$url}/settlements", ['account_uuid' => $this->account, 'amount' => '10.00', 'payment_method_uuid' => '00000000-0000-4000-8000-000000000000'])->assertUnprocessable();
+    $this->b->post("{$url}/settlements", ['account_uuid' => $this->account, 'amount' => '40.00', 'method' => 'pix', 'payment_method_uuid' => $boleto])->assertCreated();
+
+    $transaction = $this->b->get($url)->assertOk()->json('data.transactions.0');
+    expect($transaction['method'])->toBe('boleto')
+        ->and($transaction['payment_method']['name'])->toBe('DEMO Boleto Itaú');
+});
+
+it('guarda linha digitável do boleto (só dígitos) e código PIX no lançamento, e deixa mudar depois da baixa', function () {
+    $linha = '23793.38128 60000.000003 00000.000400 1 84340000010000';
+    $title = payable($this, ['amount' => '100.00', 'boleto_line' => $linha]);
+    expect($title['boleto_line'])->toBe(preg_replace('/\D/', '', $linha))->toHaveLength(47);
+    $this->b->post('/api/v1/finance/payables', ['company_uuid' => $this->co, 'supplier_uuid' => $this->supplier, 'description' => 'DEMO x',
+        'amount' => '10.00', 'due_date' => '2026-12-10', 'boleto_line' => '123'])->assertUnprocessable();
+
+    $url = "/api/v1/finance/payables/{$title['uuid']}";
+    $this->b->put($url, ['boleto_line' => $linha, 'pix_code' => '00020126580014br.gov.bcb.pix'])->assertOk()
+        ->assertJsonPath('data.boleto_line', preg_replace('/\D/', '', $linha))
+        ->assertJsonPath('data.pix_code', '00020126580014br.gov.bcb.pix');
+    $this->b->post("{$url}/settlements", ['account_uuid' => $this->account, 'amount' => '10.00'])->assertCreated();
+    $this->b->put($url, ['pix_code' => null, 'boleto_line' => null])->assertOk()->assertJsonPath('data.pix_code', null)->assertJsonPath('data.boleto_line', null);
+    $this->b->put($url, ['boleto_line' => '12345'])->assertUnprocessable();
+});

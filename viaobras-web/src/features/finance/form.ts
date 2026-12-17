@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { TAX_LABELS, type Direction, type TaxKey, type Title } from './api'
+import { methodLabels, TAX_LABELS, type Direction, type TaxKey, type Title } from './api'
 
 /**
  * Valor digitado em português → texto que a API aceita. "1.234,56" → "1234.56"; "1.500" é mil e quinhentos. Devolve
@@ -39,6 +39,9 @@ export function retentionPreview(amount: string, taxes: TitleForm['taxes']): { r
   return { retained, net: Number(gross) - retained }
 }
 
+/** Só os dígitos da linha digitável (aceita pontos e espaços). */
+export const boletoDigits = (value: string) => value.replace(/\D/g, '')
+
 /** Soma dos percentuais digitados (linhas inválidas contam zero), em centésimos para não acumular erro. */
 export const allocationSum = (rows: TitleForm['allocations']) =>
   rows.reduce((sum, r) => sum + Math.round(Number(r.percent.trim().replace(',', '.') || 0) * 100), 0) / 100
@@ -61,6 +64,8 @@ export const titleSchema = z.object({
   amount: z.string().refine((v) => parseMoney(v) !== null, 'Valor maior que zero, com até 2 casas'),
   installments: z.string().refine((v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 120, 'De 1 a 120'),
   notes: z.string().max(5000),
+  boleto_line: z.string().refine((v) => v.trim() === '' || /^(\d{44}|\d{47}|\d{48})$/.test(boletoDigits(v)), 'O boleto tem 44, 47 ou 48 dígitos'),
+  pix_code: z.string().max(600),
   allocations: z.array(z.object({ cost_center_uuid: z.string(), percent: z.string() })),
   taxes: z.object(Object.fromEntries(TAX_KEYS.map((k) => [k, taxSchema])) as Record<TaxKey, typeof taxSchema>),
 }).superRefine((v, ctx) => {
@@ -89,6 +94,8 @@ export function toForm(title?: Title): TitleForm {
     amount: title ? moneyInput(title.amount) : '',
     installments: '1',
     notes: title?.notes ?? '',
+    boleto_line: title?.boleto_line ?? '',
+    pix_code: title?.pix_code ?? '',
     allocations: (title?.allocations ?? []).map((a) => ({ cost_center_uuid: a.cost_center.uuid, percent: a.percent.replace('.', ',') })),
     taxes: Object.fromEntries(
       TAX_KEYS.map((k) => {
@@ -106,6 +113,8 @@ export function toBody(form: TitleForm, direction: Direction, title?: Title): Re
     category_uuid: form.category_uuid || null,
     document_number: form.document_number.trim() || null,
     notes: form.notes.trim() || null,
+    boleto_line: boletoDigits(form.boleto_line) || null,
+    pix_code: form.pix_code.trim() || null,
     allocations: allocationBody(form.allocations),
   }
   if (title?.transactions?.length) return always
@@ -145,6 +154,10 @@ type PartyAccount = { bank?: string | null; agency?: string | null; account?: st
 export const describePartyAccount = (a: PartyAccount) =>
   [a.bank ? `${a.bank} · ag. ${a.agency} · conta ${a.account}` : '', a.pix_key ? `PIX (${a.pix_type}): ${a.pix_key}` : ''].filter(Boolean).join(' · ')
 
+/** A forma escolhida é um tipo fixo (pix, boleto…) ou o uuid de uma forma cadastrada. */
+const paymentChoice = (value: string) =>
+  value in methodLabels ? { method: value } : value ? { payment_method_uuid: value } : { method: null }
+
 /** Valida a baixa; devolve o corpo ou a mensagem do que falta. */
 export function settlementBody(form: SettlementForm): { body: Record<string, unknown> } | { error: string } {
   if (!form.account_uuid) return { error: 'Selecione a conta.' }
@@ -157,5 +170,5 @@ export function settlementBody(form: SettlementForm): { body: Record<string, unk
     if (value === null) return { error: 'Juros, multa e desconto precisam ser valores com até 2 casas.' }
     extras[key] = value
   }
-  return { body: { account_uuid: form.account_uuid, amount, ...extras, ...(form.occurred_on ? { occurred_on: form.occurred_on } : {}), method: form.method || null, ...(form.destination ? { destination: form.destination } : {}) } }
+  return { body: { account_uuid: form.account_uuid, amount, ...extras, ...(form.occurred_on ? { occurred_on: form.occurred_on } : {}), ...paymentChoice(form.method), ...(form.destination ? { destination: form.destination } : {}) } }
 }

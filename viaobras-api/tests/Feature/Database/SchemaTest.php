@@ -62,7 +62,7 @@ const PHASE5_TABLES = [
     // 8B — transferência entre contas
     'account_transfers',
     // 8C — centros de custo e rateio
-    'cost_centers', 'title_allocations',
+    'cost_centers', 'title_allocations', 'payment_methods',
     // avisos (sino)
     'notifications',
     // plataforma: caixa postal e mensagens padrão

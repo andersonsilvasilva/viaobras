@@ -30,6 +30,14 @@ class TitleRequest extends TenantRequest
         'category_uuid' => [FinancialCategory::class, 'category_id'],
     ];
 
+    /** A linha digitável vem com pontos e espaços; guarda só os dígitos. */
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('boleto_line'))) {
+            $this->merge(['boleto_line' => preg_replace('/\D/', '', $this->input('boleto_line')) ?: null]);
+        }
+    }
+
     public function rules(): array
     {
         $creating = $this->isMethod('post');
@@ -46,6 +54,8 @@ class TitleRequest extends TenantRequest
             'stage' => ['sometimes', 'nullable', 'string', 'regex:/^(base|plan):\d+$/'],
             'description' => [$required, 'string', 'max:200'],
             'document_number' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'boleto_line' => ['sometimes', 'nullable', 'string', 'regex:/^\d{44}$|^\d{47}$|^\d{48}$/'],
+            'pix_code' => ['sometimes', 'nullable', 'string', 'max:600'],
             'issue_date' => ['sometimes', 'date_format:Y-m-d'],
             'due_date' => [$required, 'date_format:Y-m-d'],
             'amount' => [$required, 'numeric', 'gt:0', 'max:9999999999999.99', 'decimal:0,2'],
@@ -83,7 +93,7 @@ class TitleRequest extends TenantRequest
     {
         return [
             'company_uuid' => 'empresa', 'supplier_uuid' => 'fornecedor', 'customer_uuid' => 'cliente', 'project_uuid' => 'obra',
-            'contract_uuid' => 'contrato', 'category_uuid' => 'categoria', 'description' => 'descrição', 'document_number' => 'documento',
+            'contract_uuid' => 'contrato', 'category_uuid' => 'categoria', 'description' => 'descrição', 'document_number' => 'documento', 'boleto_line' => 'linha digitável do boleto', 'pix_code' => 'código PIX',
             'issue_date' => 'emissão', 'due_date' => 'vencimento', 'amount' => 'valor', 'installments' => 'parcelas', 'notes' => 'observações', 'stage' => 'etapa', 'taxes' => 'impostos', 'allocations' => 'rateio', 'allocations.*.percent' => 'percentual do rateio', 'allocations.*.cost_center_uuid' => 'centro de custo', 'taxes.*.percent' => 'percentual do imposto',
         ];
     }

@@ -76,6 +76,12 @@ export function TitleDetailModal({ direction, uuid, initial, onClose }: { direct
               <Info label="Obra" value={title.project ? `${title.project.code} — ${title.project.name}` : undefined} />
               <Info label="Contrato / documento" value={[title.contract?.code, title.document_number].filter(Boolean).join(' · ')} />
             </dl>
+            {(title.boleto_line || title.pix_code) && (
+              <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
+                {title.boleto_line && <CopyLine label="Boleto" value={title.boleto_line} shown={boletoPretty(title.boleto_line)} />}
+                {title.pix_code && <CopyLine label="PIX" value={title.pix_code} shown={title.pix_code} />}
+              </div>
+            )}
             {title.party?.bank_accounts && title.party.bank_accounts.length > 0 && (
               <div className="rounded-lg border p-3 text-sm">
                 <p className="font-medium">{title.direction === 'payables' ? 'Dados para pagamento' : 'Dados do cliente'}</p>
@@ -142,7 +148,7 @@ export function TitleDetailModal({ direction, uuid, initial, onClose }: { direct
                           {t.reversed && <span className="text-muted-foreground"> · estornado</span>}
                         </p>
                         <p className="text-muted-foreground text-xs">
-                          {[formatDateOrDash(t.occurred_on), t.account?.name, t.method && methodLabels[t.method], t.destination && `para ${t.destination}`, t.created_by?.name].filter(Boolean).join(' · ')}
+                          {[formatDateOrDash(t.occurred_on), t.account?.name, t.payment_method?.name ?? (t.method && methodLabels[t.method]), t.destination && `para ${t.destination}`, t.created_by?.name].filter(Boolean).join(' · ')}
                           {t.reason && ` · ${t.reason}`}
                         </p>
                       </div>
@@ -170,9 +176,32 @@ function Info({ label, value }: { label: string; value?: string | null }) {
   )
 }
 
+/** Agrupa a linha digitável de 47 dígitos como no boleto; outros tamanhos aparecem corridos. */
+function boletoPretty(digits: string) {
+  return digits.length === 47 ? digits.replace(/^(\d{5})(\d{5})(\d{5})(\d{6})(\d{5})(\d{6})(\d)(\d{14})$/, '$1.$2 $3.$4 $5.$6 $7 $8') : digits
+}
+
+function CopyLine({ label, value, shown }: { label: string; value: string; shown: string }) {
+  const { notify } = useToast()
+  const copy = () => {
+    void navigator.clipboard
+      .writeText(value)
+      .then(() => notify('success', `${label} copiado.`))
+      .catch(() => notify('error', 'Não foi possível copiar; selecione o texto e copie.'))
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="min-w-0 break-all"><span className="text-muted-foreground">{label}: </span><span className="font-mono text-xs">{shown}</span></p>
+      <Button size="sm" variant="outline" onClick={copy}>Copiar</Button>
+    </div>
+  )
+}
+
 function SettleBox({ title, label, onCancel, onDone }: { title: Title; label: string; onCancel: () => void; onDone: () => void }) {
   const { notify } = useToast()
   const accounts = useQuery({ queryKey: ['finance', 'accounts'], queryFn: financeApi.accounts })
+  const registered = useQuery({ queryKey: ['finance', 'payment-methods'], queryFn: financeApi.paymentMethods })
+  const methods = (registered.data ?? []).filter((m) => m.status === 'active')
   const usable = (accounts.data ?? []).filter((a) => a.status === 'active' && a.company.uuid === title.company?.uuid)
   const [form, setForm] = useState<SettlementForm>({ account_uuid: '', amount: moneyInput(title.balance), interest: '', penalty: '', discount: '', occurred_on: '', method: '', destination: title.direction === 'payables' && title.party?.bank_accounts?.[0] ? describePartyAccount(title.party.bank_accounts[0]) : '' })
   const [invalid, setInvalid] = useState<string | null>(null)
@@ -219,7 +248,9 @@ function SettleBox({ title, label, onCancel, onDone }: { title: Title; label: st
         <FormField label="Forma">
           <SelectInput value={form.method} onChange={set('method')}>
             <option value="">Não informar</option>
-            {Object.entries(methodLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {methods.length > 0
+              ? methods.map((m) => <option key={m.uuid} value={m.uuid}>{m.name} ({methodLabels[m.kind]})</option>)
+              : Object.entries(methodLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </SelectInput>
         </FormField>
       </div>
