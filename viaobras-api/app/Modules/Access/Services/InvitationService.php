@@ -14,6 +14,7 @@ use App\Modules\Access\Mail\InvitationMail;
 use App\Modules\Audit\AuditEvent;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Auth\PasswordRules;
+use App\Modules\Notifications\Services\Notices;
 use App\Modules\Shared\Exceptions\ApiException;
 use App\Modules\Tenancy\PlanLimits;
 use App\Modules\Tenancy\TenantContext;
@@ -35,6 +36,7 @@ final class InvitationService
         private readonly TenantContext $context,
         private readonly PrivilegeGuard $privileges,
         private readonly PlanLimits $limits,
+        private readonly Notices $notices,
     ) {}
 
     /** @return array{0: UserInvitation, 1: bool} convite e se o e-mail foi enviado */
@@ -224,6 +226,8 @@ final class InvitationService
             $this->audit->record(AuditEvent::ROLE_ASSIGNED, tenantId: $tenant->getKey(), userId: $user->getKey(),
                 entityType: 'tenant_user', entityId: $membership->getKey(), new: ['role' => $role->name],
                 metadata: ['target_user_id' => $user->getKey(), 'role_id' => $role->getKey(), 'via' => 'invitation']);
+
+            $this->notices->invitationAccepted($invitation, $user);
 
             return [$tenant, $user, $existed];
         }, null));

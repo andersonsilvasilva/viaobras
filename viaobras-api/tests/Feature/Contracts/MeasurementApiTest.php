@@ -218,3 +218,29 @@ it('anexos da medição seguem o acesso ao contrato (D-P55)', function () {
     $member->login(Scenario::member($this->A, 'member')->email)->assertOk();
     $member->get("/api/v1/documents?linkable_type=measurement&linkable_key={$m}")->assertOk()->assertJsonPath('meta.total', 0);
 });
+
+it('avisa quem aprova quando a medição é enviada e quem enviou quando ela é decidida', function () {
+    [$c, $alv] = contratoMedivel($this);
+    $m = medir($this, $c, '2026-03-01', '2026-03-31', [$alv => '4']);
+    $second = segundoAdmin($this);
+
+    $this->b->post("/api/v1/measurements/{$m}/workflow/submit")->assertOk();
+
+    $second->get('/api/v1/notifications')->assertOk()->assertJsonPath('unread_count', 1)
+        ->assertJsonPath('data.0.title', 'Medição nº 1 aguardando aprovação')
+        ->assertJsonPath('data.0.link', fn ($link) => str_contains($link, "/contratos/{$c}/medicoes/{$m}"));
+    $this->b->get('/api/v1/notifications')->assertJsonPath('unread_count', 0); // quem enviou não é avisado
+
+    $second->post("/api/v1/measurements/{$m}/workflow/approve")->assertOk();
+    $this->b->get('/api/v1/notifications')->assertJsonPath('unread_count', 1)->assertJsonPath('data.0.title', 'Medição nº 1 aprovada');
+});
+
+it('avisa quem enviou quando a medição é reprovada, com o motivo', function () {
+    [$c, $alv] = contratoMedivel($this);
+    $m = medir($this, $c, '2026-03-01', '2026-03-31', [$alv => '4']);
+    $this->b->post("/api/v1/measurements/{$m}/workflow/submit")->assertOk();
+    segundoAdmin($this)->post("/api/v1/measurements/{$m}/workflow/reject", ['reason' => 'Quantidade errada'])->assertOk();
+
+    $this->b->get('/api/v1/notifications')->assertJsonPath('data.0.title', 'Medição nº 1 reprovada')
+        ->assertJsonPath('data.0.body', fn ($body) => str_contains($body, 'Quantidade errada'));
+});

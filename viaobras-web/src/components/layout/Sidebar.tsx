@@ -7,6 +7,7 @@ import { applyMenuOrder } from '@/app/menu-order'
 import { filterNavigation, firstPath, navigation, type NavNode } from '@/app/navigation'
 import { useToast } from '@/app/providers/ToastProvider'
 import { useAuth } from '@/features/auth/auth-context'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { diaryApi } from '@/features/diary/api'
 import { purchasingApi, suppliesApi } from '@/features/supplies/api'
 import { getErrorMessage } from '@/lib/api-error'
@@ -79,7 +80,8 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
         </ul>
       </div>
 
-      <div className="border-sidebar-border flex shrink-0 justify-center border-t px-3 py-2">
+      <div className={cn('border-sidebar-border flex shrink-0 items-center border-t px-3 py-2', collapsed ? 'flex-col gap-1' : 'justify-between gap-2')}>
+        <NotificationBell side="right" tone="sidebar" />
         {collapsed ? <ThemeButton className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" /> : <ThemeToggle tone="sidebar" />}
       </div>
 

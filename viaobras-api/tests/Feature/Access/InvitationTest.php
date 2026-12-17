@@ -260,3 +260,13 @@ it('o aceite é público mas tem freio de tentativas', function () {
 
     $this->postJson('/api/v1/invitations/accept', ['token' => 'chute-4'])->assertStatus(429);
 });
+
+it('avisa quem convidou quando o convite é aceito', function () {
+    [, $token] = invite($this, $this->browser, $this->A, 'aviso@obra.test', 'member');
+    expect($this->browser->get('/api/v1/notifications')->assertOk()->json('unread_count'))->toBe(0);
+
+    $this->postJson('/api/v1/invitations/accept', ['token' => $token, 'name' => 'Pessoa Avisada', 'password' => NEW_PASS, 'password_confirmation' => NEW_PASS])->assertCreated();
+
+    $this->browser->get('/api/v1/notifications')->assertOk()->assertJsonPath('unread_count', 1)
+        ->assertJsonPath('data.0.title', 'Pessoa Avisada aceitou o convite')->assertJsonPath('data.0.link', '/membros');
+});

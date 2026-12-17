@@ -125,6 +125,7 @@ use App\Modules\Core\Health\DatabaseCheck;
 use App\Modules\Core\Health\HealthReport;
 use App\Modules\Core\Health\RedisCheck;
 use App\Modules\Finance\Console\LoadBankBranchesCommand;
+use App\Modules\Notifications\Console\SendFinanceDueCommand;
 use App\Modules\Platform\Console\IssueSubscriptionInvoicesCommand;
 use App\Modules\Platform\Console\ReconcileSubscriptionChargesCommand;
 use App\Modules\Platform\Console\SeedTenantDefaultsCommand;
@@ -307,6 +308,7 @@ class AppServiceProvider extends ServiceProvider
                 SyncSystemRolesCommand::class,
                 ImportReferencesCommand::class,
                 LoadBankBranchesCommand::class,
+                SendFinanceDueCommand::class,
                 CopySinapiResourcesCommand::class,
                 ProvisionTenantCommand::class,
                 BlockUserCommand::class,

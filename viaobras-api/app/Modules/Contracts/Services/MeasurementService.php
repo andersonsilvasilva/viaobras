@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Modules\Audit\AuditEvent;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Budgets\Support\Dec;
+use App\Modules\Notifications\Services\Notices;
 use App\Modules\Registry\Services\RegistryService;
 use App\Modules\Shared\Exceptions\ApiException;
 use App\Modules\Shared\Exceptions\DomainRuleException;
@@ -44,6 +45,7 @@ final class MeasurementService
         private readonly RegistryService $registry,
         private readonly AuditLogger $audit,
         private readonly TenantContext $context,
+        private readonly Notices $notices,
     ) {}
 
     /** @param array<string, mixed> $data */
@@ -105,7 +107,7 @@ final class MeasurementService
     {
         [$from, $to] = self::STEPS[$action];
 
-        return DB::transaction(function () use ($measurement, $action, $from, $to, $actor, $reason) {
+        $result = DB::transaction(function () use ($measurement, $action, $from, $to, $actor, $reason) {
             $contract = Contract::query()->whereKey($measurement->contract_id)->lockForUpdate()->firstOrFail();
             $measurement = Measurement::query()->whereKey($measurement->id)->lockForUpdate()->firstOrFail();
             $old = $measurement->status;
@@ -155,6 +157,14 @@ final class MeasurementService
 
             return $measurement->refresh();
         });
+
+        match ($action) {
+            'submit' => $this->notices->measurementSubmitted($result, $actor),
+            'approve', 'reject' => $this->notices->measurementDecided($result, $action, $reason),
+            default => null,
+        };
+
+        return $result;
     }
 
     /**

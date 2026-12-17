@@ -5,6 +5,7 @@ use App\Modules\Access\Http\Controllers\MemberController;
 use App\Modules\Access\Http\Controllers\RoleController;
 use App\Modules\Audit\Http\Controllers\AuditLogController;
 use App\Modules\Auth\Http\Controllers\TokenController;
+use App\Modules\Notifications\Http\Controllers\NotificationController;
 use App\Modules\Platform\Http\Controllers\AccountSubscriptionController;
 use App\Modules\Tenancy\Http\Controllers\TenantController;
 use App\Modules\Tenancy\Http\Controllers\TenantSettingController;
@@ -16,6 +17,11 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('tenant.required')->group(function (): void {
+    // Sino: cada pessoa vê só os próprios avisos
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('notifications/{uuid}/read', [NotificationController::class, 'read'])->whereUuid('uuid')->name('notifications.read');
+
     Route::get('tenant', [TenantController::class, 'show'])->middleware('can:tenant.view')->name('tenant.show');
 
     Route::get('tenant/settings', [TenantSettingController::class, 'index'])->middleware('can:settings.view')->name('tenant.settings.index');

@@ -26,4 +26,5 @@ pest()->use(RefreshDatabase::class)->in(
     'Feature/Planning',
     'Feature/Supplies',
     'Feature/Platform',
+    'Feature/Notifications',
 );
