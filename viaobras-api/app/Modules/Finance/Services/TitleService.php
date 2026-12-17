@@ -36,6 +36,7 @@ final class TitleService
         private readonly TenantContext $context,
         private readonly TaxRetention $retention,
         private readonly Stages $stages,
+        private readonly CostCenterAllocation $allocations,
     ) {}
 
     /**
@@ -43,9 +44,10 @@ final class TitleService
      *
      * @param  class-string<AccountTitle>  $model
      * @param  array<string, mixed>  $data
+     * @param  list<array{cost_center_id: int, percent: string}>|null  $allocations  o mesmo rateio vale para cada parcela
      * @return list<AccountTitle>
      */
-    public function create(string $model, array $data, int $installments, User $actor): array
+    public function create(string $model, array $data, int $installments, User $actor, ?array $allocations = null): array
     {
         $this->assertCoherent($model, $data);
         $total = (string) $data['amount'];
@@ -56,7 +58,7 @@ final class TitleService
         $last = bcsub($total, bcmul($share, (string) ($installments - 1), 2), 2);
         $firstDue = CarbonImmutable::parse($data['due_date']);
 
-        return DB::transaction(function () use ($model, $data, $installments, $actor, $share, $last, $firstDue) {
+        return DB::transaction(function () use ($model, $data, $installments, $actor, $share, $last, $firstDue, $allocations) {
             $group = (string) Str::uuid();
             $titles = [];
             for ($number = 1; $number <= $installments; $number++) {
@@ -73,6 +75,9 @@ final class TitleService
                     ...$this->retention->calculate($data['taxes'] ?? null, $amount),
                     'due_date' => $firstDue->addMonthsNoOverflow($number - 1)->toDateString(),
                 ], $actor);
+                if (! empty($allocations)) {
+                    $this->allocations->replace($titles[array_key_last($titles)], $allocations, $actor, audited: false);
+                }
             }
 
             return $titles;

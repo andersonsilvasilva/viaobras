@@ -25,12 +25,15 @@ Route::middleware(['tenant.required', 'can:finance.view'])->prefix('finance')->n
     Route::get('options', [RegisterController::class, 'options'])->name('options');
     Route::get('accounts', [RegisterController::class, 'accounts'])->name('accounts.index');
     Route::get('categories', [RegisterController::class, 'categories'])->name('categories.index');
+    Route::get('cost-centers', [RegisterController::class, 'costCenters'])->name('cost-centers.index');
     Route::get('banks/cities', [BankController::class, 'cities'])->name('banks.cities');
     Route::get('banks', [BankController::class, 'banks'])->name('banks.index');
     Route::get('bank-branches', [BankController::class, 'branches'])->name('bank-branches.index');
     Route::middleware('can:finance.manage')->group(function (): void {
         Route::post('accounts', [RegisterController::class, 'storeAccount'])->name('accounts.store');
         Route::put('accounts/{uuid}', [RegisterController::class, 'updateAccount'])->whereUuid('uuid')->name('accounts.update');
+        Route::post('cost-centers', [RegisterController::class, 'storeCostCenter'])->name('cost-centers.store');
+        Route::put('cost-centers/{uuid}', [RegisterController::class, 'updateCostCenter'])->whereUuid('uuid')->name('cost-centers.update');
         Route::post('categories', [RegisterController::class, 'storeCategory'])->name('categories.store');
         Route::put('categories/{uuid}', [RegisterController::class, 'updateCategory'])->whereUuid('uuid')->name('categories.update');
     });

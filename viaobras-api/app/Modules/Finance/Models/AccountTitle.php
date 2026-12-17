@@ -7,6 +7,7 @@ use App\Models\Contract;
 use App\Models\FinancialCategory;
 use App\Models\FinancialTransaction;
 use App\Models\Project;
+use App\Models\TitleAllocation;
 use App\Modules\Budgets\Support\Dec;
 use App\Modules\Registry\Concerns\HasPublicUuid;
 use App\Modules\Supplies\Services\LocalDay;
@@ -100,6 +101,12 @@ abstract class AccountTitle extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(FinancialTransaction::class, $this->transactionColumn())->orderBy('created_at')->orderBy('id');
+    }
+
+    /** Rateio entre centros de custo (vazio = sem centro de custo). */
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(TitleAllocation::class, $this->transactionColumn())->orderBy('position')->orderBy('id');
     }
 
     /** "base:{id}" ou "plan:{id}", como o formulário envia. */

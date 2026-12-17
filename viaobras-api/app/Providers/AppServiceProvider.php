@@ -29,6 +29,7 @@ use App\Models\Contract;
 use App\Models\ContractAddendum;
 use App\Models\ContractAddendumItem;
 use App\Models\ContractItem;
+use App\Models\CostCenter;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\CustomerContact;
@@ -275,6 +276,7 @@ class AppServiceProvider extends ServiceProvider
             'stock_adjustment' => StockAdjustment::class,
             // Fase 8A — Financeiro
             'financial_category' => FinancialCategory::class,
+            'cost_center' => CostCenter::class,
             'financial_account' => FinancialAccount::class,
             'account_payable' => AccountPayable::class,
             'account_receivable' => AccountReceivable::class,

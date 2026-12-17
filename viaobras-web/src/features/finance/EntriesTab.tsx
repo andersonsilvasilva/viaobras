@@ -57,6 +57,7 @@ export function EntriesTab() {
   const [hrPayment, setHrPayment] = useState<string | null>(null)
   const [categories, setCategories] = useState<string[]>([])
   const [projects, setProjects] = useState<string[]>([])
+  const [centers, setCenters] = useState<string[]>([])
   const [showInactive, setShowInactive] = useState(false)
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState(1)
@@ -64,7 +65,8 @@ export function EntriesTab() {
   const options = useQuery({ queryKey: ['finance', 'options'], queryFn: financeApi.options })
   const registeredCategories = useQuery({ queryKey: ['finance', 'categories'], queryFn: financeApi.categories })
   const accounts = useQuery({ queryKey: ['finance', 'accounts'], queryFn: financeApi.accounts })
-  const params = { ...filters, ...period, date_by: dateBy, category_uuids: categories.join(','), project_uuids: projects.join(',') }
+  const costCenters = useQuery({ queryKey: ['finance', 'cost-centers'], queryFn: financeApi.costCenters })
+  const params = { ...filters, ...period, date_by: dateBy, category_uuids: categories.join(','), project_uuids: projects.join(','), cost_center_uuids: centers.join(',') }
   const query = useQuery({
     queryKey: ['finance', 'entries', params, page],
     queryFn: () => financeApi.entries({ ...params, page, per_page: PER_PAGE }),
@@ -200,6 +202,13 @@ export function EntriesTab() {
               </label>
             </CheckList>
             <CheckList
+              legend="Centro de custo (rateio)"
+              className="sm:col-span-2"
+              items={[{ value: 'none', label: 'Sem centro de custo' }, ...(costCenters.data ?? []).map((c) => ({ value: c.uuid, label: `${c.code} · ${c.name}` }))]}
+              selected={centers}
+              onChange={pick(setCenters)}
+            />
+            <CheckList
               legend="Centro de custo (obra)"
               className="sm:col-span-2"
               items={[{ value: 'none', label: 'Sem obra' }, ...(options.data?.projects ?? []).map((p) => ({ value: p.uuid, label: `${p.code} · ${p.name}` }))]}
@@ -218,6 +227,7 @@ export function EntriesTab() {
               <div className="grid gap-4 lg:grid-cols-2">
                 <Groups title="Por categoria" rows={result.by_category} />
                 <Groups title="Por centro de custo (obra)" rows={result.by_project} />
+                <Groups title="Por centro de custo (rateio)" rows={result.by_cost_center} />
               </div>
             ) : (
               <Panel>

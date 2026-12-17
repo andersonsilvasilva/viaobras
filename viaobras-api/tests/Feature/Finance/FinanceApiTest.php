@@ -118,6 +118,8 @@ it('depois de movimentado só muda vencimento e anotações, e só cancela sem v
     $this->b->put($url, ['amount' => '130.00'])->assertStatus(422)->assertJsonPath('error.code', 'domain_rule');
     $this->b->put($url, ['due_date' => '2027-01-15', 'notes' => 'DEMO renegociado'])->assertOk()->assertJsonPath('data.due_date', '2027-01-15');
     $this->b->post("{$url}/cancel", ['reason' => 'DEMO'])->assertStatus(422);
+    $centerA = $this->b->post('/api/v1/finance/cost-centers', ['code' => 'ADM', 'name' => 'DEMO Administração'])->assertCreated()->json('data.uuid');
+    $this->b->put($url, ['allocations' => [['cost_center_uuid' => $centerA, 'percent' => '100']]])->assertOk(); // o rateio muda mesmo com baixa
 
     $this->b->post("/api/v1/finance/transactions/{$payment}/reversal", ['reason' => 'DEMO'])->assertCreated();
     $this->b->post("{$url}/cancel", ['reason' => 'DEMO compra desfeita'])->assertOk()
@@ -612,4 +614,113 @@ it('anexos do título (boleto, nota) seguem o acesso ao título; anexar exige fi
     $reader->login(Scenario::member($this->A, 'demo-consulta-fin')->email)->assertOk();
     $other = $reader->post('/api/v1/documents', ['title' => 'DEMO Outro'])->assertCreated()->json('data.uuid');
     $reader->post("/api/v1/documents/{$other}/links", ['linkable_type' => 'account_payable', 'linkable_key' => $title['uuid']])->assertNotFound();
+});
+
+function centro(object $t, string $code, string $name): string
+{
+    return $t->b->post('/api/v1/finance/cost-centers', ['code' => $code, 'name' => "DEMO {$name}"])->assertCreated()->json('data.uuid');
+}
+
+it('cadastra centros de custo sem repetir o código; só quem gerencia o Financeiro altera; não exclui', function () {
+    $adm = centro($this, 'ADM', 'Administração');
+    $this->b->post('/api/v1/finance/cost-centers', ['code' => 'ADM', 'name' => 'DEMO outro'])->assertUnprocessable();
+    $this->b->post('/api/v1/finance/cost-centers', ['code' => 'com espaço', 'name' => 'DEMO x'])->assertUnprocessable();
+    $this->b->put("/api/v1/finance/cost-centers/{$adm}", ['name' => 'DEMO Administração geral', 'status' => 'inactive'])->assertOk()->assertJsonPath('data.status', 'inactive');
+    $this->b->get('/api/v1/finance/cost-centers')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'ADM');
+    $this->b->delete("/api/v1/finance/cost-centers/{$adm}")->assertStatus(405);
+
+    Concerns::role($this->A, 'demo-reader', ['finance.view']);
+    $reader = new Browser($this);
+    $reader->login(Scenario::member($this->A, 'demo-reader')->email)->assertOk();
+    $reader->get('/api/v1/finance/cost-centers')->assertOk();
+    $reader->post('/api/v1/finance/cost-centers', ['code' => 'X', 'name' => 'x'])->assertForbidden();
+
+    $other = new Browser($this);
+    $other->login(Scenario::member(Scenario::tenant(), 'admin')->email)->assertOk();
+    $other->get('/api/v1/finance/cost-centers')->assertOk()->assertJsonCount(0, 'data');
+    $other->put("/api/v1/finance/cost-centers/{$adm}", ['name' => 'invasão'])->assertNotFound();
+});
+
+it('divide o lançamento entre centros de custo por percentual: soma 100, sem repetir nem usar inativo, igual em cada parcela', function () {
+    $adm = centro($this, 'ADM', 'Administração');
+    $frota = centro($this, 'FROTA', 'Frota');
+    $inativo = centro($this, 'OLD', 'Antigo');
+    $this->b->put("/api/v1/finance/cost-centers/{$inativo}", ['status' => 'inactive'])->assertOk();
+    $rateio = fn (array $linhas) => ['allocations' => array_map(fn ($u, $p) => ['cost_center_uuid' => $u, 'percent' => $p], array_keys($linhas), $linhas)];
+
+    $base = ['company_uuid' => $this->co, 'supplier_uuid' => $this->supplier, 'description' => 'DEMO Combustível', 'amount' => '100.01', 'due_date' => '2026-12-10', 'installments' => 2];
+    $this->b->post('/api/v1/finance/payables', [...$base, ...$rateio([$adm => '60', $frota => '30'])])->assertUnprocessable()->assertJsonPath('error.code', 'domain_rule');
+    $this->b->post('/api/v1/finance/payables', [...$base, ...$rateio([$adm => '100', $inativo => '0.01'])])->assertUnprocessable();
+    $this->b->post('/api/v1/finance/payables', [...$base, 'allocations' => [['cost_center_uuid' => $adm, 'percent' => '50'], ['cost_center_uuid' => $adm, 'percent' => '50']]])->assertUnprocessable();
+    $this->b->post('/api/v1/finance/payables', [...$base, ...$rateio([$inativo => '100'])])->assertUnprocessable()->assertJsonPath('error.code', 'domain_rule');
+    expect($this->b->get('/api/v1/finance/payables')->json('data'))->toBe([]); // nada foi gravado
+
+    $first = $this->b->post('/api/v1/finance/payables', [...$base, ...$rateio([$adm => '33.33', $frota => '66.67'])])->assertCreated()->json('data');
+    expect($first['allocations'])->toHaveCount(2)->and($first['allocations'][0]['cost_center']['code'])->toBe('ADM');
+    $rows = $this->b->get('/api/v1/finance/payables')->json('data');
+    expect($rows)->toHaveCount(2);
+    foreach ($rows as $row) {
+        $detail = $this->b->get("/api/v1/finance/payables/{$row['uuid']}")->assertOk()->json('data');
+        $soma = array_sum(array_map(fn ($l) => (float) $l['amount'], $detail['allocations']));
+        expect(count($detail['allocations']))->toBe(2)->and(round($soma, 2))->toBe((float) $detail['amount']);
+    }
+});
+
+it('troca e limpa o rateio, audita o antes e o depois, e não mexe em título cancelado', function () {
+    $adm = centro($this, 'ADM', 'Administração');
+    $frota = centro($this, 'FROTA', 'Frota');
+    $title = payable($this);
+    $url = "/api/v1/finance/payables/{$title['uuid']}";
+
+    $this->b->put($url, ['allocations' => [['cost_center_uuid' => $adm, 'percent' => '70'], ['cost_center_uuid' => $frota, 'percent' => '30']]])->assertOk()
+        ->assertJsonPath('data.allocations.0.amount', '70.00')->assertJsonPath('data.allocations.1.amount', '30.00');
+    $this->b->put($url, ['amount' => '200.00'])->assertOk()->assertJsonPath('data.allocations.0.amount', '140.00'); // acompanha o valor
+    $this->b->put($url, ['allocations' => []])->assertOk()->assertJsonPath('data.allocations', []);
+
+    $log = app(TenantContext::class)->run($this->A, fn () => AuditLog::query()->where('event', AuditEvent::FINANCE_ALLOCATION_CHANGED)->orderBy('id')->get());
+    expect($log)->toHaveCount(2)->and($log[1]->old_values['allocations'])->toHaveCount(2)->and($log[1]->new_values['allocations'])->toBe([]);
+
+    $this->b->put($url, ['allocations' => [['cost_center_uuid' => $adm, 'percent' => '100']]])->assertOk();
+    $this->b->post("{$url}/cancel", ['reason' => 'DEMO'])->assertOk();
+    $this->b->put($url, ['allocations' => []])->assertUnprocessable();
+});
+
+it('filtra e totaliza os lançamentos por centro de custo, dividindo o valor pelo rateio', function () {
+    $adm = centro($this, 'ADM', 'Administração');
+    $frota = centro($this, 'FROTA', 'Frota');
+    $dividido = payable($this, ['amount' => '100.00', 'allocations' => [['cost_center_uuid' => $adm, 'percent' => '25'], ['cost_center_uuid' => $frota, 'percent' => '75']]]);
+    $this->b->post("/api/v1/finance/payables/{$dividido['uuid']}/settlements", ['account_uuid' => $this->account, 'amount' => '40.00'])->assertCreated();
+    payable($this, ['amount' => '50.00', 'allocations' => [['cost_center_uuid' => $adm, 'percent' => '100']]]);
+    payable($this, ['amount' => '10.00']);
+    $this->b->post('/api/v1/finance/receivables', ['company_uuid' => $this->co, 'customer_uuid' => $this->customer, 'description' => 'DEMO Medição',
+        'amount' => '500.00', 'due_date' => '2026-12-10', 'allocations' => [['cost_center_uuid' => $adm, 'percent' => '100']]])->assertCreated();
+
+    $r = $this->b->get('/api/v1/finance/entries')->assertOk();
+    expect(array_column($r->json('by_cost_center'), 'name'))->toBe(['ADM — DEMO Administração', 'FROTA — DEMO Frota', 'Sem centro de custo'])
+        ->and(array_column($r->json('by_cost_center'), 'expense'))->toBe(['75.00', '75.00', '10.00'])
+        ->and(array_column($r->json('by_cost_center'), 'income'))->toBe(['500.00', '0.00', '0.00']);
+
+    $this->b->get("/api/v1/finance/entries?cost_center_uuids={$frota}")->assertJsonPath('meta.total', 1);
+    $this->b->get("/api/v1/finance/entries?cost_center_uuids={$adm}")->assertJsonPath('meta.total', 3);
+    $this->b->get('/api/v1/finance/entries?cost_center_uuids=none')->assertJsonPath('meta.total', 1);
+});
+
+it('os relatórios gerenciais também saem por centro de custo, dividindo pelo rateio e sem perder centavo', function () {
+    $adm = centro($this, 'ADM', 'Administração');
+    $frota = centro($this, 'FROTA', 'Frota');
+    $dividido = payable($this, ['amount' => '100.01', 'due_date' => '2026-12-01', 'allocations' => [['cost_center_uuid' => $adm, 'percent' => '33.33'], ['cost_center_uuid' => $frota, 'percent' => '66.67']]]);
+    payable($this, ['amount' => '10.00', 'due_date' => '2026-12-01']); // sem rateio
+    unset($dividido);
+
+    $overdue = $this->b->get('/api/v1/finance/reports/overdue?view=cost_center')->assertOk()->json('data.tables');
+    $totals = collect($overdue)->mapWithKeys(fn ($t) => [$t['title'] => end($t['rows'])['cells'][3]])->all();
+    expect($totals)->toBe([
+        'A pagar — ADM — DEMO Administração' => '33.33',
+        'A pagar — FROTA — DEMO Frota' => '66.68',
+        'A pagar — Sem centro de custo' => '10.00',
+    ]);
+
+    $flow = $this->b->get('/api/v1/finance/reports/cash-flow?from=2026-12&to=2026-12&view=cost_center')->assertOk()->json('data.tables');
+    $previstas = collect($flow)->mapWithKeys(fn ($t) => [$t['title'] => collect($t['rows'])->firstWhere('label', 'Saídas previstas (a pagar)')['cells'][1]])->all();
+    expect($previstas['ADM — DEMO Administração'])->toBe('33.33')->and($previstas['FROTA — DEMO Frota'])->toBe('66.68')->and($previstas['Total geral'])->toBe('110.01');
 });

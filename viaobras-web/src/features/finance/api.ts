@@ -76,11 +76,26 @@ export interface Title {
   project?: { uuid: string; code: string; name: string } | null
   contract?: { uuid: string; code: string } | null
   category?: Ref | null
+  /** Rateio entre centros de custo (percentual e valor de cada um). */
+  allocations?: TitleAllocation[]
   /** Veio de um pagamento do RH: muda só por lá. */
   from_hr?: boolean
   hr_payment_uuid?: string | null
   transactions?: Transaction[]
   abilities?: { edit: boolean; cancel: boolean; settle: boolean; reverse: boolean }
+}
+
+export interface TitleAllocation {
+  cost_center: { uuid: string; code: string; name: string }
+  percent: string
+  amount: string
+}
+
+export interface CostCenter {
+  uuid: string
+  code: string
+  name: string
+  status: 'active' | 'inactive'
 }
 
 export interface Account {
@@ -166,7 +181,7 @@ export interface EntryTotals {
 }
 export type EntryGroup = { name: string; income: string; expense: string }
 export type Entry = Title & { entry_date: string; running_balance: string }
-export type Entries = Page<Entry> & { previous_balance: string; totals: EntryTotals; by_category: EntryGroup[]; by_project: EntryGroup[] }
+export type Entries = Page<Entry> & { previous_balance: string; totals: EntryTotals; by_category: EntryGroup[]; by_project: EntryGroup[]; by_cost_center: EntryGroup[] }
 
 export type ResultLine = { name: string; values: string[]; total: string }
 export interface ResultBlock {
@@ -235,6 +250,8 @@ export const financeApi = {
   options: () => get<Options>('/options'),
   accounts: () => get<Account[]>('/accounts'),
   categories: () => get<Category[]>('/categories'),
+  costCenters: () => get<CostCenter[]>('/finance/cost-centers'),
+  saveCostCenter: (body: Body, uuid?: string) => send<CostCenter>(uuid ? `/finance/cost-centers/${uuid}` : '/finance/cost-centers', body, uuid ? 'PUT' : 'POST'),
   stages: (project_uuid: string) => http<{ data: { base: Stage[]; planning: Stage[] } }>('/finance/stages', { query: { project_uuid } }).then(data),
   statements: () => get<Statement[]>('/statements'),
   statement: (uuid: string, query: Query) => http<{ data: StatementDetail }>(`/finance/statements/${uuid}`, { query }).then(data),

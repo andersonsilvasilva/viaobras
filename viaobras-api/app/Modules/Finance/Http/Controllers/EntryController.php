@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AccountPayable;
 use App\Models\AccountReceivable;
 use App\Models\Company;
+use App\Models\CostCenter;
 use App\Models\Customer;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
@@ -14,6 +15,7 @@ use App\Models\Project;
 use App\Modules\Budgets\Support\Dec;
 use App\Modules\Finance\Http\Resources\TitleResource;
 use App\Modules\Finance\Models\AccountTitle;
+use App\Modules\Finance\Services\CostCenterAllocation;
 use App\Modules\Finance\Services\FinanceAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -42,6 +44,7 @@ class EntryController extends Controller
             'date_by' => ['nullable', Rule::in(['due', 'competence', 'confirmation'])],
             'category_uuids' => ['nullable', 'string', 'max:4000'],
             'project_uuids' => ['nullable', 'string', 'max:4000'],
+            'cost_center_uuids' => ['nullable', 'string', 'max:4000'],
             'company_uuid' => ['nullable', 'uuid'],
             'customer_uuid' => ['nullable', 'uuid'],
             'account_uuid' => ['nullable', 'uuid'],
@@ -86,6 +89,7 @@ class EntryController extends Controller
             'totals' => $this->totals($titles),
             'by_category' => $this->groups($titles, fn (AccountTitle $t) => $t->category?->name, 'Sem categoria'),
             'by_project' => $this->groups($titles, fn (AccountTitle $t) => $t->project?->name, 'Sem obra'),
+            'by_cost_center' => $this->costCenterGroups($titles),
         ]);
     }
 
@@ -103,7 +107,7 @@ class EntryController extends Controller
         }
 
         $query = $this->access->visible($query, $request->user())
-            ->with(['party', 'company', 'project', 'category', 'transactions.reversal', ...($payable ? ['employee', 'hrPayment'] : [])]);
+            ->with(['party', 'company', 'project', 'category', 'allocations.costCenter', 'transactions.reversal', ...($payable ? ['employee', 'hrPayment'] : [])]);
 
         $status = $filters['status'] ?? null;
         match ($status) {
@@ -120,6 +124,7 @@ class EntryController extends Controller
 
         $this->whereAnyOf($query, 'category_id', FinancialCategory::query(), $filters['category_uuids'] ?? null);
         $this->whereAnyOf($query, 'project_id', Project::query(), $filters['project_uuids'] ?? null);
+        $this->whereCostCenter($query, $filters['cost_center_uuids'] ?? null);
         $this->whereAnyOf($query, 'company_id', Company::query(), $filters['company_uuid'] ?? null);
         if (! $payable) {
             $this->whereAnyOf($query, 'customer_id', Customer::query()->withTrashed(), $filters['customer_uuid'] ?? null);
@@ -177,6 +182,42 @@ class EntryController extends Controller
 
         $query->where(fn (Builder $w) => $w->whereIn($column, $ids)
             ->when(in_array('none', $uuids, true), fn (Builder $n) => $n->orWhereNull($column)));
+    }
+
+    /** Lançamentos com parte em algum dos centros de custo escolhidos; `none` pede os sem centro de custo. */
+    private function whereCostCenter(Builder $query, ?string $list): void
+    {
+        if ($list === null || $list === '') {
+            return;
+        }
+        $uuids = explode(',', $list);
+        $ids = CostCenter::query()->whereIn('uuid', $uuids)->pluck('id')->all();
+        $query->where(fn (Builder $w) => $w->whereHas('allocations', fn (Builder $a) => $a->whereIn('cost_center_id', $ids))
+            ->when(in_array('none', $uuids, true), fn (Builder $n) => $n->orDoesntHave('allocations')));
+    }
+
+    /**
+     * Receitas e despesas por centro de custo: o valor de cada lançamento (baixado mais o que falta) dividido pelo rateio.
+     * Sem rateio, vai para "Sem centro de custo".
+     *
+     * @param  Collection<int, AccountTitle>  $titles
+     */
+    private function costCenterGroups(Collection $titles): array
+    {
+        $allocation = app(CostCenterAllocation::class);
+        $sums = [];
+        foreach ($titles->filter(fn (AccountTitle $t) => $t->status !== 'canceled') as $title) {
+            $value = Dec::add($title->balance(), (string) $title->amount_paid);
+            $side = $title instanceof AccountPayable ? 'expense' : 'income';
+            $names = $title->allocations->mapWithKeys(fn ($l) => [$l->cost_center_id => $l->costCenter ? "{$l->costCenter->code} — {$l->costCenter->name}" : "#{$l->cost_center_id}"]);
+            $parts = $names->isEmpty() ? ['Sem centro de custo' => $value] : collect($allocation->split($title, $value))->mapWithKeys(fn (string $v, int $id) => [$names[$id] => $v])->all();
+            foreach ($parts as $name => $part) {
+                $sums[$name][$side] = Dec::add($sums[$name][$side] ?? '0', $part);
+            }
+        }
+        ksort($sums);
+
+        return array_values(array_map(fn (string $name) => ['name' => $name, 'income' => Dec::round($sums[$name]['income'] ?? '0'), 'expense' => Dec::round($sums[$name]['expense'] ?? '0')], array_keys($sums)));
     }
 
     /** @param Collection<int, AccountTitle> $titles */

@@ -39,6 +39,14 @@ export function retentionPreview(amount: string, taxes: TitleForm['taxes']): { r
   return { retained, net: Number(gross) - retained }
 }
 
+/** Soma dos percentuais digitados (linhas inválidas contam zero), em centésimos para não acumular erro. */
+export const allocationSum = (rows: TitleForm['allocations']) =>
+  rows.reduce((sum, r) => sum + Math.round(Number(r.percent.trim().replace(',', '.') || 0) * 100), 0) / 100
+
+/** Linhas do rateio para a API; lista vazia remove o rateio. */
+export const allocationBody = (rows: TitleForm['allocations']) =>
+  rows.filter((r) => r.cost_center_uuid).map((r) => ({ cost_center_uuid: r.cost_center_uuid, percent: r.percent.trim().replace(',', '.') }))
+
 export const titleSchema = z.object({
   company_uuid: z.string().min(1, 'Selecione a empresa'),
   party_uuid: z.string().min(1, 'Campo obrigatório'),
@@ -53,7 +61,15 @@ export const titleSchema = z.object({
   amount: z.string().refine((v) => parseMoney(v) !== null, 'Valor maior que zero, com até 2 casas'),
   installments: z.string().refine((v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 120, 'De 1 a 120'),
   notes: z.string().max(5000),
+  allocations: z.array(z.object({ cost_center_uuid: z.string(), percent: z.string() })),
   taxes: z.object(Object.fromEntries(TAX_KEYS.map((k) => [k, taxSchema])) as Record<TaxKey, typeof taxSchema>),
+}).superRefine((v, ctx) => {
+  const rows = v.allocations.filter((r) => r.cost_center_uuid)
+  if (rows.length === 0) return
+  const ok = rows.every((r) => /^\d{1,3}([.,]\d{1,2})?$/.test(r.percent.trim()) && Number(r.percent.trim().replace(',', '.')) > 0)
+  if (!ok) ctx.addIssue({ code: 'custom', path: ['allocations'], message: 'Percentuais de 0,01 a 100, com até 2 casas' })
+  else if (allocationSum(rows) !== 100) ctx.addIssue({ code: 'custom', path: ['allocations'], message: 'Os percentuais do rateio precisam somar 100%' })
+  else if (new Set(rows.map((r) => r.cost_center_uuid)).size !== rows.length) ctx.addIssue({ code: 'custom', path: ['allocations'], message: 'Não repita o centro de custo' })
 })
 
 export type TitleForm = z.infer<typeof titleSchema>
@@ -73,6 +89,7 @@ export function toForm(title?: Title): TitleForm {
     amount: title ? moneyInput(title.amount) : '',
     installments: '1',
     notes: title?.notes ?? '',
+    allocations: (title?.allocations ?? []).map((a) => ({ cost_center_uuid: a.cost_center.uuid, percent: a.percent.replace('.', ',') })),
     taxes: Object.fromEntries(
       TAX_KEYS.map((k) => {
         const t = title?.taxes?.find((x) => x.key === k)
@@ -89,6 +106,7 @@ export function toBody(form: TitleForm, direction: Direction, title?: Title): Re
     category_uuid: form.category_uuid || null,
     document_number: form.document_number.trim() || null,
     notes: form.notes.trim() || null,
+    allocations: allocationBody(form.allocations),
   }
   if (title?.transactions?.length) return always
 

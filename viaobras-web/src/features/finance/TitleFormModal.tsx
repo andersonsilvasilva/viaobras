@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { useToast } from '@/app/providers/ToastProvider'
 import { Alert } from '@/components/feedback/Alert'
 import { Modal } from '@/components/feedback/Modal'
@@ -10,7 +10,7 @@ import { FormField, SelectInput, TextArea, TextInput } from '@/components/forms/
 import { Button } from '@/components/ui/button'
 import { ApiError, getErrorMessage } from '@/lib/api-error'
 import { directionMeta, financeApi, TAX_LABELS, type Direction, type Title } from './api'
-import { money, retentionPreview, TAX_KEYS, titleSchema, toBody, toForm, type TitleForm } from './form'
+import { allocationSum, money, retentionPreview, TAX_KEYS, titleSchema, toBody, toForm, type TitleForm } from './form'
 import { categoryTree } from './categories'
 
 interface Props {
@@ -30,7 +30,10 @@ export function TitleFormModal({ direction, title, defaults, onClose, onSaved }:
   const { notify } = useToast()
   const options = useQuery({ queryKey: ['finance', 'options'], queryFn: financeApi.options })
   const categories = useQuery({ queryKey: ['finance', 'categories'], queryFn: financeApi.categories })
+  const costCenters = useQuery({ queryKey: ['finance', 'cost-centers'], queryFn: financeApi.costCenters })
   const form = useForm<TitleForm>({ resolver: zodResolver(titleSchema), defaultValues: { ...toForm(title), ...defaults } })
+  const rows = useFieldArray({ control: form.control, name: 'allocations' })
+  const allocations = useWatch({ control: form.control, name: 'allocations' })
   const [planning, setPlanning] = useState(title?.stage?.startsWith('plan:') ?? false)
   const errors = form.formState.errors
   const [company, party, project, amount, taxes] = useWatch({ control: form.control, name: ['company_uuid', 'party_uuid', 'project_uuid', 'amount', 'taxes'] })
@@ -183,6 +186,32 @@ export function TitleFormModal({ direction, title, defaults, onClose, onSaved }:
                 </div>
               </details>
             )}
+
+            <details className="rounded-lg border" open={rows.fields.length > 0}>
+              <summary className="cursor-pointer px-3 py-2 text-sm font-medium">Centros de custo (rateio)</summary>
+              <div className="flex flex-col gap-2 border-t p-3">
+                {rows.fields.map((f, i) => (
+                  <div key={f.id} className="flex items-center gap-2">
+                    <SelectInput aria-label="Centro de custo" {...form.register(`allocations.${i}.cost_center_uuid`)}>
+                      <option value="">Selecione…</option>
+                      {(costCenters.data ?? [])
+                        .filter((c) => c.status === 'active' || c.uuid === f.cost_center_uuid)
+                        .map((c) => <option key={c.uuid} value={c.uuid}>{c.code} — {c.name}</option>)}
+                    </SelectInput>
+                    <TextInput aria-label="Percentual" inputMode="decimal" className="w-24 text-right" {...form.register(`allocations.${i}.percent`)} />
+                    <span className="text-sm">%</span>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => rows.remove(i)}>Remover</Button>
+                  </div>
+                ))}
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button type="button" size="sm" variant="outline" onClick={() => rows.append({ cost_center_uuid: '', percent: rows.fields.length === 0 ? '100' : '' })}>Adicionar centro</Button>
+                  {rows.fields.length > 0 && <span className="text-muted-foreground text-xs">Soma: {String(allocationSum(allocations ?? [])).replace('.', ',')}% (precisa ser 100%)</span>}
+                </div>
+                {errors.allocations?.message && <p className="text-destructive text-xs">{errors.allocations.message}</p>}
+                {errors.allocations?.root?.message && <p className="text-destructive text-xs">{errors.allocations.root.message}</p>}
+                <p className="text-muted-foreground text-xs">Opcional. Divide o lançamento (e cada parcela) entre centros de custo cadastrados em Contas e categorias.</p>
+              </div>
+            </details>
 
             <FormField label="Observações">
               <TextArea {...form.register('notes')} />

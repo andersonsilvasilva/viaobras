@@ -5,6 +5,7 @@ namespace App\Modules\Finance\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Contract;
+use App\Models\CostCenter;
 use App\Models\Customer;
 use App\Models\FinancialAccount;
 use App\Models\FinancialCategory;
@@ -13,6 +14,7 @@ use App\Models\Supplier;
 use App\Modules\Contracts\Services\ContractAccess;
 use App\Modules\Finance\Http\Requests\AccountRequest;
 use App\Modules\Finance\Http\Requests\CategoryRequest;
+use App\Modules\Finance\Http\Requests\CostCenterRequest;
 use App\Modules\Finance\Services\FinanceAccess;
 use App\Modules\Finance\Services\FinanceSummary;
 use App\Modules\Projects\Services\ProjectAccess;
@@ -75,6 +77,25 @@ class RegisterController extends Controller
         $category = FinancialCategory::query()->where('uuid', $uuid)->firstOrFail();
 
         return response()->json(['data' => $this->registry->update($category, $request->payload(), $request->user())->summary()]);
+    }
+
+    public function costCenters(): JsonResponse
+    {
+        return response()->json(['data' => CostCenter::query()->orderBy('code')->get()->map(fn (CostCenter $c) => $c->summary())->all()]);
+    }
+
+    public function storeCostCenter(CostCenterRequest $request): JsonResponse
+    {
+        $center = $this->registry->create(new CostCenter, $request->payload(), $request->user());
+
+        return response()->json(['data' => $center->refresh()->summary()], 201);
+    }
+
+    public function updateCostCenter(CostCenterRequest $request, string $uuid): JsonResponse
+    {
+        $center = CostCenter::query()->where('uuid', $uuid)->firstOrFail();
+
+        return response()->json(['data' => $this->registry->update($center, $request->payload(), $request->user())->summary()]);
     }
 
     /**

@@ -61,6 +61,8 @@ const PHASE5_TABLES = [
     'accounts_payable', 'accounts_receivable', 'financial_accounts', 'financial_categories', 'financial_transactions',
     // 8B — transferência entre contas
     'account_transfers',
+    // 8C — centros de custo e rateio
+    'cost_centers', 'title_allocations',
     // avisos (sino)
     'notifications',
     // plataforma: caixa postal e mensagens padrão

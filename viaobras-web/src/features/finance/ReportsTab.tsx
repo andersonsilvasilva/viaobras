@@ -75,6 +75,7 @@ export function ReportsTab({ custom = false }: { custom?: boolean }) {
             <option value="general">Geral</option>
             <option value="company">Por empresa</option>
             <option value="project">Por centro de custo (obra)</option>
+            <option value="cost_center">Por centro de custo (cadastro)</option>
           </SelectInput>
         </FormField>
         {period && (

@@ -69,6 +69,9 @@ export function TitleDetailModal({ direction, uuid, initial, onClose }: { direct
               <Info label="Juros e multa" value={money(String(Number(title.interest) + Number(title.penalty)))} />
               <Info label="Desconto" value={money(title.discount)} />
               <Info label="Categoria" value={title.category?.name} />
+              {title.allocations && title.allocations.length > 0 && (
+                <Info label="Centros de custo" value={title.allocations.map((a) => `${a.cost_center.code} ${String(Number(a.percent)).replace('.', ',')}% (${money(a.amount)})`).join(' · ')} />
+              )}
               <Info label="Empresa" value={title.company?.name} />
               <Info label="Obra" value={title.project ? `${title.project.code} — ${title.project.name}` : undefined} />
               <Info label="Contrato / documento" value={[title.contract?.code, title.document_number].filter(Boolean).join(' · ')} />

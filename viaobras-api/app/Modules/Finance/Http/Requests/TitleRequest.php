@@ -4,10 +4,12 @@ namespace App\Modules\Finance\Http\Requests;
 
 use App\Models\Company;
 use App\Models\Contract;
+use App\Models\CostCenter;
 use App\Models\Customer;
 use App\Models\FinancialCategory;
 use App\Models\Project;
 use App\Models\Supplier;
+use App\Modules\Finance\Services\CostCenterAllocation;
 use App\Modules\Finance\Services\TaxRetention;
 use App\Modules\Teams\Http\Requests\TenantRequest;
 use Illuminate\Validation\Rule;
@@ -49,6 +51,9 @@ class TitleRequest extends TenantRequest
             'amount' => [$required, 'numeric', 'gt:0', 'max:9999999999999.99', 'decimal:0,2'],
             'installments' => [$creating ? 'sometimes' : 'prohibited', 'integer', 'between:1,120'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'allocations' => ['sometimes', 'nullable', 'array', 'max:'.CostCenterAllocation::MAX_LINES],
+            'allocations.*.cost_center_uuid' => ['required', 'uuid', 'distinct', $this->existsInTenant('cost_centers', softDeletes: false)],
+            'allocations.*.percent' => ['required', 'numeric', 'gt:0', 'max:100', 'decimal:0,2'],
             'taxes' => ['sometimes', 'nullable', 'array', 'max:'.count(TaxRetention::LABELS)],
             'taxes.*.key' => ['required', Rule::in(array_keys(TaxRetention::LABELS)), 'distinct'],
             'taxes.*.percent' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
@@ -66,6 +71,11 @@ class TitleRequest extends TenantRequest
             unset($data['stage']);
         }
 
+        if (array_key_exists('allocations', $data)) {
+            $ids = CostCenter::query()->whereIn('uuid', array_column($data['allocations'] ?? [], 'cost_center_uuid'))->pluck('id', 'uuid');
+            $data['allocations'] = array_map(fn (array $l) => ['cost_center_id' => (int) $ids[$l['cost_center_uuid']], 'percent' => (string) $l['percent']], $data['allocations'] ?? []);
+        }
+
         return $data;
     }
 
@@ -74,7 +84,7 @@ class TitleRequest extends TenantRequest
         return [
             'company_uuid' => 'empresa', 'supplier_uuid' => 'fornecedor', 'customer_uuid' => 'cliente', 'project_uuid' => 'obra',
             'contract_uuid' => 'contrato', 'category_uuid' => 'categoria', 'description' => 'descrição', 'document_number' => 'documento',
-            'issue_date' => 'emissão', 'due_date' => 'vencimento', 'amount' => 'valor', 'installments' => 'parcelas', 'notes' => 'observações', 'stage' => 'etapa', 'taxes' => 'impostos', 'taxes.*.percent' => 'percentual do imposto',
+            'issue_date' => 'emissão', 'due_date' => 'vencimento', 'amount' => 'valor', 'installments' => 'parcelas', 'notes' => 'observações', 'stage' => 'etapa', 'taxes' => 'impostos', 'allocations' => 'rateio', 'allocations.*.percent' => 'percentual do rateio', 'allocations.*.cost_center_uuid' => 'centro de custo', 'taxes.*.percent' => 'percentual do imposto',
         ];
     }
 }

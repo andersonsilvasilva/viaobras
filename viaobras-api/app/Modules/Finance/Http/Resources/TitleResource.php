@@ -4,6 +4,7 @@ namespace App\Modules\Finance\Http\Resources;
 
 use App\Models\AccountPayable;
 use App\Modules\Finance\Models\AccountTitle;
+use App\Modules\Finance\Services\CostCenterAllocation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -61,6 +62,13 @@ class TitleResource extends JsonResource
             'project' => $this->whenLoaded('project', fn () => $this->project?->only(['uuid', 'code', 'name'])),
             'contract' => $this->whenLoaded('contract', fn () => $this->contract?->only(['uuid', 'code'])),
             'category' => $this->whenLoaded('category', fn () => $this->category?->only(['uuid', 'name'])),
+            'allocations' => $this->whenLoaded('allocations', function () {
+                $split = app(CostCenterAllocation::class)->split($this->resource, (string) $this->amount);
+
+                return $this->resource->allocations->map(fn ($l) => [
+                    'cost_center' => $l->costCenter?->only(['uuid', 'code', 'name']), 'percent' => (string) $l->percent, 'amount' => $split[$l->cost_center_id] ?? '0.00',
+                ])->values()->all();
+            }),
             'transactions' => $this->whenLoaded('transactions', fn () => TransactionResource::collection($this->resource->transactions)->resolve($request)),
             'abilities' => $this->when($this->abilities !== null, fn () => $this->abilities),
         ];

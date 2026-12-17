@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { filterNavigation, navigation } from '@/app/navigation'
 import type { Title } from './api'
-import { parseMoney, parsePercent, retentionPreview, settlementBody, toBody, toForm } from './form'
+import { allocationBody, allocationSum, parseMoney, parsePercent, retentionPreview, settlementBody, toBody, toForm } from './form'
 
 describe('Financeiro — valores digitados', () => {
   it.each([
@@ -33,7 +33,7 @@ describe('Financeiro — corpo enviado à API', () => {
   it('depois de movimentado manda só o que ainda pode mudar', () => {
     const moved = { transactions: [{}] } as unknown as Title
 
-    expect(Object.keys(toBody(form, 'payables', moved)).sort()).toEqual(['category_uuid', 'document_number', 'due_date', 'notes'])
+    expect(Object.keys(toBody(form, 'payables', moved)).sort()).toEqual(['allocations', 'category_uuid', 'document_number', 'due_date', 'notes'])
   })
 
   it('a baixa exige conta e valor e ignora os campos em branco', () => {
@@ -70,5 +70,16 @@ describe('impostos do lançamento', () => {
     }
     expect(retentionPreview('1.000,00', taxes)).toEqual({ retained: 55, net: 945 })
     expect(retentionPreview('', taxes)).toBeNull()
+  })
+})
+
+describe('Financeiro — rateio por centro de custo', () => {
+  it('soma os percentuais digitados com vírgula, sem erro de centavos', () => {
+    expect(allocationSum([{ cost_center_uuid: 'a', percent: '33,33' }, { cost_center_uuid: 'b', percent: '66,67' }])).toBe(100)
+    expect(allocationSum([{ cost_center_uuid: 'a', percent: '0,1' }, { cost_center_uuid: 'b', percent: '0,2' }])).toBe(0.3)
+  })
+
+  it('manda só linhas com centro escolhido, com ponto decimal', () => {
+    expect(allocationBody([{ cost_center_uuid: 'a', percent: '60,5' }, { cost_center_uuid: '', percent: '' }])).toEqual([{ cost_center_uuid: 'a', percent: '60.5' }])
   })
 })

@@ -10,6 +10,7 @@ use App\Modules\Finance\Http\Requests\SettlementRequest;
 use App\Modules\Finance\Http\Requests\TitleRequest;
 use App\Modules\Finance\Http\Resources\TitleResource;
 use App\Modules\Finance\Models\AccountTitle;
+use App\Modules\Finance\Services\CostCenterAllocation;
 use App\Modules\Finance\Services\FinanceAccess;
 use App\Modules\Finance\Services\SettlementService;
 use App\Modules\Finance\Services\TitleService;
@@ -19,6 +20,7 @@ use App\Modules\Shared\Exceptions\DomainRuleException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Contas a pagar e a receber (Fase 8A). `{direction}` é `payables` ou `receivables`. Autorização em duas camadas:
@@ -30,12 +32,13 @@ class TitleController extends Controller
 
     private const LIST_RELATIONS = ['party', 'company', 'project', 'category'];
 
-    private const DETAIL_RELATIONS = [...self::LIST_RELATIONS, 'contract', 'transactions.account', 'transactions.creator', 'transactions.reversal'];
+    private const DETAIL_RELATIONS = [...self::LIST_RELATIONS, 'contract', 'transactions.account', 'transactions.creator', 'transactions.reversal', 'allocations.costCenter'];
 
     public function __construct(
         private readonly TitleService $titles,
         private readonly SettlementService $settlements,
         private readonly FinanceAccess $access,
+        private readonly CostCenterAllocation $allocations,
     ) {}
 
     public function index(Request $request, string $direction): JsonResponse
@@ -56,10 +59,11 @@ class TitleController extends Controller
     {
         $data = $request->payload();
         $installments = (int) ($data['installments'] ?? 1);
-        unset($data['installments']);
+        $allocations = $data['allocations'] ?? null;
+        unset($data['installments'], $data['allocations']);
         $this->assertCanAct($request, 'finance.manage', $data['project_id'] ?? null);
 
-        $created = $this->titles->create($this->model($direction), $data, $installments, $request->user());
+        $created = $this->titles->create($this->model($direction), $data, $installments, $request->user(), $allocations);
 
         return $this->respond($request, $created[0], 201);
     }
@@ -68,13 +72,23 @@ class TitleController extends Controller
     {
         $title = $this->find($request, $direction, $uuid);
         $data = $request->payload();
+        $allocations = $data['allocations'] ?? null;
+        $changesAllocations = array_key_exists('allocations', $data);
+        unset($data['allocations']);
         $this->assertCanAct($request, 'finance.manage', $title->project_id);
         $this->assertNotFromHr($title);
         if (array_key_exists('project_id', $data)) {
             $this->assertCanAct($request, 'finance.manage', $data['project_id']);
         }
 
-        return $this->respond($request, $this->titles->update($title, $data, $request->user()));
+        return DB::transaction(function () use ($request, $title, $data, $changesAllocations, $allocations) {
+            $updated = $this->titles->update($title, $data, $request->user());
+            if ($changesAllocations) {
+                $this->allocations->replace($updated, $allocations ?? [], $request->user());
+            }
+
+            return $this->respond($request, $updated);
+        });
     }
 
     public function cancel(Request $request, string $direction, string $uuid): JsonResponse

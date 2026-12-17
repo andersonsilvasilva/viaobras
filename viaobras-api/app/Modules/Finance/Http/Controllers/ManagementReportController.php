@@ -31,7 +31,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Relatórios gerenciais em quadros prontos (título, colunas e linhas): fluxo de caixa, contas em atraso e orçado ×
- * realizado por obra — geral, por empresa ou por centro de custo (obra).
+ * realizado por obra — geral, por empresa, por obra (centro de custo) ou pelos centros de custo cadastrados (rateio).
  */
 class ManagementReportController extends Controller
 {
@@ -70,6 +70,7 @@ class ManagementReportController extends Controller
         });
 
         $view = $filters['view'] ?? 'general';
+        $moves = $this->perCostCenter($moves, $view);
         $showBalance = $this->access->seesWholeOrganization($request->user()) && empty($filters['project_uuid']);
         $columns = [...array_map(fn (string $m) => substr($m, 5).'/'.substr($m, 0, 4), $months), 'Total'];
 
@@ -135,6 +136,7 @@ class ManagementReportController extends Controller
         });
 
         $view = $filters['view'] ?? 'general';
+        $rows = $this->perCostCenter($rows, $view);
         $groups = $view === 'general' ? collect(['Geral' => $rows]) : $rows->groupBy($view)->sortKeys();
         $line = fn (string $label, Collection $list, bool $strong = false) => $this->row($label, [
             ...array_map(fn (int $band) => $this->sum($list->where('band', $band)->pluck('value')), [0, 1, 2]),
@@ -285,6 +287,7 @@ class ManagementReportController extends Controller
             ->values();
 
         $view = $filters['view'] ?? 'general';
+        $entries = $this->perCostCenter($entries, $view);
         $table = fn (string $title, Collection $list) => ['title' => $title, 'columns' => [...$periods, 'Total'], 'show_zero' => true,
             'rows' => $this->layoutRows($layout->structure, $list, $periods, $categories)];
 
@@ -470,7 +473,7 @@ class ManagementReportController extends Controller
     {
         return $request->validate([
             ...$rules,
-            'view' => ['nullable', Rule::in(['general', 'company', 'project'])],
+            'view' => ['nullable', Rule::in(['general', 'company', 'project', 'cost_center'])],
             'company_uuid' => ['nullable', 'uuid'],
             'project_uuid' => ['nullable', 'string', 'max:40'],
         ], attributes: ['from' => 'mês inicial', 'to' => 'mês final']);
@@ -487,7 +490,7 @@ class ManagementReportController extends Controller
     {
         return collect([AccountPayable::class, AccountReceivable::class])->flatMap(function (string $model) use ($request, $filters, $relations, $onlyOverdue) {
             $with = array_values(array_filter($relations, fn (string $r) => $r !== 'employee' || $model === AccountPayable::class));
-            $query = $this->access->visible($model::query(), $request->user())->where('status', '<>', 'canceled')->with(['company', 'project', ...$with]);
+            $query = $this->access->visible($model::query(), $request->user())->where('status', '<>', 'canceled')->with(['company', 'project', 'allocations.costCenter', ...$with]);
             if ($onlyOverdue) {
                 $query->overdue();
             }
@@ -511,7 +514,41 @@ class ManagementReportController extends Controller
             'company' => $title->company->trade_name ?: $title->company->legal_name,
             'company_id' => (int) $title->company_id,
             'project' => $title->project?->name ?? self::NO_PROJECT,
+            'cc' => $title->relationLoaded('allocations')
+                ? $title->allocations->map(fn ($l) => ['label' => $l->costCenter ? "{$l->costCenter->code} — {$l->costCenter->name}" : "#{$l->cost_center_id}", 'percent' => (string) $l->percent])->all()
+                : [],
         ];
+    }
+
+    /**
+     * Na visão por centro de custo, cada linha vira uma por centro do rateio do lançamento (o último fica com os centavos
+     * que sobrarem); sem rateio, vai para "Sem centro de custo". Nas outras visões, devolve as linhas como estão.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function perCostCenter(Collection $rows, string $view): Collection
+    {
+        if ($view !== 'cost_center') {
+            return $rows;
+        }
+
+        return $rows->flatMap(function (array $row) {
+            $lines = $row['cc'] ?? [];
+            if ($lines === []) {
+                return [[...$row, 'cost_center' => 'Sem centro de custo']];
+            }
+            $given = '0';
+            $out = [];
+            foreach ($lines as $i => $line) {
+                $part = $i === count($lines) - 1 ? Dec::round(Dec::sub((string) $row['value'], $given))
+                    : Dec::round(Dec::div(Dec::mul((string) $row['value'], $line['percent']), '100'));
+                $given = Dec::add($given, $part);
+                $out[] = [...$row, 'cost_center' => $line['label'], 'value' => $part];
+            }
+
+            return $out;
+        })->values();
     }
 
     /** Saldo das contas no começo do mês: saldos iniciais + movimentações anteriores. */

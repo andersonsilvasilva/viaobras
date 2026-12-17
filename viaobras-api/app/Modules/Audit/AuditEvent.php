@@ -205,6 +205,9 @@ final class AuditEvent
 
     public const FINANCE_TRANSFER_CANCELED = 'finance.transfer_canceled';
 
+    /** O rateio do título entre centros de custo foi definido ou mudou (8C). */
+    public const FINANCE_ALLOCATION_CHANGED = 'finance.allocation_changed';
+
     // Fase 6C — RDO (CRUD em registry.*, entity_type construction_diary e diary_*)
     public const DIARY_STATUS_CHANGED = 'diary.status_changed';
 
