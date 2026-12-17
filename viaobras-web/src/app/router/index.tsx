@@ -27,7 +27,9 @@ import { ReportPrintPage } from '@/features/finance/ReportPrintPage'
 import { EmailSettingsPage } from '@/features/platform/EmailSettingsPage'
 import { OrganizationsPage } from '@/features/platform/OrganizationsPage'
 import { SubscriptionsPage } from '@/features/platform/SubscriptionsPage'
+import { PreferencesPage } from '@/features/notifications/PreferencesPage'
 import { BackupPage } from '@/features/platform/BackupPage'
+import { WhatsappPage } from '@/features/platform/WhatsappPage'
 import { registryRoutes } from '@/features/registry/routes'
 import { RequestDetailPage } from '@/features/supplies/RequestDetailPage'
 import { MySubscriptionPage } from '@/features/billing/MySubscriptionPage'
@@ -83,6 +85,7 @@ export const router = createBrowserRouter([
               { path: 'orcamento-inteligente', element: <SmartBudgetPage /> },
               { path: 'primeiros-passos', element: <GettingStartedPage /> },
               { path: 'configuracoes', element: <SettingsPage /> },
+              { path: 'meus-avisos', element: <PreferencesPage /> },
               {
                 element: <RequirePermission permission="tenant.update" />,
                 children: [{ path: 'minha-assinatura', element: <MySubscriptionPage /> }],
@@ -101,6 +104,7 @@ export const router = createBrowserRouter([
                   { path: 'plataforma/organizacoes', element: <OrganizationsPage /> },
                   { path: 'plataforma/assinaturas', element: <SubscriptionsPage /> },
                   { path: 'plataforma/backup', element: <BackupPage /> },
+                  { path: 'plataforma/whatsapp', element: <WhatsappPage /> },
                 ],
               },
               {

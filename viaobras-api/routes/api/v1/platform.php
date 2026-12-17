@@ -6,6 +6,7 @@ use App\Modules\Platform\Http\Controllers\PlatformBackupController;
 use App\Modules\Platform\Http\Controllers\PlatformMailController;
 use App\Modules\Platform\Http\Controllers\PlatformOrganizationController;
 use App\Modules\Platform\Http\Controllers\PlatformSubscriptionController;
+use App\Modules\Platform\Http\Controllers\PlatformWhatsappController;
 use App\Modules\Platform\Services\MailTemplates;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,11 @@ Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/mail')-
         Route::delete('/', [PlatformMailController::class, 'restoreTemplate'])->name('templates.restore');
         Route::post('preview', [PlatformMailController::class, 'preview'])->name('templates.preview');
     });
+});
+
+Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/whatsapp')->name('platform.whatsapp.')->group(function (): void {
+    Route::get('/', [PlatformWhatsappController::class, 'show'])->middleware('throttle:60,1')->name('show');
+    Route::post('disconnect', [PlatformWhatsappController::class, 'disconnect'])->middleware('throttle:5,1')->name('disconnect');
 });
 
 Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/backup')->name('platform.backup.')->group(function (): void {

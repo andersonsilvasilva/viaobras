@@ -107,6 +107,7 @@ export const navigation: NavNode[] = [
     { label: 'Assinaturas', path: '/plataforma/assinaturas', permission: 'platform.admin' },
     { label: 'E-mail', path: '/plataforma/email', permission: 'platform.admin' },
     { label: 'Backup', path: '/plataforma/backup', permission: 'platform.admin' },
+    { label: 'WhatsApp', path: '/plataforma/whatsapp', permission: 'platform.admin' },
   ] },
 ]
 
@@ -166,6 +167,9 @@ export const routeLabels: Record<string, string> = {
   organizacoes: 'Organizações',
   assinaturas: 'Assinaturas',
   email: 'E-mail',
+  backup: 'Backup',
+  whatsapp: 'WhatsApp',
+  'meus-avisos': 'Meus avisos',
   estoque: 'Estoque',
   financeiro: 'Financeiro',
   lancamentos: 'Lançamentos',

@@ -48,3 +48,24 @@ export function safeLink(link: string | null): string | null {
 export function badgeText(count: number): string {
   return count > 9 ? '9+' : String(count)
 }
+
+/** "Meus avisos": celular e situações que a pessoa recebe por WhatsApp. */
+export interface NoticePreferences {
+  whatsapp_phone: string
+  whatsapp_types: string[]
+  options: { key: string; label: string }[]
+  whatsapp_available: boolean
+}
+
+export const preferencesApi = {
+  get: () => http<{ data: NoticePreferences }>('/notifications/preferences').then((r) => r.data),
+  save: (body: { whatsapp_phone: string; whatsapp_types: string[] }) =>
+    http<{ data: NoticePreferences }>('/notifications/preferences', { method: 'PUT', body }).then((r) => r.data),
+  test: () => http<{ message: string }>('/notifications/preferences/test', { method: 'POST' }),
+}
+
+/** Liga ou desliga uma situação na lista escolhida. */
+export function toggleKind(types: string[], key: string, on: boolean): string[] {
+  const rest = types.filter((t) => t !== key)
+  return on ? [...rest, key] : rest
+}

@@ -26,3 +26,12 @@ describe('avisos', () => {
     expect(badgeText(10)).toBe('9+')
   })
 })
+
+describe('meus avisos', () => {
+  it('liga e desliga situações sem repetir', async () => {
+    const { toggleKind } = await import('./api')
+    expect(toggleKind(['finance'], 'measurements', true)).toEqual(['finance', 'measurements'])
+    expect(toggleKind(['finance', 'measurements'], 'finance', false)).toEqual(['measurements'])
+    expect(toggleKind(['finance'], 'finance', true)).toEqual(['finance'])
+  })
+})

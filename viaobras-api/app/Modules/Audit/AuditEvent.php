@@ -219,6 +219,9 @@ final class AuditEvent
 
     public const PLATFORM_MAIL_TEMPLATE_RESTORED = 'platform.mail_template_restored';
 
+    /** Plataforma desconectou o celular do WhatsApp do ViaObras. */
+    public const WHATSAPP_DISCONNECTED = 'whatsapp.disconnected';
+
     // Backup da produção: pedidos feitos pela tela Plataforma → Backup
     public const BACKUP_REQUESTED = 'backup.requested';
 
@@ -289,6 +292,12 @@ final class AuditEvent
     public static function organizations(): array
     {
         return [self::TENANT_DELETED, self::TENANT_DEFAULTS_APPLIED];
+    }
+
+    /** @return list<string> */
+    public static function whatsapp(): array
+    {
+        return [self::WHATSAPP_DISCONNECTED];
     }
 
     /** Pedidos de backup e de teste de restauração (cobertura verificada pelos testes de backup). @return list<string> */

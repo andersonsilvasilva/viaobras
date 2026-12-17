@@ -6,10 +6,12 @@ use App\Enums\MembershipStatus;
 use App\Models\Notification;
 use App\Models\TenantUser;
 use App\Models\User;
+use App\Modules\Notifications\Support\NoticeKinds;
 use App\Modules\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -18,6 +20,8 @@ use Throwable;
  */
 final class Notifier
 {
+    public function __construct(private readonly WhatsappGateway $whatsapp) {}
+
     public function send(User $user, string $type, string $title, ?string $body = null, ?string $link = null, ?string $dedupeKey = null): ?Notification
     {
         try {
@@ -29,6 +33,7 @@ final class Notifier
                 'user_id' => $user->getKey(), 'type' => $type, 'title' => mb_substr($title, 0, 200),
                 'body' => $body === null ? null : mb_substr($body, 0, 500), 'link' => $link, 'dedupe_key' => $dedupeKey,
             ])->save();
+            $this->sendWhatsapp($user, $notification);
 
             return $notification;
         } catch (QueryException $e) {
@@ -43,6 +48,28 @@ final class Notifier
 
             return null;
         }
+    }
+
+    /**
+     * Também manda por WhatsApp, depois da resposta, SE o WhatsApp está ligado e a pessoa informou o celular e marcou
+     * esta situação. Falha aqui nunca desfaz o aviso do sino.
+     */
+    private function sendWhatsapp(User $user, Notification $notification): void
+    {
+        $kind = NoticeKinds::kindOf($notification->type);
+        $phone = $user->whatsapp_phone;
+        if ($kind === null || blank($phone) || ! in_array($kind, (array) $user->whatsapp_types, true) || ! $this->whatsapp->configured()) {
+            return;
+        }
+        $text = "*ViaObras* — {$notification->title}".($notification->body ? "\n{$notification->body}" : '')
+            .($notification->link ? "\n".rtrim((string) config('viaobras.frontend_url'), '/').$notification->link : '');
+        dispatch(function () use ($phone, $text): void {
+            try {
+                $this->whatsapp->send($phone, $text);
+            } catch (Throwable $e) {
+                Log::warning('whatsapp_failed', ['message' => $e->getMessage()]);
+            }
+        })->afterResponse();
     }
 
     /**

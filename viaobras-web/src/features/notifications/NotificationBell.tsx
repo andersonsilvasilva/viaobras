@@ -1,6 +1,6 @@
 import { Popover } from '@base-ui/react/popover'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCheck } from 'lucide-react'
+import { Bell, CheckCheck, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
@@ -76,6 +76,11 @@ export function NotificationBell({ side = 'bottom', tone = 'default', className 
                 </li>
               ))}
             </ul>
+            <div className="border-t px-3 py-2">
+              <button type="button" onClick={() => { setOpen(false); navigate('/meus-avisos') }} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs">
+                <Settings className="size-3.5" aria-hidden /> Meus avisos e WhatsApp
+              </button>
+            </div>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

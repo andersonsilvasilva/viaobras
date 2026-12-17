@@ -52,6 +52,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'status' => UserStatus::class,
             'menu_order' => 'array',
+            'whatsapp_types' => 'array',
         ];
     }
 

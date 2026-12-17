@@ -6,6 +6,7 @@ use App\Modules\Access\Http\Controllers\RoleController;
 use App\Modules\Audit\Http\Controllers\AuditLogController;
 use App\Modules\Auth\Http\Controllers\TokenController;
 use App\Modules\Notifications\Http\Controllers\NotificationController;
+use App\Modules\Notifications\Http\Controllers\NotificationPreferenceController;
 use App\Modules\Platform\Http\Controllers\AccountSubscriptionController;
 use App\Modules\Tenancy\Http\Controllers\TenantController;
 use App\Modules\Tenancy\Http\Controllers\TenantSettingController;
@@ -19,6 +20,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('tenant.required')->group(function (): void {
     // Sino: cada pessoa vê só os próprios avisos
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('notifications/preferences', [NotificationPreferenceController::class, 'show'])->name('notifications.preferences.show');
+    Route::put('notifications/preferences', [NotificationPreferenceController::class, 'update'])->name('notifications.preferences.update');
+    Route::post('notifications/preferences/test', [NotificationPreferenceController::class, 'test'])->middleware('throttle:5,1')->name('notifications.preferences.test');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('notifications/{uuid}/read', [NotificationController::class, 'read'])->whereUuid('uuid')->name('notifications.read');
 

@@ -39,6 +39,15 @@ return [
     | para que um erro ou abuso não gere custo alto: valem por usuário e por organização.
     */
     /*
+    | WhatsApp (Evolution API, instância do ViaObras). Sem as três variáveis, nada é enviado e a tela mostra "não ligado".
+    */
+    'whatsapp' => [
+        'url' => env('EVOLUTION_API_URL'),
+        'instance' => env('EVOLUTION_INSTANCE'),
+        'token' => env('EVOLUTION_TOKEN'),
+    ],
+
+    /*
     | Ponte com o backup do servidor (Plataforma → Backup): pasta compartilhada onde o app deixa pedidos e lê a situação.
     */
     'backup' => [
