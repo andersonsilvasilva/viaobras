@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Smartphone } from 'lucide-react'
+import { Loader2, Send, Smartphone } from 'lucide-react'
 import { useState } from 'react'
 import { useToast } from '@/app/providers/ToastProvider'
 import { Panel } from '@/components/data-display/DataTable'
@@ -44,6 +44,11 @@ export function WhatsappPage() {
       void client.invalidateQueries({ queryKey: KEY })
     },
   })
+  const test = useMutation({
+    mutationFn: whatsappApi.test,
+    onSuccess: (r) => notify('success', 'Mensagem de teste enviada', `Enviada para ${r.sent_to}. Confira o WhatsApp.`),
+    onError: (e) => notify('error', 'O teste falhou', errorText(e)),
+  })
   const close = () => {
     setAsking(false)
     setPassword('')
@@ -53,7 +58,7 @@ export function WhatsappPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="WhatsApp" description="O celular do ViaObras que envia os avisos por WhatsApp." />
-      <QueryBoundary query={query}>{(status) => <Body status={status} onDisconnect={() => setAsking(true)} />}</QueryBoundary>
+      <QueryBoundary query={query}>{(status) => <Body status={status} onDisconnect={() => setAsking(true)} onTest={() => test.mutate()} testing={test.isPending} />}</QueryBoundary>
       <Modal
         open={asking}
         onClose={close}
@@ -77,7 +82,7 @@ export function WhatsappPage() {
   )
 }
 
-function Body({ status, onDisconnect }: { status: WhatsappStatus; onDisconnect: () => void }) {
+function Body({ status, onDisconnect, onTest, testing }: { status: WhatsappStatus; onDisconnect: () => void; onTest: () => void; testing: boolean }) {
   return (
     <>
       {!status.configured && (
@@ -93,7 +98,12 @@ function Body({ status, onDisconnect }: { status: WhatsappStatus; onDisconnect: 
         {status.state === 'open' ? (
           <>
             <p className="text-muted-foreground mb-3 text-sm">Os avisos saem por este celular para quem informou o número em “Meus avisos”.</p>
-            <Button variant="outline" onClick={onDisconnect}>Desconectar este celular</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={testing} onClick={onTest}>
+                {testing ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Enviar mensagem de teste
+              </Button>
+              <Button variant="outline" onClick={onDisconnect}>Desconectar este celular</Button>
+            </div>
           </>
         ) : status.qr ? (
           <div className="space-y-3">

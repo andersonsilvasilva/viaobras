@@ -14,6 +14,7 @@ export interface WhatsappStatus {
 
 export const whatsappApi = {
   status: (qr = false) => http<{ data: WhatsappStatus }>(`/platform/whatsapp${qr ? '?qr=1' : ''}`).then((r) => r.data),
+  test: () => http<{ data: { sent_to: string } }>('/platform/whatsapp/test', { method: 'POST' }).then((r) => r.data),
   disconnect: (current_password: string) => http<{ data: WhatsappStatus }>('/platform/whatsapp/disconnect', { method: 'POST', body: { current_password } }).then((r) => r.data),
 }
 

@@ -35,7 +35,8 @@ Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/mail')-
 });
 
 Route::middleware(['authenticated', 'platform.admin'])->prefix('platform/whatsapp')->name('platform.whatsapp.')->group(function (): void {
-    Route::get('/', [PlatformWhatsappController::class, 'show'])->middleware('throttle:60,1')->name('show');
+    Route::get('/', [PlatformWhatsappController::class, 'show'])->name('show');
+    Route::post('test', [PlatformWhatsappController::class, 'test'])->middleware('throttle:5,1')->name('test');
     Route::post('disconnect', [PlatformWhatsappController::class, 'disconnect'])->middleware('throttle:5,1')->name('disconnect');
 });
 

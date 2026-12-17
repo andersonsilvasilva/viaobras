@@ -7,6 +7,7 @@ use App\Modules\Audit\AuditEvent;
 use App\Modules\Audit\AuditLogger;
 use App\Modules\Notifications\Services\WhatsappGateway;
 use App\Modules\Notifications\Support\PhoneNumber;
+use App\Modules\Shared\Exceptions\ApiException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -33,6 +34,25 @@ class PlatformWhatsappController extends Controller
         }
 
         return response()->json(['data' => $payload]);
+    }
+
+    /** Testa a conexão: manda uma mensagem para o celular do administrador (ou, sem ele, para o próprio celular conectado). */
+    public function test(Request $request): JsonResponse
+    {
+        if ($this->whatsapp->state() !== 'open') {
+            throw ApiException::unprocessable('whatsapp_off', 'O celular não está conectado no momento.');
+        }
+        $to = $request->user()->whatsapp_phone ?: $this->whatsapp->owner();
+        if (blank($to)) {
+            throw ApiException::unprocessable('no_phone', 'Não foi possível descobrir para qual número enviar o teste. Informe o seu celular em Meus avisos.');
+        }
+        try {
+            $this->whatsapp->send($to, '*ViaObras* — Teste de conexão: o WhatsApp está pronto para enviar avisos.');
+        } catch (Throwable) {
+            throw ApiException::unprocessable('whatsapp_failed', 'A mensagem de teste não pôde ser enviada agora.');
+        }
+
+        return response()->json(['data' => ['sent_to' => PhoneNumber::pretty($to)]]);
     }
 
     public function disconnect(Request $request): JsonResponse

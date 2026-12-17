@@ -139,11 +139,15 @@ it('a plataforma vê "não ligado", o celular conectado, o QR Code e desconecta 
             ->push(['instance' => ['state' => 'close']])->push(['instance' => ['state' => 'open']])->push(['instance' => ['state' => 'open']]),
         'evolution.test/instance/connect/*' => Http::response(['base64' => 'data:image/png;base64,AAA', 'pairingCode' => 'ABCD-1234']),
         'evolution.test/instance/fetchInstances*' => Http::response([['ownerJid' => '5547999998888@s.whatsapp.net']]),
+        'evolution.test/message/sendText/*' => Http::response(['key' => 'ok']),
         'evolution.test/instance/logout/*' => Http::response(['status' => 'SUCCESS']),
     ]);
 
     $root->get('/api/v1/platform/whatsapp?qr=1')->assertOk()->assertJsonPath('data.state', 'close')->assertJsonPath('data.qr', 'data:image/png;base64,AAA');
     $root->get('/api/v1/platform/whatsapp')->assertOk()->assertJsonPath('data.state', 'open')->assertJsonPath('data.owner', '+55 (47) 99999-8888')->assertJsonPath('data.qr', null);
+
+    $root->post('/api/v1/platform/whatsapp/test')->assertOk()->assertJsonPath('data.sent_to', '+55 (47) 99999-8888'); // sem celular salvo, vai para o conectado
+    Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), '/message/sendText/') && $r['number'] === '5547999998888');
 
     $root->post('/api/v1/platform/whatsapp/disconnect', ['current_password' => 'errada'])->assertUnprocessable();
     $root->post('/api/v1/platform/whatsapp/disconnect', ['current_password' => Scenario::PASSWORD])->assertOk();
