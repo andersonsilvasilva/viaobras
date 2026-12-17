@@ -100,6 +100,7 @@ function Body({ status, onAsk }: { status: BackupStatus; onAsk: (action: BackupA
         </Alert>
       )}
       <Panel title="Situação">
+        <div className="p-4">
         <dl className="grid gap-3 sm:grid-cols-2">
           {rows.map(([label, value]) => (
             <div key={label}>
@@ -113,6 +114,7 @@ function Body({ status, onAsk }: { status: BackupStatus; onAsk: (action: BackupA
           <Button variant="outline" disabled={busy || !status.connected} onClick={() => onAsk('restore-test')}><ShieldCheck className="size-4" /> {ACTION_LABEL['restore-test']}</Button>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">O teste de restauração só confere se a cópia pode ser restaurada, em um banco separado; não mexe na produção.</p>
+        </div>
       </Panel>
       <Panel title={`Cópias guardadas${status.snapshots_updated_at ? ` (lista de ${stamp(status.snapshots_updated_at)})` : ''}`}>
         <DataTable caption="Cópias guardadas" columns={columns} rows={status.snapshots} rowKey={(s) => s.id} emptyTitle="Nenhuma cópia listada" emptyDescription="A lista aparece quando o servidor a enviar." />

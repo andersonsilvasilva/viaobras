@@ -85,6 +85,7 @@ function Body({ status, onDisconnect }: { status: WhatsappStatus; onDisconnect: 
       )}
       {status.configured && status.state === 'unavailable' && <Alert tone="danger">Não foi possível falar com o serviço de WhatsApp agora. Tente de novo em instantes.</Alert>}
       <Panel title="Celular conectado">
+        <div className="p-4">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <StatusBadge tone={status.state === 'open' ? 'success' : status.state === 'unavailable' ? 'danger' : 'neutral'}>{STATE_LABEL[status.state]}</StatusBadge>
           {status.owner && <span className="text-muted-foreground text-sm">Número: {status.owner}</span>}
@@ -104,6 +105,7 @@ function Body({ status, onDisconnect }: { status: WhatsappStatus; onDisconnect: 
         ) : (
           status.configured && status.state !== 'unavailable' && <p className="text-muted-foreground text-sm">Gerando o código de conexão…</p>
         )}
+        </div>
       </Panel>
     </>
   )

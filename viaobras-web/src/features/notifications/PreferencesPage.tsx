@@ -50,6 +50,7 @@ function Form({ prefs }: { prefs: NoticePreferences }) {
 
   return (
     <Panel title="WhatsApp">
+      <div className="p-4">
       {!prefs.whatsapp_available && <Alert tone="warning" className="mb-4">O envio por WhatsApp ainda não foi ligado neste sistema. Você já pode salvar o celular e as escolhas; os avisos passam a chegar quando for ligado.</Alert>}
       {save.isError && <Alert tone="danger" className="mb-4">{errorText(save.error)}</Alert>}
       <div className="max-w-xl space-y-4">
@@ -74,6 +75,7 @@ function Form({ prefs }: { prefs: NoticePreferences }) {
             {test.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Enviar mensagem de teste
           </Button>
         </div>
+      </div>
       </div>
     </Panel>
   )
