@@ -1,0 +1,148 @@
+/* ViaObras — estilo dos manuais em PDF (A4). Fonte: Geist (a mesma do sistema). Paleta oficial azul-safira. */
+@font-face { font-family: 'Geist'; src: url('fonts/geist-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Geist'; src: url('fonts/geist-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 100 900; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+:root {
+  --safira: #0052d4;
+  --safira-hover: #0042ab;
+  --profundo: #0a2e66;
+  --suave: #eaf1ff;
+  --grafite: #252a35;
+  --cinza: #f3f4f6;
+  --linha: #dfe4ee;
+  --texto: #2b313d;
+  --mudo: #667085;
+  --ouro: #ffc107;
+  --sucesso: #00a859;
+  --perigo: #d92d20;
+}
+
+@page { size: A4; margin: 24mm 20mm 26mm 20mm;
+  @bottom-left { content: var(--rodape, ''); font: 500 8pt 'Geist', sans-serif; color: var(--mudo); padding-top: 6mm; border-top: 0.5pt solid var(--linha); width: 100%; }
+  @bottom-right { content: counter(page); font: 600 8.5pt 'Geist', sans-serif; color: var(--safira); padding-top: 6mm; border-top: 0.5pt solid var(--linha); width: 100%; text-align: right; }
+}
+@page cover { margin: 0; @bottom-left { content: none; border: 0; } @bottom-right { content: none; border: 0; } }
+
+* { box-sizing: border-box; }
+html { font: 400 10pt/1.6 'Geist', 'Segoe UI', sans-serif; color: var(--texto); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; }
+
+/* ───────── Capa ───────── */
+.cover { page: cover; height: 297mm; width: 210mm; position: relative; overflow: hidden; break-after: page; color: #fff;
+  background: radial-gradient(120% 80% at 85% 10%, #1a6cf0 0%, transparent 55%), linear-gradient(160deg, #0a2e66 0%, #06214d 60%, #04173a 100%); }
+.cover::before { content: ''; position: absolute; inset: 0; background:
+  repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 1px, transparent 1px 38px); }
+.cover .logo { position: absolute; left: 22mm; top: 24mm; width: 62mm; }
+.cover .faixa { position: absolute; left: 0; right: 0; top: 112mm; padding: 0 22mm; }
+.cover .selo { display: inline-block; font: 600 8.5pt 'Geist'; letter-spacing: .18em; text-transform: uppercase; color: var(--ouro); border: 1pt solid rgba(255,193,7,.55); padding: 2mm 4mm; border-radius: 99pt; }
+.cover h1 { font: 700 34pt/1.08 'Geist'; letter-spacing: -.02em; margin: 8mm 0 5mm; color: #fff; }
+.cover .sub { font: 400 13pt/1.5 'Geist'; color: #cfe0ff; max-width: 130mm; }
+.cover .rodape { position: absolute; left: 22mm; right: 22mm; bottom: 20mm; display: flex; justify-content: space-between; align-items: flex-end; font: 500 9pt 'Geist'; color: #b9cff7; border-top: 0.6pt solid rgba(255,255,255,.25); padding-top: 6mm; }
+.cover .rodape b { color: #fff; font-weight: 600; }
+.cover .barra { position: absolute; left: 0; top: 0; bottom: 0; width: 7mm; background: linear-gradient(180deg, var(--ouro), #ffb300); }
+
+/* ───────── Páginas de abertura e índice ───────── */
+.front { break-after: page; }
+.front h1, .toc-title { font: 700 22pt/1.15 'Geist'; color: var(--profundo); letter-spacing: -.015em; margin: 0 0 6mm; }
+.toc-title::after, .chapter > h1::after { content: ''; display: block; width: 14mm; height: 1.6mm; background: var(--ouro); margin-top: 4mm; border-radius: 1mm; }
+.toc { list-style: none; padding: 0; margin: 0; }
+.toc li { display: flex; align-items: baseline; gap: 2mm; padding: 1.6mm 0; }
+.toc li .dots { flex: 1; border-bottom: 1pt dotted #b8c2d6; transform: translateY(-1.2mm); }
+.toc li.cap { font-weight: 600; color: var(--profundo); margin-top: 3mm; font-size: 10.5pt; }
+.toc li.cap .num { color: var(--safira); min-width: 8mm; display: inline-block; font-weight: 700; }
+.toc li.sec { padding-left: 10mm; font-size: 9.2pt; color: var(--texto); }
+.toc li .pg { font-weight: 600; color: var(--safira); min-width: 8mm; text-align: right; }
+
+.lead { font-size: 11pt; line-height: 1.65; color: var(--grafite); }
+
+/* ───────── Capítulos ───────── */
+.chapter { break-before: page; }
+.chapter > h1 { font: 700 21pt/1.18 'Geist'; letter-spacing: -.015em; color: var(--profundo); margin: 0 0 7mm; }
+.chapter > h1 .n { display: block; font: 700 9.5pt 'Geist'; letter-spacing: .22em; text-transform: uppercase; color: var(--safira); margin-bottom: 2.5mm; }
+.chapter .publico { display: flex; gap: 2mm; margin: -3mm 0 6mm; flex-wrap: wrap; }
+.badge { display: inline-block; font: 600 7.5pt 'Geist'; letter-spacing: .08em; text-transform: uppercase; padding: 1mm 3mm; border-radius: 99pt; background: var(--suave); color: var(--profundo); }
+.badge.op { background: var(--profundo); color: #fff; }
+.badge.adm { background: #fff3cd; color: #6b4e00; }
+
+h2 { font: 650 14pt/1.25 'Geist'; color: var(--safira); margin: 9mm 0 3mm; break-after: avoid; letter-spacing: -.01em; }
+h3 { font: 650 11pt/1.3 'Geist'; color: var(--profundo); margin: 6mm 0 2mm; break-after: avoid; }
+p { margin: 0 0 3mm; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 4mm; padding-left: 5.5mm; }
+li { margin-bottom: 1.4mm; }
+li::marker { color: var(--safira); }
+strong { color: var(--grafite); font-weight: 650; }
+a { color: var(--safira); text-decoration: none; }
+code, .ui { font-family: 'Cascadia Mono', Consolas, monospace; }
+code { font-size: 8.6pt; background: var(--cinza); border: 0.5pt solid var(--linha); padding: 0.3mm 1.4mm; border-radius: 1.2mm; color: var(--profundo); }
+.ui { font-family: 'Geist', sans-serif; font-weight: 600; font-size: 9pt; background: var(--suave); color: var(--profundo); padding: 0.4mm 1.9mm; border-radius: 1.4mm; border: 0.5pt solid #cfdcf7; white-space: nowrap; }
+.caminho { font: 600 9pt 'Geist'; color: var(--mudo); margin: -2mm 0 4mm; }
+.caminho b { color: var(--safira); }
+
+/* Passo a passo */
+ol.passos { list-style: none; counter-reset: passo; padding: 0; margin: 3mm 0 5mm; }
+ol.passos > li { counter-increment: passo; position: relative; padding: 0 0 0 11mm; margin: 0 0 3.2mm; break-inside: avoid; }
+ol.passos > li::before { content: counter(passo); position: absolute; left: 0; top: -0.3mm; width: 7mm; height: 7mm; border-radius: 50%; background: var(--safira); color: #fff; font: 700 9pt/7mm 'Geist'; text-align: center; }
+ol.passos > li::after { content: ''; position: absolute; left: 3.4mm; top: 7.6mm; bottom: -3mm; width: 0.5pt; background: #c8d6f0; }
+ol.passos > li:last-child::after { display: none; }
+
+/* Quadros */
+.box { break-inside: avoid; border-radius: 2.2mm; padding: 4mm 5mm 3.2mm 5mm; margin: 4mm 0 5mm; border: 0.5pt solid var(--linha); border-left-width: 2.2mm; background: #fafbfd; }
+.box > b:first-child { display: block; font: 700 8pt 'Geist'; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 1.4mm; }
+.box p:last-child, .box ul:last-child { margin-bottom: 0; }
+.box.dica { border-left-color: var(--safira); background: var(--suave); border-color: #cfdcf7; } .box.dica > b:first-child { color: var(--safira); }
+.box.atencao { border-left-color: var(--ouro); background: #fffbeb; border-color: #f6e3a1; } .box.atencao > b:first-child { color: #8a6200; }
+.box.importante { border-left-color: var(--perigo); background: #fff5f4; border-color: #f4cdc9; } .box.importante > b:first-child { color: var(--perigo); }
+.box.ok { border-left-color: var(--sucesso); background: #f0fbf5; border-color: #c4ead6; } .box.ok > b:first-child { color: #00794a; }
+
+/* Tabelas */
+table { width: 100%; border-collapse: collapse; margin: 3mm 0 6mm; font-size: 9pt; break-inside: auto; }
+thead th { background: var(--profundo); color: #fff; font: 600 8.3pt 'Geist'; letter-spacing: .04em; text-align: left; padding: 2.4mm 3mm; }
+thead th:first-child { border-radius: 1.6mm 0 0 0; } thead th:last-child { border-radius: 0 1.6mm 0 0; }
+tbody td { padding: 2.2mm 3mm; border-bottom: 0.5pt solid var(--linha); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #f7f9fd; }
+tr { break-inside: avoid; }
+td.c, th.c { text-align: center; } td.r, th.r { text-align: right; }
+
+/* Cartões de plano */
+.planos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 4mm 0 6mm; break-inside: avoid; }
+.plano { border: 0.6pt solid var(--linha); border-radius: 2.4mm; padding: 4mm 3.4mm; background: #fff; }
+.plano.dest { border-color: var(--safira); box-shadow: 0 0 0 0.8pt var(--safira) inset; background: var(--suave); }
+.plano h4 { margin: 0 0 1.5mm; font: 700 11pt 'Geist'; color: var(--profundo); }
+.plano .preco { font: 700 13pt 'Geist'; color: var(--safira); } .plano .preco small { font: 500 7.5pt 'Geist'; color: var(--mudo); }
+.plano ul { list-style: none; padding: 0; margin: 2.5mm 0 0; font-size: 8.4pt; } .plano li { margin-bottom: 1mm; padding-left: 3.4mm; position: relative; }
+.plano li::before { content: '•'; color: var(--safira); position: absolute; left: 0; font-weight: 700; }
+
+/* Fluxo em etapas */
+.fluxo { display: flex; align-items: stretch; gap: 0; margin: 4mm 0 6mm; break-inside: avoid; }
+.fluxo .et { flex: 1; background: var(--suave); border: 0.6pt solid #cfdcf7; padding: 3mm 3mm 3mm 5mm; position: relative; font-size: 8.4pt; line-height: 1.4; }
+.fluxo .et:first-child { border-radius: 2mm 0 0 2mm; padding-left: 3mm; } .fluxo .et:last-child { border-radius: 0 2mm 2mm 0; }
+.fluxo .et + .et { margin-left: -0.6pt; }
+.fluxo .et b { display: block; color: var(--safira); font: 700 7.5pt 'Geist'; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 1mm; }
+.fluxo .et:not(:last-child)::after { content: '›'; position: absolute; right: -2.2mm; top: 50%; transform: translateY(-52%); width: 4mm; height: 4mm; background: var(--safira); color: #fff; border-radius: 50%; text-align: center; font: 700 9pt/3.9mm 'Geist'; z-index: 2; }
+
+/* Lista de verificação */
+ul.check { list-style: none; padding: 0; } ul.check li { padding-left: 7mm; position: relative; }
+ul.check li::before { content: ''; position: absolute; left: 0; top: 0.7mm; width: 4mm; height: 4mm; border: 0.9pt solid var(--safira); border-radius: 1mm; background: #fff; }
+
+/* Papéis / perfis */
+.perfis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5mm; margin: 4mm 0 6mm; break-inside: avoid; }
+.perfil { border-top: 1.6mm solid var(--safira); background: #fafbfd; border-radius: 0 0 2mm 2mm; border-left: 0.5pt solid var(--linha); border-right: 0.5pt solid var(--linha); border-bottom: 0.5pt solid var(--linha); padding: 3.5mm 3.8mm; font-size: 8.8pt; }
+.perfil h4 { margin: 0 0 1.5mm; font: 700 10pt 'Geist'; color: var(--profundo); }
+.perfil p { margin-bottom: 1.5mm; }
+
+figure { margin: 4mm 0 6mm; break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; max-height: 112mm; width: auto; height: auto; border: 0.6pt solid var(--linha); border-radius: 2mm; box-shadow: 0 1mm 3mm rgba(10,46,102,.12); }
+figcaption { font: 500 8pt 'Geist'; color: var(--mudo); margin-top: 2mm; }
+
+.fim { text-align: center; margin-top: 14mm; color: var(--mudo); font-size: 8.5pt; }
+.fim img { width: 36mm; margin-bottom: 3mm; }
+
+.cover.cover-img { background: #fff; }
+.cover.cover-img::before { display: none; }
+.cover.cover-img img { position: absolute; inset: 0; width: 210mm; height: 297mm; display: block; }
+
+/* figuras do manual de uso */
+figure.larga img { max-height: 150mm; }
+figure.baixa img { max-height: 80mm; }
+.par { display: block; }
+.par figure img { max-height: 84mm; }

@@ -1,0 +1,548 @@
+<div class="cover cover-img"><img src="img/capa-configuracao.png" alt="Manual de Configuração da Plataforma — ViaObras"></div>
+
+<div class="front">
+  <h1>Sobre este manual</h1>
+  <p class="lead">Este manual reúne tudo o que é preciso configurar para colocar um cliente no ar e mantê-lo funcionando: o que fazer, em que tela, com que cuidados e como conferir que deu certo.</p>
+
+  <h2>Para quem é</h2>
+  <div class="perfis">
+    <div class="perfil"><h4>Administrador da plataforma</h4><p>Quem opera o ViaObras para todos os clientes. Usa o menu <span class="ui">Plataforma</span>.</p><p><span class="badge op">Operação</span></p></div>
+    <div class="perfil"><h4>Administrador da organização</h4><p>Quem administra a empresa cliente: membros, papéis, convites e assinatura.</p><p><span class="badge adm">Cliente</span></p></div>
+    <div class="perfil"><h4>Equipe de suporte</h4><p>Quem acompanha a implantação e responde dúvidas, sem precisar conhecer o sistema por dentro.</p><p><span class="badge">Apoio</span></p></div>
+  </div>
+
+  <h2>Como ler</h2>
+  <p>Cada capítulo indica no topo a quem se destina. Os passos são numerados e os nomes de telas e botões aparecem assim: <span class="ui">Plataforma → Organizações</span>. Os quadros coloridos destacam o que merece atenção:</p>
+  <div class="box dica"><b>Dica</b><p>Um atalho ou uma boa prática que poupa tempo.</p></div>
+  <div class="box atencao"><b>Atenção</b><p>Algo que pode causar confusão se for feito de outro jeito.</p></div>
+  <div class="box importante"><b>Importante</b><p>Uma ação que não se desfaz ou que afeta o acesso dos clientes.</p></div>
+
+  <h2>Sobre as imagens</h2>
+  <p>As telas foram capturadas em uma organização de demonstração, a <strong>DEMO Construtora Horizonte</strong>. Nomes, valores e e-mails são fictícios. Algumas telas aparecem no estado em que ficam antes de a plataforma ser configurada (por exemplo, sem servidor de backup ou de WhatsApp ligado).</p>
+
+  <h2>O que este manual não traz</h2>
+  <p>O uso diário dos módulos (obras, orçamentos, suprimentos, estoque, diário de obras, financeiro e RH) está no <strong>Manual de Uso</strong>. Procedimentos técnicos de servidor, como publicação de versões e recuperação completa após perda da máquina, estão na documentação técnica do projeto; aqui aparecem apenas o que a equipe de operação precisa saber.</p>
+</div>
+
+<div class="front">
+  <h1 class="toc-title">Sumário</h1>
+  <!--TOC-->
+</div>
+
+<!-- ═══════════════ 1 ═══════════════ -->
+<section class="chapter">
+  <h1><span class="n"></span>Visão geral da plataforma</h1>
+  <div class="publico"><span class="badge op">Operação</span><span class="badge adm">Cliente</span><span class="badge">Apoio</span></div>
+
+  <h2>Como o ViaObras se organiza</h2>
+  <p>O ViaObras é uma plataforma única, usada por várias empresas ao mesmo tempo. Cada empresa cliente é uma <strong>organização</strong>: tem seus próprios usuários, obras, orçamentos e lançamentos, e <strong>nunca enxerga os dados de outra</strong>. A equipe de operação cuida da plataforma; o administrador de cada organização cuida da própria empresa.</p>
+
+  <div class="perfis">
+    <div class="perfil"><h4>Plataforma</h4><p>Cria organizações, define o plano, cobra a assinatura, configura e-mail, backup e WhatsApp.</p><p><strong>Não vê</strong> obras, orçamentos nem financeiro dos clientes.</p></div>
+    <div class="perfil"><h4>Organização</h4><p>É a empresa cliente. Tem um plano com limite de usuários e de obras ativas.</p><p>Os dados ficam isolados dos demais clientes.</p></div>
+    <div class="perfil"><h4>Membros</h4><p>As pessoas da empresa. Cada uma recebe um ou mais <strong>papéis</strong> que definem o que pode fazer.</p><p>Obras são liberadas uma a uma.</p></div>
+  </div>
+
+  <h2>O menu Plataforma</h2>
+  <p>O menu <span class="ui">Plataforma</span> só aparece para administradores da plataforma. Ele reúne cinco telas:</p>
+  <table>
+    <thead><tr><th>Tela</th><th>Para que serve</th><th>Capítulo</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">Organizações</span></td><td>Cadastrar clientes, definir o plano, convidar o primeiro administrador, suspender e reativar o acesso.</td><td>3</td></tr>
+      <tr><td><span class="ui">Assinaturas</span></td><td>Cobrança mensal ou anual de cada cliente, baixas, Mercado Pago e chave da IA do planejamento.</td><td>4</td></tr>
+      <tr><td><span class="ui">E-mail</span></td><td>Caixa postal de envio e texto das mensagens (convite, recuperação de senha, cobrança).</td><td>5</td></tr>
+      <tr><td><span class="ui">Backup</span></td><td>Situação das cópias de segurança, backup sob demanda e teste de restauração.</td><td>6</td></tr>
+      <tr><td><span class="ui">WhatsApp</span></td><td>Celular que envia os avisos do sistema aos usuários.</td><td>7</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Glossário</h2>
+  <table>
+    <thead><tr><th style="width:32%">Termo</th><th>Significado</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Organização</strong></td><td>A empresa cliente dentro do ViaObras. Também chamada de cliente ou, tecnicamente, de tenant.</td></tr>
+      <tr><td><strong>Plano</strong></td><td>Start, Pro, Business ou Enterprise. Define os limites de usuários e de obras ativas e alguns recursos.</td></tr>
+      <tr><td><strong>Assinatura</strong></td><td>O contrato de cobrança de uma organização: plano, ciclo, valor e dia de vencimento.</td></tr>
+      <tr><td><strong>Cobrança</strong></td><td>Cada fatura emitida de uma assinatura (a mensalidade, a anuidade ou a implantação).</td></tr>
+      <tr><td><strong>Baixa</strong></td><td>O registro de que uma cobrança foi paga, automático (Mercado Pago) ou manual.</td></tr>
+      <tr><td><strong>Papel</strong></td><td>Conjunto de permissões que define o que uma pessoa pode fazer (ex.: Financeiro, Compras, Almoxarife).</td></tr>
+      <tr><td><strong>Convite</strong></td><td>Mensagem por e-mail com um link para a pessoa criar a conta e entrar na organização.</td></tr>
+      <tr><td><strong>Obra ativa</strong></td><td>Obra em planejamento, em andamento, pausada ou atrasada. Concluída, cancelada ou excluída não conta no limite.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════ 2 ═══════════════ -->
+<section class="chapter">
+  <h1><span class="n"></span>Antes de começar</h1>
+  <div class="publico"><span class="badge op">Operação</span><span class="badge">Apoio</span></div>
+
+  <h2>Acessos de que você precisa</h2>
+  <table>
+    <thead><tr><th style="width:30%">Acesso</th><th>Para quê</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Conta de administrador da plataforma</strong></td><td>Abrir o menu <span class="ui">Plataforma</span>. A lista de administradores é definida no servidor (variável <code>PLATFORM_ADMIN_EMAILS</code>); não há tela para isso. Quem controla essa lista tem acesso à operação de todos os clientes.</td></tr>
+      <tr><td><strong>Sua senha de acesso</strong></td><td>As ações mais sensíveis pedem a senha de quem está operando: alterar a caixa postal de e-mail, fazer backup agora, testar restauração e desconectar o WhatsApp.</td></tr>
+      <tr><td><strong>Conta do Mercado Pago</strong></td><td>Para receber as assinaturas por PIX e cartão (capítulo 4). Não é preciso para cobrar com baixa manual.</td></tr>
+      <tr><td><strong>Caixa postal de e-mail (SMTP)</strong></td><td>Dados do servidor de envio. Enquanto não houver configuração na tela, vale a do servidor.</td></tr>
+      <tr><td><strong>Um celular para o WhatsApp</strong></td><td>Preferencialmente com um chip exclusivo do ViaObras (capítulo 7).</td></tr>
+    </tbody>
+  </table>
+  <div class="box importante"><b>Importante</b><p>Segredos como senhas, chaves e tokens são digitados <strong>apenas nas telas</strong> do sistema. Eles ficam cifrados, aparecem sempre mascarados e nunca devem ser enviados por e-mail, mensagem ou escritos neste tipo de documento.</p></div>
+
+  <h2>Roteiro de implantação de um cliente novo</h2>
+  <p>A ordem abaixo evita retrabalho. Os capítulos indicados detalham cada etapa.</p>
+  <div class="fluxo">
+    <div class="et"><b>1 · Organização</b>Criar o cliente e o plano (cap. 3)</div>
+    <div class="et"><b>2 · Convite</b>Enviar ao 1º administrador (cap. 3)</div>
+    <div class="et"><b>3 · Assinatura</b>Definir cobrança e vencimento (cap. 4)</div>
+    <div class="et"><b>4 · Configuração</b>Empresa, membros, papéis (cap. 8)</div>
+    <div class="et"><b>5 · Primeiras obras</b>Roteiro “Primeiros passos”</div>
+  </div>
+
+  <h2>Lista de verificação da plataforma (uma vez)</h2>
+  <ul class="check">
+    <li>Conta de administrador da plataforma funcionando e com senha forte.</li>
+    <li>Caixa postal de e-mail testada: um e-mail de teste chegou à sua caixa (capítulo 5).</li>
+    <li>Mercado Pago configurado, com o endereço de aviso cadastrado no painel do Mercado Pago (capítulo 4).</li>
+    <li>Backup automático ativo e um teste de restauração aprovado (capítulo 6).</li>
+    <li>Celular do WhatsApp conectado e mensagem de teste recebida (capítulo 7).</li>
+    <li>Mensagens de convite, recuperação de senha e cobrança revisadas com o texto e o tom da empresa.</li>
+  </ul>
+</section>
+
+<!-- ═══════════════ 3 ═══════════════ -->
+<section class="chapter">
+  <h1><span class="n"></span>Organizações: criar e acompanhar clientes</h1>
+  <div class="publico"><span class="badge op">Operação</span></div>
+  <p class="caminho">Menu <b>Plataforma → Organizações</b></p>
+
+  <p>Aqui você cadastra cada cliente, escolhe o plano, convida o primeiro administrador e acompanha a situação. A lista mostra, para cada organização, o plano, a quantidade de usuários e de obras ativas e a situação do acesso. A plataforma vê apenas esses dados de contagem: <strong>nunca o conteúdo</strong> das obras ou do financeiro do cliente.</p>
+
+  <h2>Os planos e seus limites</h2>
+  <div class="planos">
+    <div class="plano"><h4>Start</h4><div class="preco">R$ 149<small> /mês</small></div><small>ou R$ 1.490 /ano</small><ul><li>2 usuários</li><li>2 obras ativas</li></ul></div>
+    <div class="plano dest"><h4>Pro</h4><div class="preco">R$ 299<small> /mês</small></div><small>ou R$ 2.990 /ano</small><ul><li>5 usuários</li><li>5 obras ativas</li><li>Dashboard avançado</li><li>IA do planejamento</li></ul></div>
+    <div class="plano"><h4>Business</h4><div class="preco">R$ 599<small> /mês</small></div><small>ou R$ 5.990 /ano</small><ul><li>15 usuários</li><li>15 obras ativas</li><li>Tudo do Pro</li></ul></div>
+    <div class="plano"><h4>Enterprise</h4><div class="preco">Sob proposta</div><small>valor combinado</small><ul><li>Limites informados na criação</li><li>Vazio = sem limite</li></ul></div>
+  </div>
+  <p>Os limites ficam <strong>gravados na organização</strong> no momento em que ela é criada. Se a tabela de preços mudar no futuro, quem já contratou continua com as condições originais. Organizações antigas, criadas antes dos limites existirem, ficam <strong>sem limite</strong>. Para uso interno, a opção <span class="ui">Sem limite (uso interno)</span> dispensa os limites.</p>
+
+  <h2>Como os limites funcionam</h2>
+  <ul>
+    <li>Contam como <strong>usuário</strong> os vínculos ativos <em>e</em> os convites em aberto ainda dentro da validade. Suspensos e removidos não contam.</li>
+    <li>Contam como <strong>obra ativa</strong> as obras em planejamento, em andamento, pausadas ou atrasadas.</li>
+    <li>Ao atingir o limite, <strong>só o novo é bloqueado</strong>: convidar, aceitar convite, reativar usuário, criar ou reabrir obra. O que já existe continua funcionando, inclusive depois de uma redução de plano.</li>
+  </ul>
+  <div class="box dica"><b>Dica</b><p>Quando um cliente chegar ao limite, o próprio sistema avisa que é preciso “falar com a ViaObras para ampliar o plano”. É o momento de oferecer o plano seguinte, em <span class="ui">Alterar plano</span>.</p></div>
+
+  <h2>Criar uma organização</h2>
+  <figure class="baixa"><img src="img/cfg/plat-org-nova.jpg" alt=""><figcaption>Formulário Nova organização.</figcaption></figure>
+  <ol class="passos">
+    <li>Abra <span class="ui">Plataforma → Organizações</span> e clique em <span class="ui">Nova organização</span>.</li>
+    <li>Preencha o <strong>Nome da organização</strong> (a razão social ou o nome pelo qual o cliente é conhecido) e o <strong>E-mail de contato</strong>.</li>
+    <li>Escolha o <strong>Plano</strong>. Para o Enterprise, informe <strong>Usuários</strong> e <strong>Obras ativas</strong>; deixe em branco para não limitar.</li>
+    <li>Informe o <strong>E-mail do administrador</strong>: é para ele que o convite será enviado.</li>
+    <li>Confirme. A organização aparece na lista e o convite sai por e-mail.</li>
+  </ol>
+  <div class="box atencao"><b>Atenção</b><p>Confira o e-mail do administrador antes de confirmar. Se o endereço estiver errado, o convite chegará à pessoa errada; nesse caso, reenvie o convite para o endereço correto (veja abaixo).</p></div>
+
+  <h2>Convite do primeiro administrador</h2>
+  <p>O convite traz um link válido por <strong>7 dias</strong>. A pessoa abre o link, cria o nome e a senha (se ainda não tiver conta) e entra como administradora da organização.</p>
+  <ul>
+    <li><strong>Reenviar convite:</strong> o convite anterior é revogado e outro é criado, com um link novo. O link antigo deixa de funcionar.</li>
+    <li><strong>Convite vencido:</strong> aparece assim na lista; reenvie para gerar outro.</li>
+    <li><strong>“Convite criado, mas o e-mail não saiu”:</strong> o convite existe, mas o envio falhou. Confira a caixa postal (capítulo 5) e reenvie.</li>
+    <li>A plataforma só convida enquanto a organização não tem <strong>nenhum</strong> usuário. Depois disso, quem convida é o próprio administrador do cliente.</li>
+  </ul>
+
+  <h2>Alterar plano, editar e acompanhar</h2>
+  <figure class=""><img src="img/cfg/plat-organizacoes.jpg" alt=""><figcaption>Lista de organizações, com plano, uso de usuários e de obras e as ações de cada cliente.</figcaption></figure>
+  <table>
+    <thead><tr><th style="width:28%">Ação</th><th>O que faz</th></tr></thead>
+    <tbody>
+      <tr><td><span class="ui">Alterar plano</span></td><td>Muda o plano e os limites. Vale para novos usuários e obras; o que existe não é cortado.</td></tr>
+      <tr><td><span class="ui">Editar</span></td><td>Corrige nome e e-mail de contato.</td></tr>
+      <tr><td><span class="ui">Reenviar convite</span></td><td>Gera um novo link para o primeiro administrador.</td></tr>
+      <tr><td><span class="ui">Suspender</span></td><td>Bloqueia o acesso da organização, com um <strong>motivo</strong> obrigatório. Nada é apagado.</td></tr>
+      <tr><td><span class="ui">Reativar acesso</span></td><td>Devolve o acesso. Pede confirmação.</td></tr>
+      <tr><td><span class="ui">Excluir</span></td><td>Remove a organização. Exige digitar o nome dela para confirmar.</td></tr>
+    </tbody>
+  </table>
+  <div class="box importante"><b>Importante</b><p>Suspender impede que toda a equipe do cliente entre no sistema. Use com um motivo claro e avise o responsável. A exclusão é uma operação séria: só a faça com a decisão expressa de quem responde pela plataforma, depois de conferir que existe uma cópia de segurança recente (capítulo 6).</p></div>
+</section>
+
+<!-- ═══════════════ 4 ═══════════════ -->
+<section class="chapter">
+  <h1><span class="n"></span>Assinaturas e cobrança</h1>
+  <div class="publico"><span class="badge op">Operação</span></div>
+  <p class="caminho">Menu <b>Plataforma → Assinaturas</b></p>
+
+  <p>Cada cliente pago tem uma <strong>assinatura</strong>. A plataforma emite as cobranças, envia ao cliente, registra os pagamentos e, havendo atraso, avisa e, depois do prazo, deixa a organização em modo de consulta. Nada é apagado nesse processo.</p>
+
+  <h2>Como a cobrança funciona</h2>
+  <figure class=""><img src="img/cfg/plat-assinaturas.jpg" alt=""><figcaption>Assinaturas dos clientes: plano e ciclo, valor, situação, valor em aberto e próximo vencimento.</figcaption></figure>
+  <div class="fluxo">
+    <div class="et"><b>Emissão</b>Automática, 10 dias antes do vencimento</div>
+    <div class="et"><b>Envio</b>E-mail ao cliente com PIX e link</div>
+    <div class="et"><b>Pagamento</b>Cliente paga no Mercado Pago</div>
+    <div class="et"><b>Baixa</b>Automática, ou manual por fora</div>
+  </div>
+  <ul>
+    <li><strong>Implantação:</strong> R$ 1.199,00, cobrada <em>uma vez</em> no plano mensal; <strong>isenta</strong> no plano anual.</li>
+    <li><strong>Valor congelado:</strong> o valor contratado fica na assinatura. Mudar a tabela de preços não altera quem já contratou.</li>
+    <li><strong>Organizações da própria HighTech</strong> não têm assinatura: nunca são cobradas nem bloqueadas.</li>
+  </ul>
+
+  <h2>Criar uma assinatura</h2>
+  <ol class="passos">
+    <li>Abra <span class="ui">Plataforma → Assinaturas</span> e clique em <span class="ui">Nova assinatura</span>.</li>
+    <li>Escolha a <strong>Organização</strong>, o plano, o ciclo (mensal ou anual) e o valor. O valor sugerido é o da tabela; ajuste se houver acordo diferente.</li>
+    <li>Defina o <strong>Primeiro vencimento</strong> (o dia do mês se repetirá nas próximas cobranças).</li>
+    <li>Marque a <strong>Implantação</strong> quando for cobrá-la (plano mensal).</li>
+    <li>Salve. A primeira cobrança é emitida e o cliente a recebe por e-mail.</li>
+  </ol>
+  <div class="box dica"><b>Dica</b><p>Use <span class="ui">Emitir próxima cobrança</span> para gerar a cobrança à mão antes da emissão automática, por exemplo quando o cliente pedir para pagar adiantado.</p></div>
+
+  <h2>Registrar um pagamento (baixa)</h2>
+  <figure class="larga"><img src="img/cfg/plat-assinatura-detalhe.jpg" alt=""><figcaption>Cobranças de uma assinatura: gerar PIX, link de cartão, enviar por e-mail, dar baixa ou cancelar.</figcaption></figure>
+  <p>Quando o pagamento ocorre pelo Mercado Pago, a baixa é <strong>automática</strong>: o aviso do Mercado Pago chega ao sistema, que confere a situação, o valor e a referência antes de baixar. Para o que vier por fora (transferência, dinheiro), registre à mão:</p>
+  <ol class="passos">
+    <li>Na cobrança, clique em <span class="ui">Dar baixa</span>.</li>
+    <li>Informe a <strong>Data do pagamento</strong>, o <strong>Valor recebido</strong> e a <strong>Forma de pagamento</strong>. A baixa pode ser parcial ou total.</li>
+    <li>Se quiser, acrescente uma <strong>Observação</strong> e confirme.</li>
+  </ol>
+  <p>Se algo foi baixado por engano, use <span class="ui">Estornar</span>: a baixa é desfeita com um motivo registrado. A cobrança também pode ser cancelada com motivo. Todas essas ações ficam na auditoria.</p>
+
+  <h2>Atraso e acesso somente para consulta</h2>
+  <table>
+    <thead><tr><th style="width:30%">Momento</th><th>O que acontece</th></tr></thead>
+    <tbody>
+      <tr><td>Vencimento</td><td>O cliente vê um aviso no sistema e recebe lembrete por e-mail.</td></tr>
+      <tr><td>Até 10 dias de atraso</td><td>Prazo de tolerância: tudo funciona normalmente.</td></tr>
+      <tr><td>Depois da tolerância</td><td>A organização fica <strong>somente para consulta</strong>: dá para ver e imprimir, mas não alterar.</td></tr>
+      <tr><td>Pagamento</td><td>A baixa libera o acesso completo na hora. Nenhum dado é perdido.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Configurar o Mercado Pago</h2>
+  <p>As cobranças por PIX e por cartão usam a sua conta do Mercado Pago. A configuração é feita uma única vez, no quadro <span class="ui">Mercado Pago</span> da tela de assinaturas.</p>
+  <ol class="passos">
+    <li>No painel do Mercado Pago, obtenha o <strong>Access Token</strong> de produção da sua conta.</li>
+    <li>No ViaObras, abra o quadro <span class="ui">Mercado Pago</span> e informe o <strong>Access Token</strong> e o <strong>Segredo do aviso (assinatura secreta)</strong>.</li>
+    <li>Use <span class="ui">Copiar endereço de aviso</span> e cadastre esse endereço no painel do Mercado Pago, na configuração de notificações (webhook), para que os pagamentos sejam avisados ao sistema.</li>
+    <li>Faça um teste com uma cobrança de valor baixo e confirme que a baixa automática ocorre.</li>
+  </ol>
+  <p>Cada cobrança passa a ter o <span class="ui">Copiar código PIX</span> (copia e cola, com QR) e o <span class="ui">Copiar link de pagamento</span> (cartão). Os dois são reaproveitados enquanto valem e podem ser reenviados ao cliente.</p>
+  <div class="box importante"><b>Importante</b><p>O token e o segredo ficam cifrados e mascarados e <strong>não aparecem na auditoria</strong>. Se suspeitar de vazamento, use <span class="ui">Remover credenciais</span> e gere novos no Mercado Pago. O sistema não guarda dados de cartão.</p></div>
+
+  <h2>IA do planejamento</h2>
+  <figure class="baixa"><img src="img/cfg/plat-ia.jpg" alt=""><figcaption>Chave da API e modelo da IA do planejamento (em branco, a tela avisa que o recurso fica indisponível).</figcaption></figure>
+  <p>Do plano Pro em diante, o cliente pode pedir à inteligência artificial uma sugestão de etapas e atividades de uma obra. A chave de acesso do serviço de IA é cadastrada no quadro <span class="ui">IA do planejamento</span> (<span class="ui">Chave da API (Anthropic)</span>). Sem a chave, o recurso aparece como indisponível. Há limites por hora e por dia por usuário e por organização, para evitar uso excessivo e custo inesperado. Use <span class="ui">Remover chave</span> para desligar.</p>
+</section>
+
+<!-- ═══════════════ 5 ═══════════════ -->
+<section class="chapter">
+  <h1><span class="n"></span>E-mail da plataforma</h1>
+  <div class="publico"><span class="badge op">Operação</span></div>
+  <p class="caminho">Menu <b>Plataforma → E-mail</b></p>
+
+  <p>O ViaObras envia e-mails em três situações: <strong>convite</strong> de novos usuários, <strong>recuperação de senha</strong> e <strong>cobrança</strong> da assinatura. A caixa postal de envio é uma só, da plataforma, e vale para todos os clientes. A tela tem duas abas: <span class="ui">Caixa postal</span> e <span class="ui">Mensagens</span>.</p>
+
+  <h2>Caixa postal de envio</h2>
+  <figure class=""><img src="img/cfg/plat-email.jpg" alt=""><figcaption>E-mail da plataforma, aba Caixa postal. Sem configuração, o servidor só registra as mensagens.</figcaption></figure>
+  <p>Enquanto nada for configurado na tela, vale a configuração do servidor. Ao salvar uma configuração nova na tela, ela passa a valer <strong>somente se o teste de envio for aceito</strong>.</p>
+  <table>
+    <thead><tr><th style="width:32%">Campo</th><th>O que informar</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Servidor de envio (SMTP)</strong></td><td>O endereço do servidor de e-mail, fornecido pelo seu provedor.</td></tr>
+      <tr><td><strong>Porta e criptografia</strong></td><td>Somente as portas <strong>465 (SSL)</strong> e <strong>587 (TLS)</strong>, sempre com criptografia.</td></tr>
+      <tr><td><strong>Usuário</strong></td><td>O login da caixa postal, normalmente o próprio e-mail.</td></tr>
+      <tr><td><strong>Senha da caixa postal</strong></td><td>Campo apenas de escrita: depois de salva, mostra “definida”. A senha nunca volta para a tela.</td></tr>
+      <tr><td><strong>Nome do remetente / E-mail do remetente</strong></td><td>Como o destinatário verá quem enviou (ex.: “ViaObras”).</td></tr>
+      <tr><td><strong>Sua senha de acesso</strong></td><td>Confirmação de que é você quem está alterando.</td></tr>
+    </tbody>
+  </table>
+  <ol class="passos">
+    <li>Preencha os campos e informe a sua senha de acesso.</li>
+    <li>Clique em <span class="ui">Testar e salvar</span>. O sistema envia um e-mail de teste para o seu endereço.</li>
+    <li>Confirme que o e-mail de teste chegou. Só então a configuração nova passa a ser usada.</li>
+  </ol>
+  <p>A tela informa qual configuração está em uso (a da tela ou a do servidor) e quando foi o último teste. Para voltar à configuração do servidor, use a opção de restaurá-la.</p>
+  <div class="box atencao"><b>Atenção</b><p>Por segurança, servidores internos são recusados e a senha guardada só é reaproveitada se servidor, porta e usuário não mudarem. Ao trocar o servidor, digite a senha de novo.</p></div>
+
+  <h2>Mensagens</h2>
+  <figure class=""><img src="img/cfg/plat-email-mensagens.jpg" alt=""><figcaption>Aba Mensagens: assunto e texto de cada mensagem, com as variáveis disponíveis.</figcaption></figure>
+  <p>A aba <span class="ui">Mensagens</span> permite ajustar o <strong>assunto</strong> e o <strong>texto</strong> de cada e-mail. Trabalhe com texto simples; não há HTML livre. Para inserir informações da pessoa ou do link, use as variáveis entre chaves duplas:</p>
+  <table>
+    <thead><tr><th style="width:30%">Variável</th><th>Substituída por</th></tr></thead>
+    <tbody>
+      <tr><td><code>{{nome}}</code></td><td>O nome da pessoa.</td></tr>
+      <tr><td><code>{{organizacao}}</code></td><td>O nome da organização.</td></tr>
+      <tr><td><code>{{link}}</code></td><td>O endereço da ação (aceitar convite, redefinir senha). <strong>Obrigatória</strong> nas mensagens de convite e recuperação.</td></tr>
+      <tr><td><code>{{validade}}</code></td><td>Até quando o link vale.</td></tr>
+    </tbody>
+  </table>
+  <ol class="passos">
+    <li>Escolha a mensagem e edite o assunto e o texto.</li>
+    <li>Confira a <strong>prévia</strong>, que usa dados de exemplo.</li>
+    <li>Clique em <span class="ui">Enviar teste para mim</span> e veja como chegou.</li>
+    <li>Salve. Se algo ficar estranho, <span class="ui">Restaurar padrão</span> devolve o texto original.</li>
+  </ol>
+  <div class="box dica"><b>Dica</b><p>O texto é da plataforma: o mesmo para todos os clientes. Mantenha um tom cordial e objetivo, e diga claramente o que a pessoa deve fazer ao receber o e-mail.</p></div>
+</section>
+
+<!-- ═══════════════ 6 ═══════════════ -->
+<section class="chapter">
+  <h1><span class="n"></span>Backup e restauração</h1>
+  <div class="publico"><span class="badge op">Operação</span></div>
+  <p class="caminho">Menu <b>Plataforma → Backup</b></p>
+
+  <p>O backup protege os dados de todos os clientes contra erro, falha e acidente. O sistema faz cópias automáticas; a tela <span class="ui">Backup</span> mostra se elas estão em dia e permite agir quando necessário.</p>
+
+  <h2>O que é copiado e onde fica</h2>
+  <table>
+    <thead><tr><th style="width:28%">Item</th><th>Detalhe</th></tr></thead>
+    <tbody>
+      <tr><td><strong>O que entra</strong></td><td>O banco de dados, os arquivos enviados (documentos e anexos), a configuração do servidor e o registro da versão publicada.</td></tr>
+      <tr><td><strong>Frequência</strong></td><td>Cópia automática a cada <strong>6 horas</strong>: a perda máxima, num acidente, é de cerca de 6 horas de trabalho.</td></tr>
+      <tr><td><strong>Destinos</strong></td><td>Armazenamento externo em nuvem e uma cópia no computador do responsável. As cópias saem do servidor <strong>já cifradas</strong>.</td></tr>
+      <tr><td><strong>Monitoramento</strong></td><td>Um monitor externo avisa se uma cópia deixar de acontecer.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>A tela de Backup</h2>
+  <figure class=""><img src="img/cfg/plat-backup.jpg" alt=""><figcaption>Tela de Backup quando o servidor de backup ainda não foi ligado a ela.</figcaption></figure>
+  <p>O quadro <span class="ui">Situação</span> mostra a data da última cópia, se ela terminou bem, quantas cópias existem e a última verificação de integridade. Os dois botões pedem a sua senha:</p>
+  <ul>
+    <li><span class="ui">Fazer backup agora</span>: gera uma cópia imediata. Use antes de uma mudança importante, como a publicação de uma nova versão.</li>
+    <li><span class="ui">Testar restauração</span>: restaura a cópia mais recente num ambiente isolado e confere se está íntegra. <strong>Não altera os dados em uso.</strong></li>
+  </ul>
+  <p>Os pedidos feitos pela tela são atendidos pelo servidor em até um minuto. Há um intervalo mínimo entre dois pedidos para evitar repetições.</p>
+  <div class="box dica"><b>Dica</b><p>Faça um teste de restauração <strong>a cada três meses</strong> e anote o resultado. Backup que nunca foi restaurado é só uma esperança: o teste prova que ele funciona.</p></div>
+
+  <h2>Regras para restaurar</h2>
+  <div class="box importante"><b>Importante</b><ul>
+    <li><strong>Nunca restaure sobre o banco em uso sem decisão expressa</strong> do responsável pela plataforma.</li>
+    <li>Antes de qualquer mudança, faça uma cópia do estado atual.</li>
+    <li>Restaurar traz de volta dados que possam ter sido excluídos a pedido do titular (LGPD): confira os pedidos de exclusão feitos depois da data da cópia.</li>
+    <li>Ao restaurar, informe os usuários <strong>a partir de que horário</strong> os dados se perderam (a data da cópia).</li>
+  </ul></div>
+  <p>Os três cenários possíveis, do mais simples ao mais grave, têm procedimento próprio na documentação técnica:</p>
+  <table>
+    <thead><tr><th style="width:36%">Situação</th><th>Caminho</th></tr></thead>
+    <tbody>
+      <tr><td>Um registro ou arquivo apagado por engano</td><td>Recuperar <strong>só</strong> o necessário a partir de uma cópia, sem restaurar o banco inteiro.</td></tr>
+      <tr><td>Banco ou arquivos perdidos, servidor funcionando</td><td>Restauração completa a partir da cópia mais recente, com decisão expressa.</td></tr>
+      <tr><td>Servidor perdido</td><td>Montar um servidor novo e restaurar. É essencial manter a mesma chave da aplicação, ou os dados cifrados ficam ilegíveis.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════ 7 ═══════════════ -->
+<section class="chapter">
+  <h1><span class="n"></span>WhatsApp: avisos aos usuários</h1>
+  <div class="publico"><span class="badge op">Operação</span><span class="badge adm">Cliente</span></div>
+  <p class="caminho">Menu <b>Plataforma → WhatsApp</b> · Menu do usuário: <b>Meus avisos</b></p>
+
+  <p>Além do sino dentro do sistema, o ViaObras pode enviar os avisos também por <strong>WhatsApp</strong>. Quem envia é um único celular da plataforma, conectado por QR Code. Cada usuário escolhe, na tela <span class="ui">Meus avisos</span>, se quer receber e de que assuntos.</p>
+
+  <h2>Quais avisos existem</h2>
+  <table>
+    <thead><tr><th style="width:28%">Situação</th><th>Quando o aviso é criado</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Medições</strong></td><td>Uma medição é enviada para aprovação e quando é decidida (aprovada ou recusada).</td></tr>
+      <tr><td><strong>Financeiro</strong></td><td>Resumo diário, às 7h, do que vence e do que está atrasado.</td></tr>
+      <tr><td><strong>Convites</strong></td><td>Alguém aceita um convite e entra na organização.</td></tr>
+    </tbody>
+  </table>
+  <p>Todo aviso aparece no sino do sistema. O WhatsApp é um reforço: se o envio falhar, o aviso continua no sino.</p>
+
+  <h2>Conectar o celular da plataforma</h2>
+  <figure class="baixa"><img src="img/cfg/plat-whatsapp.jpg" alt=""><figcaption>Tela de WhatsApp quando o serviço ainda não foi ligado ao servidor.</figcaption></figure>
+  <ol class="passos">
+    <li>Abra <span class="ui">Plataforma → WhatsApp</span>. Se não houver aparelho conectado, o sistema gera o código de conexão.</li>
+    <li>No celular que será o do ViaObras, abra o WhatsApp e vá em <span class="ui">Aparelhos conectados</span> → <span class="ui">Conectar um aparelho</span>.</li>
+    <li>Leia o <strong>QR Code</strong> da tela. Se preferir, use o <strong>código de pareamento</strong> exibido abaixo dele.</li>
+    <li>Aguarde a tela mostrar <span class="ui">Celular conectado</span> com o número.</li>
+    <li>Clique em <span class="ui">Enviar mensagem de teste</span> e confirme que a mensagem chegou.</li>
+  </ol>
+  <div class="box atencao"><b>Atenção</b><p>Prefira um <strong>chip exclusivo</strong> do ViaObras. Usar um celular pessoal mistura conversas pessoais com a operação, e as mensagens saem do número dessa pessoa. Para trocar o aparelho, desconecte o atual e conecte o novo pelo mesmo caminho.</p></div>
+
+  <h2>Desconectar</h2>
+  <p>O botão <span class="ui">Desconectar este celular</span> encerra a conexão e pede a sua senha de acesso. A ação fica registrada na auditoria. Depois de desconectar, nenhum aviso é enviado por WhatsApp até que um aparelho seja conectado de novo.</p>
+
+  <h2>O usuário escolhe: Meus avisos</h2>
+  <p>Cada pessoa abre <span class="ui">Meus avisos e WhatsApp</span> (pelo sino) e informa o seu número de celular e as situações que quer receber. O número é normalizado (com o código do Brasil) e há um botão para enviar uma mensagem de teste. Quem não preencher não recebe nada por WhatsApp.</p>
+</section>
+
+<!-- ═══════════════ 8 ═══════════════ -->
+<section class="chapter">
+  <h1><span class="n"></span>Configurando uma organização cliente</h1>
+  <div class="publico"><span class="badge adm">Cliente</span><span class="badge op">Operação</span></div>
+
+  <p>Esta parte é do <strong>administrador da organização</strong>, a pessoa que recebeu o primeiro convite. Ela também serve à equipe de suporte para acompanhar a implantação.</p>
+
+  <h2>Primeiro acesso</h2>
+  <ol class="passos">
+    <li>Abra o e-mail de convite e clique no link (válido por 7 dias).</li>
+    <li>Defina o nome e uma senha forte. Quem já tem conta no ViaObras apenas confirma.</li>
+    <li>Entre no sistema. A tela <span class="ui">Primeiros passos</span> mostra o roteiro de trabalho recomendado, com cada etapa marcada como feita ou pendente.</li>
+  </ol>
+
+  <h2>Roteiro “Primeiros passos”</h2>
+  <p>O sistema acompanha o que já foi feito e leva você à tela certa de cada etapa:</p>
+  <div class="fluxo">
+    <div class="et"><b>1 · Empresa</b>A pessoa jurídica que executa as obras</div>
+    <div class="et"><b>2 · Cliente</b>De quem é a obra</div>
+    <div class="et"><b>3 · Responsável</b>Funcionário técnico (opcional)</div>
+    <div class="et"><b>4 · Obra</b>Código, nome e cliente</div>
+    <div class="et"><b>5 · Orçamento</b>Base SINAPI, vinculado à obra</div>
+  </div>
+  <p>Cadastre primeiro a <span class="ui">Empresa</span>: clientes, funcionários, obras e orçamentos pertencem a uma empresa. Depois, o <span class="ui">Cliente</span>, o responsável técnico em <span class="ui">Funcionários</span> e a <span class="ui">Obra</span>. Por fim, crie o <span class="ui">Orçamento</span> (tipo “Base de referência (SINAPI)”, desonerada ou não desonerada) e vincule-o à obra.</p>
+
+  <h2>Convidar a equipe</h2>
+  <p class="caminho">Menu <b>Convites</b> e <b>Membros</b></p>
+  <ol class="passos">
+    <li>Abra <span class="ui">Convites</span> e clique em convidar. Informe o e-mail e escolha o <strong>papel</strong> da pessoa.</li>
+    <li>A pessoa recebe o link, cria a conta e entra com o papel escolhido.</li>
+    <li>Pendentes podem ser <strong>reenviados</strong> (o link antigo deixa de valer) ou <strong>revogados</strong>. Convites vencidos aparecem como “Expirado”.</li>
+  </ol>
+  <p>Lembre que o <strong>limite de usuários do plano</strong> conta também os convites em aberto. Se o limite for atingido, o sistema orienta a falar com a ViaObras para ampliar o plano.</p>
+
+  <h2>Papéis: o que cada pessoa pode fazer</h2>
+  <p>O papel define <strong>o quê</strong> a pessoa pode fazer; o acesso por obra define <strong>em quais obras</strong>. A pessoa pode ter mais de um papel, e valem as permissões somadas. Toda nova organização já nasce com estes papéis:</p>
+  <table>
+    <thead><tr><th style="width:24%">Papel</th><th>Indicado para</th><th>O que permite, em resumo</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Administrador</strong></td><td>Dono ou gestor da conta</td><td>Tudo, inclusive membros, papéis, assinatura e configurações.</td></tr>
+      <tr><td><strong>Membro (consulta)</strong></td><td>Quem só acompanha</td><td>Consulta cadastros, orçamentos, contratos, planejamento, suprimentos, estoque e diário. Não altera nada.</td></tr>
+      <tr><td><strong>Engenheiro de obra</strong></td><td>Engenharia e gestão da obra</td><td>Orçamentos, planejamento, medições, diário de obras (com aprovação), solicitações e aprovação de materiais.</td></tr>
+      <tr><td><strong>Encarregado</strong></td><td>Campo</td><td>Diário de obras, solicitar materiais, consultar estoque e registrar a presença do dia.</td></tr>
+      <tr><td><strong>Financeiro</strong></td><td>Contas a pagar e a receber</td><td>Todo o Financeiro: lançamentos, baixas, conciliação e relatórios.</td></tr>
+      <tr><td><strong>RH</strong></td><td>Departamento pessoal</td><td>Funcionários, admissão, pagamentos, documentos e presença.</td></tr>
+      <tr><td><strong>Compras</strong></td><td>Suprimentos</td><td>Consulta, cotações, pedidos e fornecedores.</td></tr>
+      <tr><td><strong>Almoxarife</strong></td><td>Estoque</td><td>Receber materiais e movimentar o estoque.</td></tr>
+    </tbody>
+  </table>
+  <div class="box atencao"><b>Atenção</b><p>O papel <strong>Membro</strong> é só de consulta. Quem precisa criar ou editar deve receber também um papel de função (por exemplo, Engenheiro de obra). Se nenhum papel pronto servir, crie um sob medida na aba <span class="ui">Papéis</span>.</p></div>
+
+  <h2>Gerenciar membros</h2>
+  <p class="caminho">Menu <b>Membros</b> (abas <b>Pessoas</b> e <b>Papéis</b>)</p>
+  <ul>
+    <li><strong>Alterar papéis, suspender, reativar e remover</strong> pessoas, na aba <span class="ui">Pessoas</span>. Cada ação pede confirmação e explica o efeito.</li>
+    <li><strong>Criar, duplicar, alterar e excluir papéis</strong> na aba <span class="ui">Papéis</span>. As permissões aparecem em português, agrupadas por módulo. Há modelos prontos como ponto de partida.</li>
+    <li>Você <strong>não pode</strong> suspender, remover ou mudar os papéis da própria conta.</li>
+    <li>O <strong>último administrador</strong> não pode ser suspenso, removido nem perder o papel.</li>
+    <li>Só um administrador altera outro administrador, e ninguém concede uma permissão que não tenha.</li>
+    <li>Um papel em uso (por alguma pessoa ou convite) não pode ser excluído.</li>
+  </ul>
+
+  <h2>Liberar as obras</h2>
+  <p>Quem não é administrador só vê as obras <strong>liberadas</strong> para ele. Na obra, abra a aba <span class="ui">Acesso</span> e inclua as pessoas com o nível adequado. Sem isso, a pessoa entra no sistema, mas não encontra a obra nem os orçamentos dela.</p>
+
+  <h2>Minha assinatura</h2>
+  <figure class="baixa"><img src="img/cfg/minha-assinatura.jpg" alt=""><figcaption>Minha assinatura, como o cliente enxerga: plano, valor, vencimento e cobranças em aberto, com pagamento por PIX, cartão ou envio por e-mail.</figcaption></figure>
+  <p>O administrador acompanha o plano e as cobranças em <span class="ui">Minha assinatura</span>: plano contratado, cobranças em aberto e pagas, e a segunda via (PIX e link de pagamento). Em caso de atraso, o aviso aparece no sistema; depois da tolerância, o acesso passa a ser somente de consulta até o pagamento.</p>
+</section>
+
+<!-- ═══════════════ 9 ═══════════════ -->
+<section class="chapter">
+  <h1><span class="n"></span>Segurança, privacidade e boas práticas</h1>
+  <div class="publico"><span class="badge op">Operação</span><span class="badge adm">Cliente</span><span class="badge">Apoio</span></div>
+
+  <h2>Isolamento entre clientes</h2>
+  <p>Cada organização só acessa os próprios dados. O sistema valida isso no servidor, em toda consulta, e testes automáticos tentam o acesso cruzado entre organizações a cada versão. A equipe de operação trabalha com contagens e situações, <strong>nunca</strong> com o conteúdo de obras, orçamentos ou financeiro de um cliente.</p>
+
+  <h2>Boas práticas de acesso</h2>
+  <ul class="check">
+    <li>Use senhas fortes e exclusivas; não compartilhe contas. Cada pessoa tem o seu login.</li>
+    <li>Conceda o menor papel possível. Prefira papéis de função a dar poderes de administrador.</li>
+    <li>Revise os membros periodicamente e <strong>suspenda</strong> quem deixou a empresa.</li>
+    <li>Mantenha pelo menos dois administradores na organização, para não depender de uma única pessoa.</li>
+    <li>Digite chaves e senhas apenas nas telas do sistema; nunca por e-mail ou mensagem.</li>
+  </ul>
+
+  <h2>Rastro de auditoria</h2>
+  <p>As ações importantes ficam registradas: criação e alteração de organizações e assinaturas, baixas e estornos, alterações de e-mail, pedidos de backup e desconexão do WhatsApp. Os registros guardam <strong>quem</strong> fez e <strong>quando</strong>, mas nunca senhas, chaves ou o conteúdo das mensagens enviadas.</p>
+
+  <h2>Privacidade e dados pessoais (LGPD)</h2>
+  <ul>
+    <li>A plataforma trata os dados dos clientes como <strong>operadora</strong>; o cliente é o controlador dos dados que cadastra.</li>
+    <li>Pedidos de exclusão de dados pessoais devem ser registrados. Ao restaurar uma cópia antiga, confira se há exclusões posteriores a refazer.</li>
+    <li>Documentos enviados ficam em armazenamento privado, sem endereço público permanente; o acesso é por link assinado de curta duração.</li>
+  </ul>
+  <div class="box importante"><b>Importante</b><p>A verificação em duas etapas (MFA) ainda não está disponível. Por isso, a proteção da conta de administrador da plataforma depende de uma senha forte e do cuidado com o acesso ao servidor.</p></div>
+</section>
+
+<!-- ═══════════════ 10 ═══════════════ -->
+<section class="chapter">
+  <h1><span class="n"></span>Solução de problemas</h1>
+  <div class="publico"><span class="badge op">Operação</span><span class="badge">Apoio</span></div>
+
+  <table>
+    <thead><tr><th style="width:30%">Sintoma</th><th style="width:30%">Provável causa</th><th>O que fazer</th></tr></thead>
+    <tbody>
+      <tr><td>O menu <span class="ui">Plataforma</span> não aparece</td><td>A conta não está na lista de administradores da plataforma.</td><td>Peça a quem acessa o servidor para incluir o e-mail em <code>PLATFORM_ADMIN_EMAILS</code> e entre de novo.</td></tr>
+      <tr><td>“Convite criado, mas o e-mail não saiu”</td><td>Falha de envio na caixa postal.</td><td>Abra <span class="ui">Plataforma → E-mail</span>, use <span class="ui">Testar e salvar</span> e corrija. Depois reenvie o convite.</td></tr>
+      <tr><td>O convidado diz que o link não funciona</td><td>Link vencido (7 dias), já usado ou substituído por reenvio.</td><td>Reenvie o convite; só o link mais recente vale.</td></tr>
+      <tr><td>Mensagem “O plano da organização permite N usuário(s)”</td><td>Limite de usuários atingido (convites em aberto contam).</td><td>Revogue convites que não serão usados, suspenda quem saiu ou altere o plano em <span class="ui">Organizações</span>.</td></tr>
+      <tr><td>Mensagem “O plano permite N obra(s) ativa(s)”</td><td>Limite de obras ativas atingido.</td><td>Conclua ou cancele uma obra, ou altere o plano.</td></tr>
+      <tr><td>Cliente pagou e a cobrança continua em aberto</td><td>O aviso do Mercado Pago não chegou ou o endereço de aviso não está cadastrado lá.</td><td>Confira o endereço de aviso no painel do Mercado Pago. Se o pagamento é confirmado, dê a <strong>baixa manual</strong> com a data e o valor.</td></tr>
+      <tr><td>A organização está somente para consulta</td><td>Cobrança vencida além dos 10 dias de tolerância.</td><td>Registre o pagamento (baixa). O acesso volta na hora.</td></tr>
+      <tr><td>O QR Code do WhatsApp não carrega</td><td>Instância de WhatsApp indisponível ou sem configuração no servidor.</td><td>Aguarde alguns segundos e atualize. Se persistir, peça a verificação do serviço de WhatsApp no servidor.</td></tr>
+      <tr><td>Aviso não chegou por WhatsApp, mas está no sino</td><td>Celular desconectado, usuário sem número ou sem a situação marcada.</td><td>Confira <span class="ui">Plataforma → WhatsApp</span> (conectado?) e a tela <span class="ui">Meus avisos</span> do usuário.</td></tr>
+      <tr><td>“Última verificação de integridade: nunca”</td><td>A verificação semanal ainda não rodou desde a ativação.</td><td>Use <span class="ui">Testar restauração</span> ou aguarde a próxima verificação semanal.</td></tr>
+      <tr><td>Um usuário entra, mas não vê a obra</td><td>A obra não foi liberada para ele.</td><td>Abra a obra, aba <span class="ui">Acesso</span>, e inclua a pessoa.</td></tr>
+      <tr><td>Um usuário vê tudo, mas não consegue editar</td><td>Tem o papel Membro (somente consulta).</td><td>Atribua um papel de função em <span class="ui">Membros</span>.</td></tr>
+    </tbody>
+  </table>
+  <p>Se o problema persistir, reúna: nome da organização, tela, horário aproximado e a mensagem exibida (um print ajuda), e encaminhe à equipe técnica.</p>
+</section>
+
+<!-- ═══════════════ 11 ═══════════════ -->
+<section class="chapter">
+  <h1><span class="n"></span>Anexos</h1>
+  <div class="publico"><span class="badge op">Operação</span><span class="badge adm">Cliente</span><span class="badge">Apoio</span></div>
+
+  <h2>A. Checklist de implantação de um cliente</h2>
+  <ul class="check">
+    <li>Organização criada com o plano correto e o e-mail do administrador conferido.</li>
+    <li>Convite recebido e aceito; administrador entrou no sistema.</li>
+    <li>Assinatura criada: plano, ciclo, valor, primeiro vencimento e implantação (se mensal).</li>
+    <li>Primeira cobrança enviada ao cliente; forma de pagamento combinada (PIX, cartão ou boleto por fora).</li>
+    <li>Empresa, cliente e responsável técnico cadastrados; primeira obra criada.</li>
+    <li>Equipe convidada com os papéis certos; obras liberadas na aba <span class="ui">Acesso</span>.</li>
+    <li>Cada usuário orientado a preencher <span class="ui">Meus avisos</span>, se quiser WhatsApp.</li>
+    <li>Cliente avisado sobre o limite do plano e sobre como pedir a ampliação.</li>
+  </ul>
+
+  <h2>B. Rotina da operação</h2>
+  <table>
+    <thead><tr><th style="width:24%">Quando</th><th>O que conferir</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Diariamente</strong></td><td>Cobranças em atraso em <span class="ui">Assinaturas</span>; convites pendentes de clientes novos.</td></tr>
+      <tr><td><strong>Semanalmente</strong></td><td>Situação do <span class="ui">Backup</span> (última cópia e integridade); WhatsApp conectado.</td></tr>
+      <tr><td><strong>Mensalmente</strong></td><td>Organizações perto do limite do plano (oportunidade de ampliação); revisão dos administradores da plataforma.</td></tr>
+      <tr><td><strong>Trimestralmente</strong></td><td>Teste de restauração do backup, com registro do resultado.</td></tr>
+      <tr><td><strong>Antes de cada atualização</strong></td><td>Fazer <span class="ui">Backup agora</span> e confirmar que terminou bem.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>C. Resumo dos limites e valores</h2>
+  <table>
+    <thead><tr><th>Plano</th><th class="r">Mensal</th><th class="r">Anual</th><th class="c">Usuários</th><th class="c">Obras ativas</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Start</strong></td><td class="r">R$ 149,00</td><td class="r">R$ 1.490,00</td><td class="c">2</td><td class="c">2</td></tr>
+      <tr><td><strong>Pro</strong></td><td class="r">R$ 299,00</td><td class="r">R$ 2.990,00</td><td class="c">5</td><td class="c">5</td></tr>
+      <tr><td><strong>Business</strong></td><td class="r">R$ 599,00</td><td class="r">R$ 5.990,00</td><td class="c">15</td><td class="c">15</td></tr>
+      <tr><td><strong>Enterprise</strong></td><td class="r" colspan="2">Sob proposta</td><td class="c" colspan="2">Informados na criação</td></tr>
+    </tbody>
+  </table>
+  <p>Implantação: R$ 1.199,00 (única, no plano mensal; isenta no anual). Tolerância de atraso: 10 dias. Emissão automática da cobrança: 10 dias antes do vencimento. Validade do convite: 7 dias.</p>
+
+  <div class="fim">
+    <img src="img/logo-cor.png" alt="ViaObras">
+    <p>Este manual acompanha a versão publicada do ViaObras em dezembro de 2026.<br>Telas e textos podem receber melhorias; consulte sempre a versão mais recente.</p>
+  </div>
+</section>
