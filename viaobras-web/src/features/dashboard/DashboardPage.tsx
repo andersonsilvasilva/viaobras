@@ -21,11 +21,14 @@ const tip = (v: unknown) => formatCurrency(Number(v))
 const mi = (v: unknown) => String(Math.round((Number(v) / 1_000_000) * 10) / 10).replace('.', ',')
 const accumulate = (values: number[]) => values.reduce<number[]>((acc, v) => [...acc, (acc.at(-1) ?? 0) + v], [])
 
-function ChartBox({ label, empty, children }: { label: string; empty: boolean; children: React.ReactElement }) {
+const legendText = (value: string) => <span style={{ color: 'var(--foreground)' }}>{value}</span>
+const pieProps = { innerRadius: 45, outerRadius: 75, cy: '42%', paddingAngle: 2 } as const
+
+function ChartBox({ label, empty, children, tall }: { label: string; empty: boolean; children: React.ReactElement; tall?: boolean }) {
   return empty ? (
     <p className="text-muted-foreground p-4 text-sm">Sem dados ainda.</p>
   ) : (
-    <div className="h-64 p-3" role="img" aria-label={label}>
+    <div className={tall ? 'h-72 p-3' : 'h-64 p-3'} role="img" aria-label={label}>
       <ResponsiveContainer>{children}</ResponsiveContainer>
     </div>
   )
@@ -144,13 +147,13 @@ function OverviewContent({ data }: { data: Overview }) {
       <div className="grid gap-4 lg:grid-cols-3">
         {projects && (
           <Panel title="Obras por situação">
-            <ChartBox label={`Obras por situação: ${projects.by_status.map((s) => `${statusInfo(s.status).label} ${s.total}`).join(', ')}`} empty={projects.total === 0}>
+            <ChartBox tall label={`Obras por situação: ${projects.by_status.map((s) => `${statusInfo(s.status).label} ${s.total}`).join(', ')}`} empty={projects.total === 0}>
               <PieChart>
-                <Pie data={projects.by_status.map((s) => ({ name: statusInfo(s.status).label, value: s.total }))} dataKey="value" nameKey="name" innerRadius={50} outerRadius={85} paddingAngle={2}>
+                <Pie data={projects.by_status.map((s) => ({ name: statusInfo(s.status).label, value: s.total }))} dataKey="value" nameKey="name" {...pieProps}>
                   {projects.by_status.map((s, i) => <Cell key={s.status} fill={pieColors[i % pieColors.length]} />)}
                 </Pie>
                 <Tooltip />
-                <Legend />
+                <Legend formatter={legendText} />
               </PieChart>
             </ChartBox>
           </Panel>
@@ -170,13 +173,13 @@ function OverviewContent({ data }: { data: Overview }) {
         )}
         {charts.cost_distribution && (
           <Panel title="Distribuição de custos">
-            <ChartBox label="Custos por categoria" empty={charts.cost_distribution.length === 0}>
+            <ChartBox tall label="Custos por categoria" empty={charts.cost_distribution.length === 0}>
               <PieChart>
-                <Pie data={charts.cost_distribution.map((c) => ({ name: c.name, value: Number(c.value) }))} dataKey="value" nameKey="name" innerRadius={50} outerRadius={85} paddingAngle={2}>
+                <Pie data={charts.cost_distribution.map((c) => ({ name: c.name, value: Number(c.value) }))} dataKey="value" nameKey="name" {...pieProps}>
                   {charts.cost_distribution.map((c, i) => <Cell key={c.name} fill={pieColors[i % pieColors.length]} />)}
                 </Pie>
                 <Tooltip formatter={tip} />
-                <Legend />
+                <Legend formatter={legendText} />
               </PieChart>
             </ChartBox>
           </Panel>
